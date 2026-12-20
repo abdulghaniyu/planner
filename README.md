@@ -1,19 +1,36 @@
 # Daily Planner
 
-Your own planner app. It has four sections:
+Your own planner app, built around the five daily prayers. It has four sections:
 
-- Today: priorities, tasks, time blocks, salah tracker, focus timer, habits, water, mood, notes, and "Close the day".
-- Deen: prayer times for your city, Hijri date, verse of the day (Arabic, Sahih International, audio), hadith of the day, and two lecture series (Mufti Menk's Stories of the Prophets and Dr. Yasir Qadhi's Seerah), one episode a day.
-- Discover: an action anime and a book every day, action anime airing this season, and your own list.
-- Settings: sync, prayer location and method, reciter, book interests, and backup.
+- Today: a salah clock that shows your prayer windows on a 24-hour dial, a smart quick-add bar, top three priorities, "Day by salah" (tasks grouped between the prayers), time blocks with prayer times drawn in, salah logging (on time, jamaah, late, missed), focus timer, habits with streaks, and an evening review.
+- Deen: live countdown to the next prayer, verse of the day (Arabic, Sahih International, audio), hadith of the day, a name of Allah each day, two lecture series (Mufti Menk's Stories of the Prophets and Dr. Yasir Qadhi's Seerah), prayer times with a 7-day salah chart, a tasbih counter, a qibla compass, and days until Ramadan, the Eids and other Islamic dates.
+- Explore: NASA's astronomy picture of the day, Wikipedia's featured article, "On this day" and most-read pages, spaceflight news, top Hacker News stories, a daily action anime, a daily book, and your saved list.
+- Settings: sync, prayer location and method, reciter, book topics, an optional NASA key, and backup.
+
+Quick add understands plain sentences:
+
+- `read paper after Asr` adds a task to the Asr window.
+- `call mom before Maghrib` adds it to the window before Maghrib.
+- `Stata analysis 2pm-4pm` adds a time block.
+- `submit abstract tomorrow !` adds a priority for tomorrow.
+- Press `/` on a computer to jump to the quick-add bar.
 
 The app is plain HTML, CSS and JavaScript. No build step and no server of your own.
+
+## Updating from an earlier version
+
+Your data is stored in your browser (and in Firebase if you set up sync), not in these files, so updating doesn't touch it.
+
+1. Open your `planner` repository on GitHub, click "Add file", then "Upload files".
+2. Drag in `index.html`, `app.js`, `sw.js`, `manifest.webmanifest` and `README.md`. GitHub replaces the old files with the same names.
+3. Don't upload `config.js` again if you already added your Firebase settings to it.
+4. Click "Commit changes". After a minute or two, reload the app. If you still see the old version, close the app fully and open it again.
 
 ## 1. Put it online with GitHub Pages (about 5 minutes)
 
 1. Sign in to GitHub and create a new repository named `planner`. Make it Public (GitHub Pages is free for public repositories).
 2. In the new repository, choose "Add file", then "Upload files".
-3. Drag in everything from this folder: `index.html`, `app.js`, `config.js`, `sw.js`, `manifest.webmanifest`, `.nojekyll`, `README.md`, and the whole `icons` folder. Then click "Commit changes".
+3. Drag in everything from this folder: `index.html`, `app.js`, `config.js`, `sw.js`, `manifest.webmanifest`, `.nojekyll`, `README.md`, and the four .png icon files. Then click "Commit changes".
 4. Open the repository's Settings, then Pages. Under "Build and deployment", set Source to "Deploy from a branch", choose the `main` branch and the `/ (root)` folder, and click Save.
 5. After a minute or two, your app is at `https://abdulghaniyu.github.io/planner/`.
 
@@ -80,6 +97,11 @@ Settings has "Download backup" (saves a .json file) and "Restore from file". Kee
 - Prayer times and Hijri date: AlAdhan API (api.aladhan.com). The default is Ann Arbor, MI with the ISNA method. Change both in Settings.
 - Quran text, Sahih International translation and recitations: Al-Quran Cloud (api.alquran.cloud).
 - Hadith: fawazahmed0 Hadith API (cdn.jsdelivr.net/gh/fawazahmed0/hadith-api). It covers Bukhari, Muslim, Abu Dawud, Tirmidhi, Nasa'i, Ibn Majah, Malik, Nawawi's 40 and 40 Qudsi. Hadith graded weak or fabricated are skipped.
+- Qibla, names of Allah and Islamic dates: AlAdhan API.
+- Astronomy picture: NASA APOD (api.nasa.gov) with the shared DEMO_KEY, or your own free key from Settings.
+- Featured article, most read and on this day: Wikipedia's feed API.
+- Spaceflight news: Spaceflight News API (api.spaceflightnewsapi.net).
+- Tech: Hacker News API (hacker-news.firebaseio.com).
 - Lecture series: the YouTube buttons open a YouTube search for that episode. The other buttons go to the series page or the podcast.
 - Anime: Jikan (api.jikan.moe), an unofficial MyAnimeList API.
 - Books: Open Library (openlibrary.org).
