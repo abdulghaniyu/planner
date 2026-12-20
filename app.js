@@ -107,7 +107,7 @@ async function initSync() {
   firebase.initializeApp(cfg);
   const fs = firebase.firestore();
   try { await fs.enablePersistence({synchronizeTabs:true}); } catch (e) {}
-  firebase.auth().getRedirectResult().catch(e => toast(authMsg(e)));
+  firebase.auth().getRedirectResult().then(r => { if (r && saveGTok(r.credential)) toast('Google Calendar connected'); }).catch(e => toast(authMsg(e)));
   firebase.auth().onAuthStateChanged(u => {
    fuser = u; if (unsub) { unsub(); unsub = null; } col = null; synced = false;
    if (u) startSync(u, fs);
@@ -687,9 +687,32 @@ const clientId = () => String(window.GOOGLE_CLIENT_ID || S.settings.gClientId ||
 const calWanted = () => { try { return localStorage.getItem('gcalOn') === '1'; } catch (e) { return false; } };
 function calToken() { try { const t = JSON.parse(localStorage.getItem('gcalTok')); if (t && t.exp > Date.now() + 30000) return t.tok; } catch (e) {} return null; }
 function loadGsi() { return window.google && google.accounts && google.accounts.oauth2 ? Promise.resolve() : loadScript('https://accounts.google.com/gsi/client'); }
+function gProvider() { const p = new firebase.auth.GoogleAuthProvider(); p.addScope(GSCOPE); return p; }
+function saveGTok(cred) {
+ const t = cred && cred.accessToken; if (!t) return false;
+ try { localStorage.setItem('gcalTok', JSON.stringify({tok:t, exp:Date.now() + 3500e3})); localStorage.setItem('gcalOn', '1'); } catch (e) {}
+ GCAL.cals = null; GCAL.ev = {}; GCAL.err = ''; loadCal(sel); calUI(); return true;
+}
+/* Connect the calendar of the Google account used for sync, without a client ID */
+async function calViaSync() {
+ const u = window.firebase && firebase.auth().currentUser; if (!u) return false;
+ const hasGoogle = (u.providerData || []).some(p => p && p.providerId === 'google.com');
+ try {
+  const r = hasGoogle ? await u.reauthenticateWithPopup(gProvider()) : await u.linkWithPopup(gProvider());
+  if (saveGTok(r && r.credential)) toast('Google Calendar connected'); else toast('Google did not return calendar access. Try again.');
+ } catch (x) {
+  const c = x.code || '';
+  if (/user-mismatch/.test(c)) toast('Pick the same Google account you use for sync, or use Use another account.');
+  else if (/credential-already-in-use|provider-already-linked/.test(c)) toast('That Google account is already linked to another sign-in.');
+  else if (/popup-blocked|operation-not-supported|web-storage/.test(c)) { hasGoogle ? u.reauthenticateWithRedirect(gProvider()) : u.linkWithRedirect(gProvider()); }
+  else toast(authMsg(x));
+ }
+ return true;
+}
 function calConnect(selectAccount) {
+ if (!selectAccount && window.firebase && firebase.auth && firebase.auth().currentUser) { calViaSync(); return; }
  const cid = clientId();
- if (!cid) { toast('Paste your Google client ID in Settings first'); location.hash = '#settings'; setTimeout(() => $('#sCid').focus(), 100); return; }
+ if (!cid) { toast(selectAccount ? 'To use a different Google account, paste a client ID in Settings (README Step 7).' : 'Sign in with Google under Sync first, or paste a client ID.'); location.hash = '#settings'; return; }
  if (!(window.google && google.accounts && google.accounts.oauth2)) { loadGsi().then(() => toast('Ready. Tap Connect again.')).catch(() => toast('Could not reach Google. Check your connection.')); return; }
  const tc = google.accounts.oauth2.initTokenClient({client_id:cid, scope:GSCOPE, prompt:selectAccount ? 'select_account consent' : '',
   callback:r => {
@@ -864,8 +887,8 @@ document.addEventListener('click', async e => {
    touch('settings'); PT = null; QB = null; EVS = null; await loadPrayer(true); toast(PT ? 'Prayer times updated for ' + S.settings.city : 'Saved, but prayer times could not load'); return; }
   case 'saveNasa': S.settings.nasaKey = $('#sNasa').value.trim(); touch('settings'); APOD = null; try { localStorage.removeItem('c:apod:' + todayKey()); } catch (x) {} toast('NASA key saved'); return;
   case 'google': {
-   const p = new firebase.auth.GoogleAuthProvider();
-   try { await firebase.auth().signInWithPopup(p); }
+   const p = gProvider();
+   try { const r = await firebase.auth().signInWithPopup(p); if (saveGTok(r && r.credential)) toast('Signed in. Your Google Calendar is connected too.'); }
    catch (x) { if (/popup-blocked|operation-not-supported|web-storage/.test(x.code || '')) firebase.auth().signInWithRedirect(p); else toast(authMsg(x)); }
    return; }
   case 'emIn': case 'emNew': {

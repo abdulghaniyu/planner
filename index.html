@@ -618,10 +618,14 @@ textarea.code{width:100%;min-height:90px;font:13px/1.4 "JetBrains Mono",ui-monos
 <section class="card set" id="calCard">
  <h2>Google Calendar</h2>
  <div class="sync" id="calState"><i></i><span>Not connected</span></div>
- <label>Google client ID<input id="sCid" placeholder="123456789-abc.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
+ <p class="note" style="margin:0">Signing in with Google under Sync connects that account's calendar automatically. Already signed in? Tap Connect calendar.</p>
  <div class="row"><button class="btn p" data-act="calConnect">Connect calendar</button><button class="btn" data-act="calSwitch" id="calSwitch" hidden>Use another account</button><button class="btn" data-act="calOff" id="calOff" hidden>Disconnect</button></div>
  <div id="calList" class="note" style="margin:0"></div>
- <p class="note" style="margin:0">Read-only: the planner shows your events but never changes your calendar. Google sign-in lasts about an hour, then the Today page shows a Refresh button.</p>
+ <details><summary class="linkb" style="cursor:pointer">Use a different Google account (optional)</summary>
+  <label style="margin-top:8px">Google client ID<input id="sCid" placeholder="123456789-abc.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
+  <p class="note" style="margin:4px 0 0">Only needed to show a calendar from an account other than the one you sync with, such as your U-M account. See README Step 7.</p>
+ </details>
+ <p class="note" style="margin:0">Read-only: the planner shows your events but never changes your calendar. Google access lasts about an hour, then the Today page shows a Refresh button.</p>
 </section>
 <section class="card set">
  <h2>Prayer times</h2>

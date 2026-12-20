@@ -111,47 +111,36 @@ Open the app, go to Settings, and under "Sync between devices" sign in with Goog
 
 ## Step 7. Connect Google Calendar
 
-The planner reads your Google Calendar (U-M or personal) and shows events on the Today timeline. It's read-only: it never changes your calendar. You do this setup once, in Google Cloud, inside the same project Firebase created.
+The planner shows your Google Calendar events on the Today timeline. It's read-only: it never changes your calendar.
 
-### 7a. Open your project in Google Cloud
+### 7a. Turn on the Google Calendar API (once)
 
-1. Go to https://console.cloud.google.com and sign in with the Google account that owns your Firebase project.
-2. In the project picker at the top, choose "My planner" (project ID `my-planner-de60e`).
-
-### 7b. Turn on the Google Calendar API
-
-1. Open this link: https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=my-planner-de60e
-   (Or open the menu, then "APIs & Services", then "Library", and search "Google Calendar API" in the Library's own search box.)
-2. Check that the account at the top right is the one that owns your Firebase project, and that the project shown is "My planner".
+1. Open https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=my-planner-de60e
+2. Check that the account at the top right owns your Firebase project and that the project is "My planner".
 3. Click Enable.
 
-### 7c. Check the Google sign-in screen
+### 7b. Connect
 
-1. Open the menu, then "Google Auth platform". If you see "Google Auth platform not configured yet", click "Get Started", enter an app name and your email, choose External under Audience, agree to the policy, and click Create.
-2. If Branding is already filled in (Firebase usually does this when you turn on Google sign-in), leave it as it is and don't click Save.
-3. Open "Audience":
-   - If it says "Publishing status: In production", change nothing. Any Google account can connect, and you'll click past an "unverified app" warning the first time.
-   - If it says "Testing", click "Add users" under Test users, add your Gmail and `abdulg@umich.edu`, and click Save. In Testing, Google asks you to approve again every 7 days.
+- If you're not signed in yet: in the app, go to Settings, then Sync between devices, and tap "Sign in with Google". Google asks to sync your planner and to see your calendar in the same step, and your calendar connects automatically.
+- If you're already signed in: go to Settings, then Google Calendar, and tap "Connect calendar". Pick the same Google account you sync with.
 
-### 7d. Create the client ID
-
-1. Open "Google Auth platform", then "Clients", and click "Create Client".
-2. Set Application type to "Web application" and give it a name, such as "Planner".
-3. Under "Authorized JavaScript origins", click "Add URI" and enter `https://abdulghaniyu.github.io` (no slash or path at the end).
-4. Click Create, then copy the Client ID. It ends in `.apps.googleusercontent.com`.
-
-### 7e. Connect in the app
-
-1. Open the app, go to Settings, then the Google Calendar card, and paste the Client ID.
-2. Tap "Connect calendar". Choose your account. You'll see a "Google hasn't verified this app" warning, because it's your own unverified app. Click Advanced, then the link to continue, and allow calendar access.
-3. Your events now appear on the Today timeline with a "Calendar" tag. All-day events show as chips above the agenda.
+Google may show "Google hasn't verified this app". That's expected for your own app. Click Advanced, then the link to continue, and allow calendar access.
 
 Good to know:
 
-- Google sign-in lasts about an hour. After that, the Today page shows "Refresh calendar". One tap reconnects.
-- If your app is in Testing, Google asks you to approve again every 7 days.
-- If your U-M account shows "Access blocked" or a 403 error, the university is blocking outside apps. Use your personal Gmail instead, or use the export buttons below.
-- "Use another account" in Settings switches between your U-M and personal calendars.
+- Google's calendar access lasts about an hour. After that, the Today page shows "Refresh calendar", and one tap reconnects.
+- If you sync with email and password instead of Google, "Connect calendar" links a Google account to your sign-in and connects its calendar.
+- If your Google Auth platform Audience page says "Testing", add your account under Test users first. If it says "In production", nothing is needed.
+
+### 7c. A calendar from a different account (optional)
+
+The automatic connection uses the account you sync with. To show a different account's calendar, such as your U-M account while you sync with Gmail, you need your own client ID:
+
+1. In Google Cloud, open the menu, then "Google Auth platform", then "Clients", and click "Create client".
+2. Choose "Web application", name it "Planner", and under "Authorised JavaScript origins" add `https://abdulghaniyu.github.io`. Click Create and copy the Client ID.
+3. In the app, open Settings, then Google Calendar, then "Use a different Google account", paste the Client ID, and tap "Use another account".
+
+If your U-M account shows "Access blocked" or a 403 error, the university is blocking outside apps. Use the export buttons below for your U-M calendar instead.
 
 ### Export to any calendar
 
