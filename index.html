@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Daily Planner</title>
+<meta name="description" content="A personal daily planner with prayer times, Quran, hadith, Islamic lecture series, and daily anime and book picks.">
+<meta name="theme-color" content="#1d1b2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planner">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f0ea,#13121a);--card:light-dark(#fff,#1d1c27);--ink:light-dark(#1d1b2e,#eceaf4);--mute:light-dark(#686577,#a3a0b4);--line:light-dark(#e4e0d7,#2d2b3b);--soft:light-dark(#f6f4ef,#181722);--acc:#ff6a3d;--teal:light-dark(#1f6f78,#62c3cc);--navh:64px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(var(--navh) + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--teal);font-weight:700}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h2{font-size:19px;margin:0;font-weight:800;letter-spacing:-.01em}
+input,select,textarea{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* navigation */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:0 8px env(safe-area-inset-bottom)}
+.nav .in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:560px}
+.nav a{display:grid;justify-items:center;align-content:center;gap:2px;height:var(--navh);text-decoration:none;color:var(--mute);font-size:12px;font-weight:700}
+.nav a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav a.on{color:var(--ink)}.nav a.on svg{stroke:var(--acc)}
+.brand{display:none}
+@media(min-width:900px){
+ body{padding-bottom:0}
+ .nav{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line);padding:0 20px}
+ .nav .in{display:flex;max-width:1240px;gap:4px;align-items:center}
+ .brand{display:block;font-weight:800;font-size:18px;margin-right:auto}
+ .nav a{display:flex;align-items:center;gap:8px;height:56px;padding:0 14px;font-size:15px}
+ .nav a svg{width:20px;height:20px}
+}
+
+/* shared */
+main{max-width:1240px;margin:0 auto;padding:0 16px 40px}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.full{grid-column:1/-1}}
+.col{display:grid;gap:16px;align-content:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.ch span,.note{color:var(--mute);font-size:14px;font-weight:600}
+.note{margin:8px 0 0}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.a{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ic{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;background:none;color:var(--mute);border-radius:10px;font-size:22px;line-height:1}
+.ic:hover{background:var(--soft)}
+.linkb{border:0;background:none;color:var(--teal);font-weight:700;font-size:14px;min-height:44px;padding:0 4px}
+.empty{color:var(--mute);font-size:15px;padding:8px 4px}
+.sub{font-size:14px;font-weight:700;color:var(--mute);margin:16px 0 8px}
+.chk{width:44px;height:44px;flex:none;border:0;background:none;display:grid;place-items:center;padding:0}
+.chk::before{content:"";width:22px;height:22px;border-radius:7px;border:2px solid var(--mute)}
+.done .chk::before,.on>.chk::before{background:var(--teal);border-color:var(--teal);box-shadow:inset 0 0 0 3px var(--card)}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.band{position:relative;overflow:hidden;color:#fff}
+.band .hd{position:relative;z-index:2;max-width:1240px;margin:0 auto;padding:22px 20px 28px}
+.band small{font-weight:700;font-size:15px;opacity:.92}
+.band h1{font-size:clamp(30px,6.5vw,50px);line-height:1.05;margin:4px 0 8px;font-weight:800;letter-spacing:-.02em;text-shadow:0 1px 14px #0003}
+.band p{margin:0;font-weight:600}
+.loading{color:var(--mute);font-weight:600;padding:12px 0}
+.err{color:var(--acc);font-weight:700}
+.page{display:none}.page.on{display:block}
+</style>
+</head><body>
+
+<nav class="nav" aria-label="Sections"><div class="in">
+ <span class="brand">Daily Planner</span>
+ <a href="#today" data-p="today"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Today</a>
+ <a href="#deen" data-p="deen"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Deen</a>
+ <a href="#discover" data-p="discover"><svg viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2zM8 8h6"/></svg>Discover</a>
+ <a href="#settings" data-p="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings</a>
+</div></nav>
+
+<!-- ================= TODAY ================= -->
+<style>
+.sky{height:clamp(260px,38vh,360px);background:linear-gradient(#2a78cc,#6db8ea 65%,#bfe4f6);transition:background 1s}
+.sky.night{background:linear-gradient(#0f1238,#2b2a62 70%,#4a3a78)}
+.sky.dawn{background:linear-gradient(#4f5fc4,#f08a6a 65%,#ffd39a)}
+.sky.dusk{background:linear-gradient(#2c2f7a,#b4527a 60%,#ff9a5c)}
+.sun{position:absolute;left:50%;bottom:70%;width:64px;height:64px;margin:0 0 -32px -32px;border-radius:50%;background:#ffd76a;box-shadow:0 0 0 14px #ffd76a33,0 0 60px 20px #ffcf5a55;transition:left 1s,bottom 1s}
+.sky.night .sun{background:#f1eedf;box-shadow:0 0 30px 6px #ffffff33;width:44px;height:44px;margin:0 0 -22px -22px}
+.hills{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:46%}
+.hills .a{fill:#3f7a68}.hills .b{fill:#2c5e52}.sky.night .hills .a{fill:#2a3a52}.sky.night .hills .b{fill:#1e2b40}
+.hills .c{fill:var(--bg)}
+.sky .hd{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;padding-bottom:0}
+.sky p{text-shadow:0 1px 8px #0003}.sky .sum{opacity:.9;font-weight:500;margin-top:4px}
+.chip{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;background:#0003;padding:4px 10px;border-radius:99px;margin-right:6px}
+.dial{flex:none;position:relative;width:92px;height:92px}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.dial b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:22px;line-height:1}
+.dial b span{display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:3px}
+.wk{display:flex;align-items:center;gap:6px;margin:-6px 0 16px}
+.days{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dy{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:8px 2px;min-height:62px;display:grid;justify-items:center;gap:2px;font-weight:700}
+.dy small{font-size:12px;color:var(--mute);font-weight:600}
+.dy i{width:8px;height:8px;border-radius:50%}
+.dy.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}.dy.sel small{color:inherit;opacity:.8}
+.dy.td{border-color:var(--acc);border-width:2px}
+.task,.slot{display:flex;align-items:center;gap:6px;border-radius:12px;padding:2px 4px}
+.task:hover{background:var(--soft)}
+.task .tx{flex:1;padding:8px 0;overflow-wrap:anywhere}
+.task.done .tx{text-decoration:line-through;color:var(--mute)}
+.star svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.star.on{color:var(--acc)}.star.on svg{fill:var(--acc)}
+#top .task{background:var(--soft);padding:4px 6px}
+.slot .num{width:44px;text-align:center;font-weight:800;color:var(--acc);font-size:18px}
+.slot input{flex:1;background:transparent;border-style:dashed}
+.add{display:flex;gap:8px;margin-top:10px}.add input{flex:1}
+.tlwrap{position:relative;--g:62px;--H:52px;margin-top:6px}
+.hr{height:var(--H);border-top:1px solid var(--line);position:relative}
+.hr span{position:absolute;top:-10px;left:0;width:56px;font-size:12px;color:var(--mute);font-weight:600;background:var(--card);padding-right:4px}
+.blk{position:absolute;border:0;border-radius:10px;padding:5px 9px;text-align:left;color:#fff;background:var(--c);overflow:hidden;display:block;line-height:1.25}
+.blk b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blk span{font-size:12px;opacity:.9}
+.now{position:absolute;left:var(--g);right:0;height:2px;background:var(--acc);z-index:3}
+.now::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.bf{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.bf .w{grid-column:1/-1}
+.bf label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
+.bars{display:grid;gap:6px;margin-top:4px}
+.bar{display:grid;grid-template-columns:78px minmax(0,1fr) 54px;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.bar i{display:block;height:10px;border-radius:6px}
+.bar em{font-style:normal;color:var(--mute);text-align:right}
+.salah{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.sl{border:1px solid var(--line);background:var(--soft);border-radius:14px;min-height:70px;display:grid;justify-items:center;align-content:center;gap:2px;padding:6px 2px;font-weight:800;font-size:14px}
+.sl small{font-size:12px;color:var(--mute);font-weight:600}
+.sl.on{background:var(--teal);border-color:var(--teal);color:#fff}.sl.on small{color:#fff;opacity:.85}
+.sl.nx{border:2px solid var(--acc)}
+.fz{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.clock{position:relative;width:150px;height:150px;flex:none}
+.clock svg{width:100%;height:100%;transform:rotate(-90deg)}
+.clock b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:34px;font-variant-numeric:tabular-nums}
+.clock b span{font-size:12px;color:var(--mute);font-weight:700}
+.fc{display:grid;gap:8px;flex:1}
+.pre{display:flex;gap:6px;flex-wrap:wrap}
+.pill{min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--soft);font-weight:700;font-size:14px}
+.pill.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.hab{display:flex;align-items:center;gap:6px;padding:2px 0}
+.hab>div:first-of-type{flex:1}
+.hab b{display:block;font-size:15px}
+.hab span{font-size:13px;color:var(--mute);font-weight:600}
+.dots{display:flex;gap:3px;flex:none}
+.dots i{width:9px;height:9px;border-radius:3px;background:var(--line)}
+.dots i.y{background:var(--teal)}
+.drops{display:flex;gap:6px;flex-wrap:wrap}
+.drop{width:36px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
+.drop::before{content:"";width:22px;height:22px;border-radius:0 50% 50% 50%;transform:rotate(45deg);border:2px solid #3b8fd8}
+.drop.on::before{background:#3b8fd8}
+.moods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.md{min-height:64px;border:1px solid var(--line);background:var(--soft);border-radius:14px;display:grid;justify-items:center;align-content:center;gap:4px;font-size:13px;font-weight:700;padding:4px}
+.md i{width:18px;height:18px;border-radius:50%;background:var(--c)}
+.md.on{border:2px solid var(--c);background:var(--card)}
+.mweek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
+.mweek div{display:grid;justify-items:center;gap:3px;font-size:12px;color:var(--mute);font-weight:600}
+.mweek i{width:100%;height:14px;border-radius:5px;background:var(--line)}
+.refl{display:grid;gap:8px}
+.refl textarea{min-height:96px;resize:vertical;width:100%}
+.good{display:flex;gap:8px;align-items:center}.good b{width:20px;color:var(--acc)}.good input{flex:1}
+</style>
+<section class="page" id="p-today">
+<header class="band sky" id="sky">
+ <div class="sun" id="sun"></div>
+ <svg class="hills" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+  <path class="a" d="M0 110 C150 50 300 60 450 100 S760 40 1000 90 V200 H0Z"/>
+  <path class="b" d="M0 150 C180 100 360 120 520 140 S820 100 1000 135 V200H0Z"/>
+  <path class="c" d="M0 182 C250 160 520 172 760 166 S920 160 1000 170 V200H0Z"/>
+ </svg>
+ <div class="hd">
+  <div>
+   <small id="greet">Assalamu alaikum</small>
+   <h1 id="date">Today</h1>
+   <p id="left"></p>
+   <p class="sum" id="sum"></p>
+   <span class="chip" id="nextp" hidden></span><span class="chip" id="st">This device</span>
+  </div>
+  <div class="dial" aria-label="Share of the day gone">
+   <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#ffffff40" stroke-width="9"/><circle id="ring" cx="50" cy="50" r="42" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="263.9"/></svg>
+   <b><span id="dialtxt" style="font-size:22px;opacity:1;margin:0">0%</span><span>of day</span></b>
+  </div>
+ </div>
+</header>
+<main>
+<nav class="wk" aria-label="Week">
+ <button class="ic" data-act="wk" data-n="-7" aria-label="Previous week">&#8249;</button>
+ <div class="days" id="days"></div>
+ <button class="ic" data-act="wk" data-n="7" aria-label="Next week">&#8250;</button>
+ <button class="btn" data-act="today">Today</button>
+</nav>
+<div class="grid">
+<div class="col">
+<section class="card">
+ <div class="ch"><h2>Top three priorities</h2><span id="tcount"></span></div>
+ <ul class="tl" id="top"></ul>
+ <div class="ch" style="margin:18px 0 6px"><h2 style="font-size:17px">Everything else</h2></div>
+ <ul class="tl" id="list"></ul>
+ <form class="add" id="taskform"><input id="newtask" placeholder="Add a task" aria-label="New task" autocomplete="off"><button class="btn p">Add</button></form>
+</section>
+<section class="card">
+ <div class="ch"><h2>Time blocks</h2><div class="row" style="font-size:13px;color:var(--mute);font-weight:600"><select id="wake" aria-label="Day starts" style="min-height:36px;padding:4px 8px;font-size:14px"></select>to<select id="sleep" aria-label="Day ends" style="min-height:36px;padding:4px 8px;font-size:14px"></select></div></div>
+ <div class="bars" id="bars"></div>
+ <div class="tlwrap" id="tl"></div>
+ <form class="bf" id="bform">
+  <label class="w">What<input id="bt" placeholder="Write literature review" autocomplete="off"></label>
+  <label>Start<input type="time" id="bs" value="09:00"></label>
+  <label>End<input type="time" id="be" value="10:00"></label>
+  <label class="w">Kind<select id="bc"></select></label>
+  <div class="row w"><button class="btn p" id="bsave">Add block</button><button type="button" class="btn" id="bdel" hidden>Delete</button><button type="button" class="btn" id="bcancel" hidden>Cancel</button></div>
+ </form>
+</section>
+</div>
+<div class="col">
+<section class="card">
+ <div class="ch"><h2>Salah</h2><a href="#deen" style="font-size:14px">Prayer times</a></div>
+ <div class="salah" id="salahT"></div>
+ <p class="note" id="salahNote">Tap a prayer once you have prayed it.</p>
+</section>
+<section class="card">
+ <div class="ch"><h2>Focus timer</h2><span id="ftot"></span></div>
+ <div class="fz">
+  <div class="clock"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="10"/><circle id="fring" cx="60" cy="60" r="54" fill="none" stroke="var(--teal)" stroke-width="10" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="0"/></svg><b><span id="fkind">Focus</span><output id="ftime">25:00</output></b></div>
+  <div class="fc">
+   <div class="pre" id="pre"><button class="pill on" data-act="pre" data-m="25">25 min</button><button class="pill" data-act="pre" data-m="50">50 min</button><button class="pill" data-act="pre" data-m="5" data-b="1">5 min break</button></div>
+   <div class="row"><button class="btn a" id="fgo" data-act="fgo">Start</button><button class="btn" data-act="freset">Reset</button></div>
+   <p class="note" style="margin:0">Finished focus sessions add to today's total.</p>
+  </div>
+ </div>
+</section>
+<section class="card">
+ <div class="ch"><h2>Habits</h2><button class="linkb" data-act="edith" id="edith">Edit habits</button></div>
+ <ul class="tl" id="habits"></ul>
+ <form class="add" id="hform" hidden><input id="newhab" placeholder="New habit" aria-label="New habit" autocomplete="off"><button class="btn p">Add</button></form>
+</section>
+<section class="card">
+ <div class="ch"><h2>Water</h2><span id="wtxt"></span></div>
+ <div class="drops" id="drops"></div>
+ <p class="sub">Mood</p>
+ <div class="moods" id="moods"></div>
+ <div class="mweek" id="mweek"></div>
+</section>
+<section class="card refl">
+ <div class="ch" style="margin:0"><h2>Notes and reflection</h2></div>
+ <textarea id="notes" placeholder="Notes, ideas, things to remember" aria-label="Notes"></textarea>
+ <p class="sub" style="margin:8px 0 0">Three good things today</p>
+ <div class="good"><b>1</b><input id="g0" aria-label="Good thing 1" autocomplete="off"></div>
+ <div class="good"><b>2</b><input id="g1" aria-label="Good thing 2" autocomplete="off"></div>
+ <div class="good"><b>3</b><input id="g2" aria-label="Good thing 3" autocomplete="off"></div>
+ <button class="btn p" data-act="close" id="closeb" style="margin-top:8px">Close the day</button>
+ <p class="note" style="margin:0">Closing the day moves unfinished tasks to tomorrow.</p>
+</section>
+</div>
+</div>
+</main>
+</section>
+
+<!-- ================= DEEN ================= -->
+<style>
+.deenb{background:radial-gradient(circle at calc(100% - 40px) 30px,#f7e7b4 0 22px,transparent 23px),radial-gradient(circle at calc(100% - 32px) 25px,#103843 0 20px,transparent 21px),linear-gradient(160deg,#0e2f38,#14535c 55%,#1f6f78);min-height:220px}
+.deenb .stars{position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 12% 22%,#fff9,transparent),radial-gradient(1.5px 1.5px at 30% 60%,#fff7,transparent),radial-gradient(2px 2px at 55% 18%,#fffa,transparent),radial-gradient(1.5px 1.5px at 70% 70%,#fff6,transparent),radial-gradient(1.5px 1.5px at 92% 75%,#fff8,transparent),radial-gradient(1.5px 1.5px at 44% 40%,#fff5,transparent)}
+.pt{display:grid;gap:4px}
+.ptr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px}
+.ptr b{flex:1;font-size:16px}
+.ptr time{font-weight:700;font-variant-numeric:tabular-nums}
+.ptr.nx{background:color-mix(in srgb,var(--acc) 12%,var(--card));outline:2px solid var(--acc)}
+.ptr.sr{color:var(--mute)}
+.ptr .chk{width:40px;height:40px}
+.ptr.on .chk::before{background:var(--teal);border-color:var(--teal);box-shadow:inset 0 0 0 3px var(--card)}
+.ayah{font:700 clamp(26px,5vw,34px)/2 Amiri,serif;direction:rtl;text-align:right;margin:4px 0 12px}
+.tr{font-size:17px;line-height:1.6;margin:0 0 10px}
+.ref{color:var(--mute);font-weight:700;font-size:14px}
+audio{width:100%;margin-top:10px}
+.had{font-size:16px;line-height:1.65;margin:0 0 10px;white-space:pre-line}
+.grade{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--teal) 15%,var(--card));color:var(--teal);margin:0 6px 6px 0}
+.series{display:grid;gap:12px}
+.ser{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--soft)}
+.ser h3{margin:0;font-size:16px}
+.ser .by{color:var(--mute);font-size:14px;font-weight:600}
+.prog{height:8px;border-radius:6px;background:var(--line);margin:10px 0 6px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--teal)}
+.ep{font-weight:800;margin:6px 0 10px}
+</style>
+<section class="page" id="p-deen">
+<header class="band deenb"><div class="stars"></div><div class="hd">
+ <small>Assalamu alaikum</small>
+ <h1 id="hijri">Deen</h1>
+ <p id="deenSub"></p>
+</div></header>
+<main style="margin-top:16px">
+<div class="grid">
+<div class="col">
+<section class="card">
+ <div class="ch"><h2>Verse of the day</h2><button class="linkb" data-act="ayahNew">Another verse</button></div>
+ <div id="ayah"><p class="loading">Loading verse</p></div>
+</section>
+<section class="card">
+ <div class="ch"><h2>Hadith of the day</h2><button class="linkb" data-act="hadNew">Another hadith</button></div>
+ <div id="hadith"><p class="loading">Loading hadith</p></div>
+</section>
+</div>
+<div class="col">
+<section class="card">
+ <div class="ch"><h2>Prayer times</h2><span id="ptCity"></span></div>
+ <div class="pt" id="pt"><p class="loading">Loading prayer times</p></div>
+ <p class="note">Tick each prayer after you pray it. Change your city and calculation method in Settings.</p>
+</section>
+<section class="card">
+ <div class="ch"><h2>Lecture series</h2><span>One episode a day</span></div>
+ <div class="series" id="series"></div>
+</section>
+</div>
+</div>
+</main>
+</section>
+
+<!-- ================= DISCOVER ================= -->
+<style>
+.discb{background:linear-gradient(135deg,#ff6a3d,#c2366b 55%,#5b2a86);min-height:200px}
+.pick{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:start}
+.pick img{width:120px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:var(--line);display:block}
+.pick h3{margin:0 0 4px;font-size:20px;line-height:1.2}
+.meta{color:var(--mute);font-size:14px;font-weight:600;margin-bottom:8px}
+.syn{font-size:15px;line-height:1.55;margin:0 0 10px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tags span{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.strip a{flex:none;width:118px;scroll-snap-align:start;text-decoration:none;color:var(--ink);font-size:13px;font-weight:700;line-height:1.3}
+.strip img{width:118px;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--line);display:block;margin-bottom:6px}
+.subs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.li{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.li:first-child{border-top:0}
+.li img{width:42px;height:60px;object-fit:cover;border-radius:6px;background:var(--line);flex:none}
+.li div{flex:1}.li b{display:block;font-size:15px;line-height:1.3}.li span{font-size:13px;color:var(--mute);font-weight:600}
+.li.done b{text-decoration:line-through;color:var(--mute)}
+@media(max-width:420px){.pick{grid-template-columns:96px minmax(0,1fr)}.pick img{width:96px}}
+</style>
+<section class="page" id="p-discover">
+<header class="band discb"><div class="hd">
+ <small>Your daily picks</small>
+ <h1>Discover</h1>
+ <p>One action anime and one book, new every day.</p>
+</div></header>
+<main style="margin-top:16px">
+<div class="grid">
+<div class="col">
+<section class="card">
+ <div class="ch"><h2>Anime of the day</h2><button class="linkb" data-act="animeNew">Another pick</button></div>
+ <div id="anime"><p class="loading">Loading anime</p></div>
+</section>
+<section class="card">
+ <div class="ch"><h2>Action anime airing this season</h2></div>
+ <div class="strip" id="airing"><p class="loading">Loading</p></div>
+</section>
+</div>
+<div class="col">
+<section class="card">
+ <div class="ch"><h2>Book of the day</h2><button class="linkb" data-act="bookNew">Another pick</button></div>
+ <div id="book"><p class="loading">Loading book</p></div>
+</section>
+<section class="card">
+ <div class="ch"><h2>My list</h2><span id="listCount"></span></div>
+ <div id="mylist"></div>
+</section>
+</div>
+</div>
+</main>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<style>
+.set{display:grid;gap:10px}
+.set label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.sync{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--soft);font-weight:700}
+.sync i{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+.sync.ok i{background:#3fb56b}.sync.warn i{background:var(--acc)}
+textarea.code{width:100%;min-height:90px;font:13px/1.4 ui-monospace,monospace}
+</style>
+<section class="page" id="p-settings">
+<main style="padding-top:20px">
+<h1 style="font-size:clamp(28px,5vw,40px);margin:0 0 16px;line-height:1.1">Settings</h1>
+<div class="grid">
+<div class="col">
+<section class="card set">
+ <h2>Sync between devices</h2>
+ <div class="sync" id="syncState"><i></i><span>Checking</span></div>
+ <div id="syncOff" hidden><p class="note" style="margin:0">Sync is not set up yet. Your data is saved on this device. To sync your phone and computer, add your free Firebase settings to config.js (see the README).</p></div>
+ <div id="syncIn" hidden class="set">
+  <button class="btn p" data-act="google">Sign in with Google</button>
+  <p class="note" style="margin:0">Or use an email and password:</p>
+  <input id="em" type="email" placeholder="Email" autocomplete="email" aria-label="Email">
+  <input id="pw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" aria-label="Password">
+  <div class="row"><button class="btn" data-act="emIn">Sign in</button><button class="btn" data-act="emNew">Create account</button><button class="linkb" data-act="emReset">Forgot password</button></div>
+ </div>
+ <div id="syncOut" hidden class="row"><span id="who" style="flex:1;font-weight:600"></span><button class="btn" data-act="signout">Sign out</button></div>
+</section>
+<section class="card set">
+ <h2>Prayer times</h2>
+ <div class="two"><label>City<input id="sCity"></label><label>State<input id="sState"></label></div>
+ <label>Country<input id="sCountry"></label>
+ <label>Calculation method<select id="sMethod">
+  <option value="2">ISNA (North America)</option><option value="3">Muslim World League</option><option value="4">Umm al-Qura, Makkah</option><option value="5">Egyptian General Authority</option><option value="1">University of Islamic Sciences, Karachi</option></select></label>
+ <label>Asr time<select id="sSchool"><option value="0">Standard (Shafi, Maliki, Hanbali)</option><option value="1">Hanafi</option></select></label>
+ <button class="btn p" data-act="savePray">Save prayer settings</button>
+</section>
+<section class="card set">
+ <h2>Quran</h2>
+ <label>Reciter<select id="sReciter"><option value="ar.alafasy">Mishary Alafasy</option></select></label>
+ <p class="note" style="margin:0">Translation: Sahih International.</p>
+</section>
+</div>
+<div class="col">
+<section class="card set">
+ <h2>Book interests</h2>
+ <div class="subs" id="sSubs"></div>
+</section>
+<section class="card set">
+ <h2>Backup</h2>
+ <p class="note" style="margin:0">Save a copy of everything to a file, or restore from one.</p>
+ <div class="row"><button class="btn p" data-act="export">Download backup</button><label class="btn" style="color:var(--ink);font-size:16px">Restore from file<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
+ <p class="sub" style="margin:8px 0 0">Move data from the Claude planner</p>
+ <textarea class="code" id="pasteData" placeholder="Paste the data you copied from the Claude version here" aria-label="Pasted data"></textarea>
+ <button class="btn" data-act="importPaste">Import pasted data</button>
+</section>
+<section class="card">
+ <h2>Sources</h2>
+ <p class="note">Prayer times: AlAdhan. Quran text, Sahih International translation and recitations: Al-Quran Cloud. Hadith: fawazahmed0 Hadith API (weak and fabricated grades are skipped). Anime: Jikan (MyAnimeList data). Books: Open Library.</p>
+</section>
+</div>
+</div>
+</main>
+</section>
+
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,200%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 32px)"><span id="tmsg"></span><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body></html>

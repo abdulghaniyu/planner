@@ -1,0 +1,15 @@
+{
+  "name": "Daily Planner",
+  "short_name": "Planner",
+  "description": "Daily planner with prayer times, Quran, hadith, lecture series, and daily anime and book picks.",
+  "start_url": "./#today",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1d1b2e",
+  "theme_color": "#1d1b2e",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
