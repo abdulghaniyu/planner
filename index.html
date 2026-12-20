@@ -257,14 +257,15 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 40px}
 .ag u{display:block;height:5px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden;text-decoration:none}
 .ag u s{display:block;height:100%;background:var(--c)}
 .ag.past{opacity:.55}.ag.cur{background:color-mix(in srgb,var(--acc) 10%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}
+.calbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px;font-size:13px;font-weight:700;color:var(--mute)}
+.calbar .ad{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--ink);font-size:12px;text-decoration:none}
+.calbar .ad i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.calbar .btn{min-height:32px}
+.ribbon .rb.cal{background:repeating-linear-gradient(135deg,var(--c) 0 5px,color-mix(in srgb,var(--c) 70%,#fff) 5px 10px);opacity:.9}
+a.ag{text-decoration:none;color:var(--ink)}
+.ag .gc{display:inline-block;font-size:10px;font-weight:800;color:#fff;background:var(--c);border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:2px}
 .bdet{margin-top:10px}.bdet summary{list-style:none;cursor:pointer;display:inline-flex}.bdet summary::-webkit-details-marker{display:none}
 .bdet[open] summary{display:none}
-.setup{display:grid;gap:6px;counter-reset:st}
-.sp{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start;padding:10px;border-radius:12px;background:var(--soft)}
-.sp button{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-weight:800;font-size:14px;color:var(--mute);padding:0}
-.sp.ok button{background:var(--tealbg);border-color:var(--tealbg);color:#fff}
-.sp b{display:block;font-size:15px}.sp.ok b{text-decoration:line-through;color:var(--mute)}
-.sp p{margin:2px 0 0;font-size:13px;color:var(--mute);font-weight:600;line-height:1.45}
 .seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:var(--soft);border-radius:14px}
 .seg3 button{min-height:44px;border:0;border-radius:10px;background:none;font-weight:800;color:var(--mute)}
 .seg3 button.on{background:var(--ink);color:var(--bg)}
@@ -316,6 +317,7 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 40px}
  <div class="rsum" id="rsum"></div>
  <div class="rfil" id="rfil"></div>
  <div class="rlist" id="rlist"></div>
+ <div class="row" id="rExportRow" hidden style="margin-top:8px"><button class="linkb" data-act="icsRes">Export deadlines to calendar</button></div>
  <form class="rform" id="rform" hidden>
   <h3 id="rformT">New item</h3>
   <div class="two"><label>Type<select id="rType"></select></label><label>Status<select id="rStatus"></select></label></div>
@@ -329,9 +331,11 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 40px}
 <section class="card">
  <div class="ch"><h2>Time blocks</h2><span id="bplanned"></span></div>
  <div class="ribwrap"><div class="ribbon" id="ribbon"></div><div class="rlab" id="rlab"></div></div>
+ <div class="calbar" id="calbar"></div>
  <div class="agenda" id="agenda"></div>
+ <div class="row" style="margin-top:10px"><button class="btn sm" data-act="addBlock" id="addBlockBtn">+ Add time block</button><button class="btn sm" data-act="icsDay">Export day to calendar</button></div>
  <details class="bdet" id="bdet">
-  <summary class="btn sm">+ Add time block</summary>
+  <summary hidden>Add time block</summary>
   <form class="bf" id="bform">
    <label class="w">What<input id="bt" placeholder="Write literature review" autocomplete="off"></label>
    <label>Start<input type="time" id="bs" value="09:00"></label>
@@ -594,11 +598,6 @@ textarea.code{width:100%;min-height:90px;font:13px/1.4 "JetBrains Mono",ui-monos
 <div class="grid">
 <div class="col">
 <section class="card set">
- <div class="ch" style="margin:0"><h2>Setup guide</h2><span id="setupCount"></span></div>
- <p class="note" style="margin:0">Do these in order. Tap a number to tick it off. Full details are in README.md.</p>
- <div class="setup" id="setup"></div>
-</section>
-<section class="card set">
  <h2>Day and night look</h2>
  <div class="seg3" id="themeSeg"><button data-act="setTheme" data-t="auto">Auto</button><button data-act="setTheme" data-t="day">Day</button><button data-act="setTheme" data-t="night">Night</button></div>
  <p class="note" style="margin:0">Auto turns night mode on at Maghrib and back to day at sunrise, using your prayer times. You can also switch from the menu bar.</p>
@@ -615,6 +614,14 @@ textarea.code{width:100%;min-height:90px;font:13px/1.4 "JetBrains Mono",ui-monos
   <div class="row"><button class="btn" data-act="emIn">Sign in</button><button class="btn" data-act="emNew">Create account</button><button class="linkb" data-act="emReset">Forgot password</button></div>
  </div>
  <div id="syncOut" hidden class="row"><span id="who" style="flex:1;font-weight:600"></span><button class="btn" data-act="signout">Sign out</button></div>
+</section>
+<section class="card set" id="calCard">
+ <h2>Google Calendar</h2>
+ <div class="sync" id="calState"><i></i><span>Not connected</span></div>
+ <label>Google client ID<input id="sCid" placeholder="123456789-abc.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
+ <div class="row"><button class="btn p" data-act="calConnect">Connect calendar</button><button class="btn" data-act="calSwitch" id="calSwitch" hidden>Use another account</button><button class="btn" data-act="calOff" id="calOff" hidden>Disconnect</button></div>
+ <div id="calList" class="note" style="margin:0"></div>
+ <p class="note" style="margin:0">Read-only: the planner shows your events but never changes your calendar. Google sign-in lasts about an hour, then the Today page shows a Refresh button.</p>
 </section>
 <section class="card set">
  <h2>Prayer times</h2>

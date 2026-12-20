@@ -44,14 +44,7 @@ const STATUS = [null, 'ontime', 'jamaah', 'late', 'missed'];
 const RTYPES = [['application','Application','#3b6fd8','Ap'],['article','Article','#8a4fd1','Ar'],['grant','Grant','#1f8a70','Gr'],['abstract','Abstract','#e0663a','Ab'],['other','Other','#7d7b8c','Ot']];
 const RSTAT = ['Idea','Drafting','Ready to submit','Submitted','Under review','Revise and resubmit','Accepted','Declined'];
 const rStage = st => ['Accepted'].includes(st) ? 'done' : ['Declined'].includes(st) ? 'out' : ['Submitted','Under review'].includes(st) ? 'wait' : 'work';
-const SETUP = [
- ['Upload the app files to GitHub', 'Create a public repository named planner. Choose Add file, then Upload files, and drag in every file from the zip.'],
- ['Turn on GitHub Pages', 'In the repository: Settings, then Pages. Choose Deploy from a branch, main, /(root), then Save. Your link is abdulghaniyu.github.io/planner.'],
- ['Install it on your phone and computer', 'iPhone: open the link in Safari, tap Share, then Add to Home Screen. Android: Chrome menu, then Add to Home screen. Computer: the install icon in the address bar.'],
- ['Check your prayer location', 'Below on this page. The default is Ann Arbor, MI with the ISNA method.'],
- ['Move your data from the Claude planner', 'In the Claude planner tap Copy my data, then paste it under Backup on this page and tap Import.'],
- ['Turn on sync (optional)', 'Follow Step 6 in README.md: create a free Firebase project, paste its settings into config.js on GitHub, turn on sign-in and the database rules, then sign in here on each device.'],
- ['Connect Google Calendar', 'Next step. We will set this up together.']];
+
 const STATUS_TXT = {ontime:'on time', jamaah:'jamaah', late:'late', missed:'missed'};
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
 const HADITH = [['bukhari','Sahih al-Bukhari',7500],['muslim','Sahih Muslim',7400],['abudawud','Sunan Abi Dawud',5200],['tirmidhi','Jami at-Tirmidhi',3900],['nasai',"Sunan an-Nasa'i",5700],['ibnmajah','Sunan Ibn Majah',4300],['malik','Muwatta Malik',1800],['nawawi','40 Hadith of Imam Nawawi',42],['qudsi','40 Hadith Qudsi',40]];
@@ -65,7 +58,7 @@ const EVENTS = [['Ramadan begins',1,9],['Eid al-Fitr',1,10],['Day of Arafah',9,1
 const TASBIH = [['سُبْحَانَ ٱللَّٰهِ','SubhanAllah',33],['ٱلْحَمْدُ لِلَّٰهِ','Alhamdulillah',33],['ٱللَّٰهُ أَكْبَرُ','Allahu Akbar',34]];
 const DEF = {habits:[{id:'h1',name:'Read Quran'},{id:'h2',name:'Morning adhkar'},{id:'h3',name:'Read 20 pages'},{id:'h4',name:'Move 30 minutes'}],
  wake:5, sleep:23, city:'Ann Arbor', state:'MI', country:'US', method:2, school:0, reciter:'ar.alafasy', nasaKey:'',
- subjects:['islam','science','astronomy','history','fantasy'], series:{menk:0, qadhi:0}, list:[], research:[]};
+ subjects:['islam','science','astronomy','history','fantasy'], series:{menk:0, qadhi:0}, list:[], research:[], gClientId:''};
 
 /* ---------- state ---------- */
 let S = {days:{}, settings:structuredClone(DEF)};
@@ -149,7 +142,7 @@ function authMsg(e) {
 }
 function syncUI(msg, cls) {
  const on = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && window.firebase);
- $('#syncOff').hidden = on; $('#syncIn').hidden = !on || !!fuser; $('#syncOut').hidden = !fuser;
+ $('#syncOff').hidden = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey); $('#syncIn').hidden = !on || !!fuser; $('#syncOut').hidden = !fuser;
  if (fuser) $('#who').textContent = 'Signed in as ' + (fuser.email || 'Google account');
  let text, c;
  if (msg) { text = msg; c = cls; }
@@ -320,23 +313,30 @@ function blocks() {
  const X = m => Math.max(0, Math.min(100, (m - wake * 60) / span * 100));
  const bs = [...D.blocks].sort((a, b) => a.s - b.s), ends = [], lane = {};
  bs.forEach(b => { let l = ends.findIndex(e => e <= b.s); if (l < 0) { l = ends.length; ends.push(0); } ends[l] = b.e; lane[b.id] = l; });
+ const cev = calEvents(sel), timed = cev.filter(e => !e.allDay);
+ timed.forEach(ev => { let l = ends.findIndex(e => e <= ev.s); if (l < 0) { l = ends.length; ends.push(0); } ends[l] = ev.e; lane['g' + ev.id] = l; });
  const L = Math.max(1, ends.length), col = b => (CATS.find(c => c[0] === b.c) || CATS[0])[1];
  let h = '';
  for (let hr = wake + 1; hr < sleep; hr++) if ((hr - wake) % 3 === 0) h += `<i class="rg" style="left:${X(hr * 60)}%"></i>`;
  if (isT && nm > wake * 60) h += `<s class="rpast" style="width:${X(nm)}%"></s>`;
  if (isT && PT) PRAYERS.forEach(n => { const m = ptMin(n); if (m > wake * 60 && m < sleep * 60) h += `<b class="rp" style="left:${X(m)}%;--c:${WC[winOfPrayer(n.toLowerCase())]}"><em>${n[0]}</em></b>`; });
  h += bs.map(b => `<button class="rb" data-act="eb" data-id="${b.id}" title="${esc(b.t)}, ${fmtT(b.s)} to ${fmtT(b.e)}" aria-label="${esc(b.t)}, ${fmtT(b.s)} to ${fmtT(b.e)}" style="left:${X(b.s)}%;width:${Math.max(1.2, X(b.e) - X(b.s))}%;top:calc(${lane[b.id]} * (100% - 14px) / ${L} + 4px);height:calc((100% - 14px) / ${L} - 3px);--c:${col(b)}"></button>`).join('');
+ h += timed.map(ev => `<a class="rb cal" href="${esc(httpsOnly(ev.url))}" target="_blank" rel="noopener" title="${esc(ev.t)}, ${fmtT(ev.s)} to ${fmtT(ev.e)} (Google Calendar)" aria-label="${esc(ev.t)}, ${fmtT(ev.s)} to ${fmtT(ev.e)}, Google Calendar" style="left:${X(ev.s)}%;width:${Math.max(1.2, X(ev.e) - X(ev.s))}%;top:calc(${lane['g' + ev.id]} * (100% - 14px) / ${L} + 4px);height:calc((100% - 14px) / ${L} - 3px);--c:${esc(ev.color)}"></a>`).join('');
  if (isT && nm >= wake * 60 && nm < sleep * 60) h += `<i class="rnow" style="left:${X(nm)}%"></i>`;
  $('#ribbon').innerHTML = h;
+ calBar(cev);
  let lab = ''; for (let hr = wake; hr <= sleep; hr += 3) lab += `<span style="left:${X(hr * 60)}%">${hr === 24 ? '12a' : fmtT(hr * 60).replace(':00', '').replace(' ', '')}</span>`;
  if ((sleep - wake) % 3) lab += `<span style="left:100%">${sleep === 24 ? '12a' : fmtT(sleep * 60).replace(' ', '')}</span>`;
  $('#rlab').innerHTML = lab;
  const all = D.blocks.reduce((t, b) => t + (b.e - b.s), 0);
  $('#bplanned').textContent = all ? dur(all) + ' planned' : '';
- $('#agenda').innerHTML = bs.length ? bs.map(b => {
-  let st = '', note = b.c, prog = '';
+ const items = [...bs.map(b => ({...b, kind:'block'})), ...timed.map(e => ({...e, kind:'cal'}))].sort((p, q) => p.s - q.s);
+ $('#agenda').innerHTML = items.length ? items.map(b => {
+  const cal = b.kind === 'cal', c = cal ? b.color : col(b);
+  let st = '', note = cal ? b.cal + (b.loc ? ', ' + b.loc : '') : b.c, prog = '';
   if (isT) { if (nm >= b.e) { st = 'past'; note += ', done'; } else if (nm >= b.s) { st = 'cur'; note += ', now, ' + dur(b.e - nm) + ' left'; prog = `<u><s style="width:${(nm - b.s) / (b.e - b.s) * 100}%"></s></u>`; } else note += ', in ' + dur(b.s - nm); }
-  return `<button class="ag ${st}" data-act="eb" data-id="${b.id}" style="--c:${col(b)}"><time>${fmtT(b.s)}<small>${dur(b.e - b.s)}</small></time><i></i><div><b>${esc(b.t)}</b><span>${esc(note)}</span>${prog}</div></button>`;
+  const inner = `<time>${fmtT(b.s)}<small>${dur(b.e - b.s)}</small></time><i></i><div><b>${esc(b.t)}${cal ? '<span class="gc">Calendar</span>' : ''}</b><span>${esc(note)}</span>${prog}</div>`;
+  return cal ? `<a class="ag ${st}" href="${esc(httpsOnly(b.url))}" target="_blank" rel="noopener" style="--c:${esc(c)}">${inner}</a>` : `<button class="ag ${st}" data-act="eb" data-id="${b.id}" style="--c:${c}">${inner}</button>`;
  }).join('') : '<p class="empty">No blocks yet. Type a time in the bar above, like "write 9-11am", or add one below.</p>';
  const opt = (a, b, v) => { let o = ''; for (let x = a; x <= b; x++) o += `<option value="${x}" ${x === v ? 'selected' : ''}>${x === 24 ? 'midnight' : fmtT(x * 60)}</option>`; return o; };
  $('#wake').innerHTML = opt(3, 12, wake); $('#sleep').innerHTML = opt(18, 24, sleep);
@@ -351,6 +351,7 @@ function research() {
  $('#rsum').innerHTML = R.length ? `<div><b>${n('work')}</b><span>in progress</span></div><div><b>${n('wait')}</b><span>submitted</span></div><div><b>${n('done')}</b><span>accepted</span></div><div class="pbar" title="In progress, submitted, accepted, declined">${[['work', '#e0b43c'], ['wait', '#3b6fd8'], ['done', '#2f8f5b'], ['out', '#7d7b8c']].map(([k, c]) => `<i style="width:${n(k) / tot * 100}%;background:${c}"></i>`).join('')}</div>` : '';
  const dl = $('#dlChip');
  if (next && sel === tk) { const d = days(next); dl.hidden = false; dl.textContent = 'Due ' + (d === 0 ? 'today' : 'in ' + d + (d === 1 ? ' day' : ' days')) + ': ' + clip(next.title, 26); } else dl.hidden = true;
+ $('#rExportRow').hidden = !R.some(r => r.due && ['work', 'wait'].includes(rStage(r.status)));
  $('#rfil').innerHTML = R.length ? [['all', 'All'], ...RTYPES.map(t => [t[0], t[1] + 's'])].filter(f => f[0] === 'all' || R.some(r => r.type === f[0])).map(f => `<button data-act="resFil" data-f="${f[0]}" class="${rFil === f[0] ? 'on' : ''}">${f[1]}</button>`).join('') : '';
  const order = r => ({work:0, wait:1, done:2, out:3})[rStage(r.status)];
  const list = R.filter(r => rFil === 'all' || r.type === rFil).sort((a, b) => order(a) - order(b) || (a.due || '9999').localeCompare(b.due || '9999'));
@@ -673,10 +674,96 @@ addEventListener('resize', () => { if (page === 'explore') stars.start(); });
 async function renderSettings() {
  const s = S.settings;
  $('#sCity').value = s.city; $('#sState').value = s.state; $('#sCountry').value = s.country; $('#sMethod').value = String(s.method); $('#sSchool').value = String(s.school); $('#sNasa').value = s.nasaKey || '';
- renderSubs(); syncUI(); renderSetup(); applyTheme();
+ renderSubs(); syncUI(); applyTheme(); $('#sCid').value = S.settings.gClientId || window.GOOGLE_CLIENT_ID || ''; calUI();
  let rcs = cget('reciters');
  if (!rcs) { try { const j = await getJSON('https://api.alquran.cloud/v1/edition?format=audio&language=ar&type=versebyverse'); rcs = j.data.map(e => [e.identifier, e.englishName]); cset('reciters', rcs); } catch (e) { rcs = [['ar.alafasy','Mishary Alafasy']]; } }
  $('#sReciter').innerHTML = rcs.map(r => `<option value="${esc(r[0])}" ${r[0] === s.reciter ? 'selected' : ''}>${esc(r[1])}</option>`).join('');
+}
+
+/* ---------- Google Calendar (read only) ---------- */
+const GSCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
+const GCAL = {cals:null, ev:{}, loading:{}, err:''};
+const clientId = () => String(window.GOOGLE_CLIENT_ID || S.settings.gClientId || '').trim();
+const calWanted = () => { try { return localStorage.getItem('gcalOn') === '1'; } catch (e) { return false; } };
+function calToken() { try { const t = JSON.parse(localStorage.getItem('gcalTok')); if (t && t.exp > Date.now() + 30000) return t.tok; } catch (e) {} return null; }
+function loadGsi() { return window.google && google.accounts && google.accounts.oauth2 ? Promise.resolve() : loadScript('https://accounts.google.com/gsi/client'); }
+function calConnect(selectAccount) {
+ const cid = clientId();
+ if (!cid) { toast('Paste your Google client ID in Settings first'); location.hash = '#settings'; setTimeout(() => $('#sCid').focus(), 100); return; }
+ if (!(window.google && google.accounts && google.accounts.oauth2)) { loadGsi().then(() => toast('Ready. Tap Connect again.')).catch(() => toast('Could not reach Google. Check your connection.')); return; }
+ const tc = google.accounts.oauth2.initTokenClient({client_id:cid, scope:GSCOPE, prompt:selectAccount ? 'select_account consent' : '',
+  callback:r => {
+   if (!r || r.error || !r.access_token) { GCAL.err = r && r.error ? r.error : 'not connected'; toast('Calendar not connected: ' + GCAL.err.replace(/_/g, ' ')); calUI(); return; }
+   try { localStorage.setItem('gcalTok', JSON.stringify({tok:r.access_token, exp:Date.now() + (+r.expires_in || 3600) * 1000})); localStorage.setItem('gcalOn', '1'); } catch (e) {}
+   GCAL.cals = null; GCAL.ev = {}; GCAL.err = ''; toast('Google Calendar connected'); loadCal(sel); calUI();
+  },
+  error_callback:e => { toast(e && e.type === 'popup_closed' ? 'Google window closed' : 'Google sign-in window was blocked. Try again.'); }});
+ tc.requestAccessToken();
+}
+function calOff() { try { const t = calToken(); if (t && window.google && google.accounts) google.accounts.oauth2.revoke(t, () => {}); localStorage.removeItem('gcalTok'); localStorage.removeItem('gcalOn'); } catch (e) {} GCAL.cals = null; GCAL.ev = {}; calUI(); blocks(); toast('Calendar disconnected'); }
+async function gget(u) { const r = await fetch(u, {headers:{Authorization:'Bearer ' + calToken()}}); if (!r.ok) { const er = new Error('HTTP ' + r.status); er.status = r.status; try { er.body = await r.json(); } catch (x) {} throw er; } return r.json(); }
+async function loadCal(k, force) {
+ if (!calToken() || (GCAL.ev[k] && !force) || GCAL.loading[k]) return;
+ GCAL.loading[k] = true;
+ const d0 = fromKey(k), d1 = fromKey(addDays(k, 1));
+ try {
+  if (!GCAL.cals) { const j = await gget('https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=50'); GCAL.cals = (j.items || []).filter(c => c.selected !== false && !c.hidden).map(c => ({id:c.id, name:c.summaryOverride || c.summary || 'Calendar', color:c.backgroundColor || '#5b7fd6', primary:!!c.primary})); }
+  const all = [];
+  await Promise.all(GCAL.cals.map(async c => {
+   const j = await gget(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=100&timeMin=${encodeURIComponent(d0.toISOString())}&timeMax=${encodeURIComponent(d1.toISOString())}`);
+   (j.items || []).forEach(e => {
+    if (e.status === 'cancelled' || !e.start) return;
+    const allDay = !!e.start.date; let s = 0, en = 1440;
+    if (!allDay) { const p = new Date(e.start.dateTime), q = new Date(e.end.dateTime); s = p < d0 ? 0 : (p - d0) / 6e4; en = q > d1 ? 1440 : (q - d0) / 6e4; }
+    all.push({id:c.id.length + e.id, t:e.summary || '(busy)', s:Math.round(s), e:Math.max(Math.round(s) + 5, Math.round(en)), allDay, cal:c.name, color:c.color, url:e.htmlLink || '', loc:e.location || ''});
+   });
+  }));
+  GCAL.ev[k] = all.sort((p, q) => p.s - q.s); GCAL.err = '';
+ } catch (e) {
+  if (e.status === 401) { try { localStorage.removeItem('gcalTok'); } catch (x) {} }
+  else GCAL.err = e.status === 403 ? 'Google refused access (403). If this is your U-M account, the university may block outside apps.' : 'Could not load calendar events.';
+ }
+ GCAL.loading[k] = false;
+ if (k === sel && page === 'today') blocks(); calUI();
+}
+const calEvents = k => { if (calToken() && !GCAL.ev[k]) loadCal(k); return GCAL.ev[k] || []; };
+function calBar(cev) {
+ const el = $('#calbar'); let h = '';
+ if (calToken()) {
+  const ad = cev.filter(e => e.allDay);
+  h = ad.map(e => `<a class="ad" href="${esc(httpsOnly(e.url))}" target="_blank" rel="noopener" style="--c:${esc(e.color)}"><i></i>${esc(clip(e.t, 40))}</a>`).join('');
+  if (GCAL.err) h += `<span class="err" style="font-size:12px">${esc(GCAL.err)}</span>`;
+ } else if (calWanted()) h = '<span>Google Calendar needs a quick refresh.</span><button class="btn sm" data-act="calConnect">Refresh calendar</button>';
+ el.innerHTML = h; el.hidden = !h;
+}
+function calUI() {
+ const tok = calToken(), on = calWanted(), st = $('#calState');
+ if (!st) return;
+ st.className = 'sync ' + (tok ? 'ok' : on ? 'warn' : '');
+ st.querySelector('span').textContent = tok ? 'Connected' + (GCAL.cals ? ': ' + GCAL.cals.length + ' calendar' + (GCAL.cals.length === 1 ? '' : 's') : '') : on ? 'Connected before. Tap Connect calendar to refresh.' : 'Not connected';
+ $('#calSwitch').hidden = !tok; $('#calOff').hidden = !on;
+ $('#calList').innerHTML = tok && GCAL.cals ? 'Showing: ' + GCAL.cals.map(c => esc(c.name)).join(', ') + (GCAL.err ? `<br><span class="err">${esc(GCAL.err)}</span>` : '') : GCAL.err ? `<span class="err">${esc(GCAL.err)}</span>` : '';
+}
+
+/* ---------- export to any calendar (.ics) ---------- */
+function download(text, name, type) {
+ const blob = new Blob([text], {type}), u = URL.createObjectURL(blob), l = document.createElement('a');
+ l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000);
+}
+function makeIcs(evts) {
+ const p = n => String(n).padStart(2, '0'), dt = (k, m) => k.replace(/-/g, '') + 'T' + p(Math.floor(m / 60)) + p(m % 60) + '00';
+ const ie = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+ const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+ const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Daily Planner//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+ evts.forEach(e => {
+  L.push('BEGIN:VEVENT', 'UID:' + e.uid + '@daily-planner', 'DTSTAMP:' + stamp);
+  if (e.allDay) L.push('DTSTART;VALUE=DATE:' + e.k.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + addDays(e.k, 1).replace(/-/g, ''));
+  else L.push('DTSTART:' + dt(e.k, e.s), 'DTEND:' + dt(e.k, Math.min(e.e, 1439)));
+  L.push('SUMMARY:' + ie(e.t)); if (e.d) L.push('DESCRIPTION:' + ie(e.d)); if (e.url) L.push('URL:' + e.url);
+  L.push('END:VEVENT');
+ });
+ L.push('END:VCALENDAR');
+ return L.join('\r\n') + '\r\n';
 }
 
 /* ---------- day and night look ---------- */
@@ -692,14 +779,6 @@ function applyTheme() {
  $$('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === md));
 }
 function setTheme(md) { try { localStorage.setItem('theme', md); } catch (e) {} applyTheme(); hdr(); toast(md === 'auto' ? 'Auto: day at sunrise, night at Maghrib' : md === 'day' ? 'Day look' : 'Night look'); }
-
-/* ---------- setup guide ---------- */
-const setupDone = () => { try { return JSON.parse(localStorage.getItem('setupDone')) || []; } catch (e) { return []; } };
-function renderSetup() {
- const done = setupDone();
- $('#setupCount').textContent = done.length + ' of ' + SETUP.length + ' done';
- $('#setup').innerHTML = SETUP.map((s, i) => `<div class="sp ${done.includes(i) ? 'ok' : ''}"><button data-act="setupTick" data-i="${i}" aria-pressed="${done.includes(i)}" aria-label="Step ${i + 1} done">${done.includes(i) ? '&#10003;' : i + 1}</button><div><b>${esc(s[0])}</b><p>${esc(s[1])}</p></div></div>`).join('');
-}
 
 /* ---------- toast / undo ---------- */
 let tt = null;
@@ -717,8 +796,20 @@ document.addEventListener('click', async e => {
   case 'today': sel = todayKey(); renderToday(); return;
   case 'theme': { const m = themeMode(); setTheme(m === 'auto' ? 'night' : m === 'night' ? 'day' : 'auto'); return; }
   case 'setTheme': setTheme(b.dataset.t); return;
-  case 'setupTick': { const i = +b.dataset.i, d = setupDone(), nd = d.includes(i) ? d.filter(x => x !== i) : [...d, i]; try { localStorage.setItem('setupDone', JSON.stringify(nd)); } catch (x) {} renderSetup(); return; }
   case 'resNew': resForm(null); return;
+  case 'addBlock': resetB(); $('#bdet').open = true; $('#bt').focus(); return;
+  case 'calConnect': calConnect(false); return;
+  case 'calSwitch': calConnect(true); return;
+  case 'calOff': calOff(); return;
+  case 'icsDay': {
+   const bl = day(sel).blocks; if (!bl.length) { toast('No time blocks on this day yet'); return; }
+   download(makeIcs(bl.map(b => ({uid:sel + '-' + b.id, k:sel, s:b.s, e:b.e, t:b.t, d:b.c + ' (from Daily Planner)'}))), 'planner-' + sel + '.ics', 'text/calendar');
+   toast('Calendar file saved. Open it, or import it in Google Calendar.'); return; }
+  case 'icsRes': {
+   const R = (S.settings.research || []).filter(r => r.due && ['work', 'wait'].includes(rStage(r.status)));
+   if (!R.length) { toast('No upcoming deadlines to export'); return; }
+   download(makeIcs(R.map(r => ({uid:'res-' + r.id, k:r.due, allDay:true, t:'Deadline: ' + r.title, d:[(RTYPES.find(x => x[0] === r.type) || RTYPES[4])[1], r.venue, r.status, r.notes].filter(Boolean).join(' | '), url:/^https:\/\//.test(r.link || '') ? r.link : ''}))), 'research-deadlines.ics', 'text/calendar');
+   toast('Deadlines saved as a calendar file'); return; }
   case 'resEdit': { const r = (S.settings.research || []).find(x => x.id === id); if (r) resForm(r); return; }
   case 'resFil': rFil = b.dataset.f; research(); return;
   case 'wk': sel = addDays(sel, +b.dataset.n); renderToday(); return;
@@ -809,6 +900,7 @@ function importData(txt) {
  $('#pasteData').value = ''; saveLocal(); flush(); renderAll(); toast('Imported ' + n + ' day' + (n === 1 ? '' : 's') + ' of planner data');
 }
 $('#importFile').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; f.text().then(importData); e.target.value = ''; });
+$('#sCid').addEventListener('change', e => { S.settings.gClientId = e.target.value.trim(); touch('settings'); toast('Client ID saved'); });
 $('#sReciter').addEventListener('change', e => { S.settings.reciter = e.target.value; touch('settings'); AY = null; toast('Reciter saved'); });
 $('#qaform').addEventListener('submit', e => { e.preventDefault(); quickAdd(); });
 $('#qa').addEventListener('input', quickPreview);
@@ -869,5 +961,7 @@ quickPreview();
 route();
 loadPrayer();
 initSync();
+if (calWanted() || clientId()) loadGsi().catch(() => {});
+setInterval(() => { if (calToken() && page === 'today') { GCAL.ev[sel] = null; loadCal(sel); } }, 600000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
