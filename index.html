@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Daily Planner</title>
-<meta name="description" content="A prayer-centered daily planner with Quran, hadith, qibla, tasbih, science and tech feeds, and daily anime and book picks.">
+<meta name="description" content="A prayer-centered daily planner with Quran, hadith, qibla, tasbih, lectures, oncology and digital health research, and free books.">
 <meta name="theme-color" content="#12111a">
 <script>
 /* pick day or night before the page draws, so it never flashes */
@@ -422,6 +422,14 @@ audio{width:100%;margin-top:10px}
 .prog{height:8px;border-radius:6px;background:var(--line);margin:10px 0 6px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--teal)}
 .ep{font-weight:800;margin:6px 0 10px}
+.ytbox{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0b0f14;margin-top:2px}
+.ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ytcover{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;color:#fff;border:0;width:100%;background:radial-gradient(circle at 30% 20%,#1f6f78,#0b0f14 70%);padding:16px}
+.ytcover b{font-size:18px}.ytcover span{font-size:13px;opacity:.85;font-weight:600}
+.ytcover i{width:64px;height:64px;border-radius:50%;background:#ff3b30;display:grid;place-items:center;box-shadow:0 6px 20px #0006}
+.ytcover i::before{content:"";margin-left:5px;border-style:solid;border-width:12px 0 12px 20px;border-color:transparent transparent transparent #fff}
+.ytadd{display:flex;gap:8px;margin-top:10px}.ytadd input{flex:1;min-height:40px;font-size:15px}
+.ytrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 .tasbih{display:grid;justify-items:center;gap:10px;text-align:center}
 .tbtn{width:200px;height:200px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#3f97a0,var(--tealbg));color:#fff;display:grid;place-content:center;box-shadow:0 10px 30px #1f6f7866,inset 0 -6px 0 #0002;position:relative;transition:transform .08s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tbtn:active{transform:scale(.96)}
@@ -463,6 +471,13 @@ audio{width:100%;margin-top:10px}
  <div id="name99"><p class="loading">Loading</p></div>
 </section>
 <section class="card">
+ <div class="ch"><h2>Watch</h2><span>Lectures and preaching</span></div>
+ <div class="topics" id="ytchips"></div>
+ <div class="ytbox" id="ytbox"></div>
+ <form class="ytadd" id="ytadd"><input id="ytUrl" placeholder="Paste a YouTube video, playlist or channel link" aria-label="YouTube link" autocomplete="off"><button class="btn sm">Add</button></form>
+ <p class="note" style="margin:6px 0 0">Channels play their newest uploads first. If a video says "Watch on YouTube", its owner has turned off playing in other apps.</p>
+</section>
+<section class="card">
  <div class="ch"><h2>Lecture series</h2><span>One episode a day</span></div>
  <div class="series" id="series"></div>
 </section>
@@ -499,84 +514,107 @@ audio{width:100%;margin-top:10px}
 
 <!-- ================= EXPLORE ================= -->
 <style>
-.expb{background:#0c0b14}
+.expb{background:#0c1a1f}
 .expb canvas{position:absolute;inset:0;width:100%;height:100%}
-.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;overflow-x:auto;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:16px;margin:-24px 0 16px;position:relative;z-index:3;scrollbar-width:none}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:16px;margin:-24px 0 16px;position:relative;z-index:3}
 .seg button{min-height:44px;padding:0 4px;white-space:nowrap;border:0;border-radius:12px;background:none;font-weight:800;font-size:14px;color:var(--mute)}
 .seg button.on{background:var(--ink);color:var(--bg)}
 .tab{display:none}.tab.on{display:block;animation:fade .25s ease}
-.apod img{width:100%;max-height:440px;object-fit:cover;border-radius:14px;background:var(--line);display:block}
-.apod h3{margin:12px 0 4px;font-size:20px;line-height:1.2}
-.syn{font-size:15px;line-height:1.6;margin:0 0 10px}
-.news{display:grid;gap:2px}
-.nw{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);align-items:center}
-.nw:first-child{border-top:0}
-.nw img{width:72px;height:56px;object-fit:cover;border-radius:10px;background:var(--line)}
-.nw b{display:block;font-size:15px;line-height:1.3;font-weight:700}
-.nw span{font-size:12px;color:var(--mute);font-weight:600}
-.hn{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
-.hn:first-child{border-top:0}
-.hn .rk{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--acc);font-size:18px;text-align:right}
-.hn a{color:var(--ink);text-decoration:none;font-weight:700;font-size:15px;line-height:1.35}
-.hn span{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-top:2px}
-.hn span a{font-size:12px;color:var(--teal)}
-.otd{display:grid;gap:10px}
-.otd div{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;font-size:15px;line-height:1.45}
-.otd b{font-family:"JetBrains Mono",monospace;color:var(--teal)}
-.pick{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:start}
-.pick img{width:120px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:var(--line);display:block}
-.pick h3{margin:0 0 4px;font-size:20px;line-height:1.2}
+.topics{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+.topics button{flex:none;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--soft);font-weight:700;font-size:13px}
+.topics button.on{background:var(--tealbg);border-color:var(--tealbg);color:#fff}
+.papers{display:grid;gap:2px}
+.pp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.pp:first-child{border-top:0}
+.pp a.t{color:var(--ink);text-decoration:none;font-weight:700;font-size:15px;line-height:1.4}
+.pp a.t:hover{color:var(--teal)}
+.pp .m{font-size:12px;color:var(--mute);font-weight:600;margin-top:4px}
+.pp .bd{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.bdg{font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+.bdg.nw{background:#e0533d;border-color:#e0533d;color:#fff}.pp .ic.xs{font-size:20px;color:var(--mute)}.pp{grid-template-columns:minmax(0,1fr) auto auto!important}
+.bdg.oa{background:#2f8f5b;border-color:#2f8f5b;color:#fff}.bdg.pr{background:#d99a1e;border-color:#d99a1e;color:#fff}
+.opp{display:grid;gap:8px}
+.op{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px;border-radius:14px;background:var(--soft)}
+.op b{display:block;font-size:15px}.op em.elig{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--acc);margin-top:3px}.op span{font-size:13px;color:var(--mute);font-weight:600}
+.op .row{flex-wrap:nowrap}
+.pick{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;align-items:start}
+.pick img{width:110px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:var(--line);display:block}
+.pick h3{margin:0 0 4px;font-size:19px;line-height:1.25}
 .meta{color:var(--mute);font-size:14px;font-weight:600;margin-bottom:8px}
-.tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.tags span{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
-.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
-.strip a{flex:none;width:118px;scroll-snap-align:start;text-decoration:none;color:var(--ink);font-size:13px;font-weight:700;line-height:1.3}
-.strip img{width:118px;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--line);display:block;margin-bottom:6px}
-.subs{display:flex;gap:6px;flex-wrap:wrap}
+.syn{font-size:15px;line-height:1.55;margin:0 0 10px}
+.acc{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:4px 10px;border-radius:99px;margin-bottom:10px}
+.acc.free{background:#2f8f5b;color:#fff}.acc.borrow{background:#3b6fd8;color:#fff}.acc.lib{background:#d99a1e;color:#fff}
+.bl{display:grid;gap:2px;margin-top:6px}
+.bi{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.bi img{width:46px;height:66px;object-fit:cover;border-radius:6px;background:var(--line)}
+.bi b{display:block;font-size:14px;line-height:1.3}.bi span{font-size:12px;color:var(--mute);font-weight:600}
 .li{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .li:first-child{border-top:0}
 .li img{width:42px;height:60px;object-fit:cover;border-radius:6px;background:var(--line);flex:none}
 .li div{flex:1}.li b{display:block;font-size:15px;line-height:1.3}.li span{font-size:13px;color:var(--mute);font-weight:600}
 .li.done b{text-decoration:line-through;color:var(--mute)}
-@media(max-width:420px){.pick{grid-template-columns:96px minmax(0,1fr)}.pick img{width:96px}}
+@media(max-width:420px){.pick{grid-template-columns:90px minmax(0,1fr)}.pick img{width:90px}.op{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="page" id="p-explore">
 <header class="band expb"><canvas id="stars" aria-hidden="true"></canvas><div class="hd" style="padding-bottom:44px">
- <small>Science, tech and stories</small>
+ <small>Digital health, oncology and global health</small>
  <h1>Explore</h1>
- <p id="expSub">Fresh every day: space, science, tech, anime and books.</p>
+ <p>New research, calls for abstracts and papers, funding, and free books.</p>
 </div></header>
 <main>
 <div class="seg" role="tablist" id="seg">
- <button role="tab" data-tab="science" class="on">Science</button>
- <button role="tab" data-tab="tech">Tech</button>
- <button role="tab" data-tab="anime">Anime</button>
+ <button role="tab" data-tab="research" class="on">Research</button>
+ <button role="tab" data-tab="opps">Calls</button>
  <button role="tab" data-tab="books">Books</button>
  <button role="tab" data-tab="list">Saved</button>
 </div>
-<div class="tab on" id="t-science"><div class="grid">
- <div class="col">
-  <section class="card"><div class="ch"><h2>NASA astronomy picture of the day</h2></div><div id="apod" class="apod"><p class="loading">Loading</p></div></section>
-  <section class="card"><div class="ch"><h2>Wikipedia featured article</h2></div><div id="tfa"><p class="loading">Loading</p></div></section>
- </div>
- <div class="col">
-  <section class="card"><div class="ch"><h2>Latest in spaceflight</h2></div><div class="news" id="space"><p class="loading">Loading</p></div></section>
-  <section class="card"><div class="ch"><h2>On this day</h2><span id="otdDate"></span></div><div class="otd" id="otd"><p class="loading">Loading</p></div></section>
- </div>
+<div class="tab on" id="t-research"><div class="grid">
+ <div class="col"><section class="card">
+  <div class="ch"><h2>Latest research</h2><button class="linkb" data-act="paperRefresh">Check now</button></div>
+  <p class="note" id="pstamp" style="margin:-6px 0 8px"></p>
+  <div class="topics" id="ptopics"></div>
+  <div class="papers" id="papers"><p class="loading">Loading</p></div>
+  <p class="note">The app searches PubMed every day and adds new papers to the top, marked New. Papers stay until you remove them with &times;. Star a paper to keep it in Saved.</p>
+ </section></div>
+ <div class="col"><section class="card">
+  <div class="ch"><h2>New preprints</h2></div>
+  <div class="papers" id="callpapers"><p class="loading">Loading</p></div>
+  <p class="note">Preprints in PubMed from medRxiv, Research Square and others in the last four months. Calls for abstracts and papers are in the Calls tab.</p>
+ </section></div>
 </div></div>
-<div class="tab" id="t-tech"><div class="grid">
- <div class="col"><section class="card"><div class="ch"><h2>Top on Hacker News</h2><button class="linkb" data-act="hnRefresh">Refresh</button></div><div id="hn"><p class="loading">Loading</p></div></section></div>
- <div class="col"><section class="card"><div class="ch"><h2>Most read on Wikipedia today</h2></div><div class="news" id="mostread"><p class="loading">Loading</p></div></section></div>
-</div></div>
-<div class="tab" id="t-anime"><div class="grid">
- <div class="col"><section class="card"><div class="ch"><h2>Action anime of the day</h2><button class="linkb" data-act="animeNew">Another pick</button></div><div id="anime"><p class="loading">Loading</p></div></section></div>
- <div class="col"><section class="card"><div class="ch"><h2>Action airing this season</h2></div><div class="strip" id="airing"><p class="loading">Loading</p></div></section></div>
+<div class="tab" id="t-opps"><div class="grid">
+ <div class="col"><section class="card">
+  <div class="ch"><h2>New calls and conference news</h2><button class="linkb" data-act="callRefresh">Check now</button></div>
+  <p class="note" id="cstamp" style="margin:-6px 0 8px"></p>
+  <div class="papers" id="callnews"><p class="loading">Loading</p></div>
+  <p class="note">Searched daily in PubMed: calls for papers and abstracts, special issues, and meeting reports in oncology, nursing, digital and global health. New items are added; removed ones do not come back.</p>
+ </section>
+ <section class="card">
+  <div class="ch"><h2>Conferences: calls for abstracts</h2></div>
+  <div class="opp" id="oppConf"></div>
+ </section></div>
+ <div class="col">
+  <section class="card"><div class="ch"><h2>Scholarships and fellowships</h2></div>
+   <div class="topics" id="sgrp"></div><div class="opp" id="schol"></div>
+   <p class="note">Chosen for international students: US federal fellowships that need citizenship or a green card are left out. Checked against each funder's page in December 2026; confirm eligibility on the page before applying.</p></section>
+  <section class="card"><div class="ch"><h2>Journals: calls for papers</h2></div><div class="opp" id="oppJour"></div></section>
+  <section class="card"><div class="ch"><h2>U-M funding</h2></div><div class="opp" id="oppFund"></div></section>
+  <p class="note">Deadlines change every year. Open the call, then tap Track to add it to your research pipeline with the date.</p>
+ </div>
 </div></div>
 <div class="tab" id="t-books"><div class="grid">
- <div class="col"><section class="card"><div class="ch"><h2>Book of the day</h2><button class="linkb" data-act="bookNew">Another pick</button></div><div id="book"><p class="loading">Loading</p></div></section></div>
- <div class="col"><section class="card"><div class="ch"><h2>Your book topics</h2></div><div class="subs" id="subs2"></div><p class="note">Tap topics to change what the daily pick draws from.</p></section></div>
+ <div class="col"><section class="card">
+  <div class="ch"><h2>Book of the day</h2><button class="linkb" data-act="bookNew">Another pick</button></div>
+  <div id="book"><p class="loading">Loading</p></div>
+ </section></div>
+ <div class="col"><section class="card">
+  <div class="ch"><h2>More in this topic</h2></div>
+  <div class="topics" id="btopics"></div>
+  <div class="bl" id="booklist"></div>
+  <p class="note">Green: free to read. Blue: free to borrow with an Open Library account. Orange: not free online, so search the U-M Library.</p>
+ </section></div>
 </div></div>
-<div class="tab" id="t-list"><section class="card"><div class="ch"><h2>My list</h2><span id="listCount"></span></div><div id="mylist"></div></section></div>
+<div class="tab" id="t-list"><section class="card"><div class="ch"><h2>Saved</h2><span id="listCount"></span></div><div id="mylist"></div></section></div>
 </main>
 </section>
 
@@ -601,6 +639,19 @@ textarea.code{width:100%;min-height:90px;font:13px/1.4 "JetBrains Mono",ui-monos
  <h2>Day and night look</h2>
  <div class="seg3" id="themeSeg"><button data-act="setTheme" data-t="auto">Auto</button><button data-act="setTheme" data-t="day">Day</button><button data-act="setTheme" data-t="night">Night</button></div>
  <p class="note" style="margin:0">Auto turns night mode on at Maghrib and back to day at sunrise, using your prayer times. You can also switch from the menu bar.</p>
+</section>
+<section class="card set">
+ <h2>Reminders and notifications</h2>
+ <p class="note" style="margin:0 0 10px" id="nState">Off</p>
+ <div class="row"><button class="btn sm p" data-act="nOn" id="nOn">Turn on</button><button class="btn sm" data-act="nAllow" id="nAllow" hidden>Allow notifications</button><button class="btn sm" data-act="nTest">Test</button></div>
+ <div id="nOpts" hidden>
+  <label class="nchk"><input type="checkbox" id="n_blocks"> Time blocks, at the start and <select id="nLead" aria-label="Minutes before"><option value="0">no early</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option></select> before</label>
+  <label class="nchk"><input type="checkbox" id="n_tasks"> Tasks tagged with a prayer (After Asr and others), when that time starts</label>
+  <label class="nchk"><input type="checkbox" id="n_prayer"> Prayer times</label>
+  <label class="nchk"><input type="checkbox" id="n_deadlines"> Research deadlines: 7, 3 and 1 day before, and the day it is due</label>
+ </div>
+ <p class="note" style="margin:10px 0 6px">Reminders pop up while the planner is open. On a phone, a web app cannot schedule alerts for when it is closed, so also add your blocks and deadlines to your phone calendar, whose alarms ring even when the planner is closed.</p>
+ <button class="btn sm" data-act="icsRem">Add next 7 days and deadlines to my calendar</button>
 </section>
 <section class="card set">
  <h2>Sync between devices</h2>
@@ -653,16 +704,6 @@ textarea.code{width:100%;min-height:90px;font:13px/1.4 "JetBrains Mono",ui-monos
 </div>
 <div class="col">
 <section class="card set">
- <h2>Book interests</h2>
- <div class="subs" id="sSubs"></div>
-</section>
-<section class="card set">
- <h2>NASA picture key (optional)</h2>
- <label>API key<input id="sNasa" placeholder="Leave empty to use DEMO_KEY" autocomplete="off"></label>
- <p class="note" style="margin:0">The shared demo key is limited per day. A free personal key from api.nasa.gov removes that limit.</p>
- <button class="btn" data-act="saveNasa">Save key</button>
-</section>
-<section class="card set">
  <h2>Backup</h2>
  <p class="note" style="margin:0">Save a copy of everything to a file, or restore from one.</p>
  <div class="row"><button class="btn p" data-act="export">Download backup</button><label class="btn" style="color:var(--ink);font-size:16px">Restore from file<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
@@ -672,15 +713,26 @@ textarea.code{width:100%;min-height:90px;font:13px/1.4 "JetBrains Mono",ui-monos
 </section>
 <section class="card">
  <h2>Sources</h2>
- <p class="note">Prayer times, Hijri dates, qibla and the names of Allah: AlAdhan. Quran text, Sahih International and recitations: Al-Quran Cloud. Hadith: fawazahmed0 Hadith API (weak and fabricated grades are skipped). Astronomy picture: NASA APOD. Featured article, most read and on this day: Wikipedia. Spaceflight news: Spaceflight News API. Tech: Hacker News. Anime: Jikan (MyAnimeList data). Books: Open Library.</p>
+ <p class="note">Prayer times, Hijri dates, qibla and the names of Allah: AlAdhan. Quran text, Sahih International and recitations: Al-Quran Cloud. Hadith: fawazahmed0 Hadith API (weak and fabricated grades are skipped). Research: PubMed (NCBI E-utilities). Books: Open Library. Videos: YouTube.</p>
 </section>
 </div>
 </div>
 </main>
 </section>
 
-<div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,200%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 32px)"><span id="tmsg"></span><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 32px)"><span id="tmsg"></span><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
 
 <script src="config.js"></script>
 <script src="app.js"></script>
+<div id="npop" class="npop" hidden role="alert"><button class="npb" data-act="npopGo"><i aria-hidden="true"></i><div><b></b><span></span></div></button><button class="npx" data-act="npopX" aria-label="Dismiss">&times;</button></div>
+<style>
+.npop{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;width:min(440px,calc(100% - 20px));display:flex;align-items:center;gap:4px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 34px #0004;transition:transform .3s ease;padding:4px}
+.npop.show{transform:translate(-50%,0)}
+.npb{flex:1;display:flex;gap:12px;align-items:center;text-align:left;border:0;background:none;color:inherit;padding:10px 8px;min-width:0}
+.npb i{flex:none;width:36px;height:36px;border-radius:11px;background:var(--tealbg) url(icon-192.png) center/cover}
+.npb div{min-width:0}.npb b{display:block;font-size:15px;line-height:1.3}.npb span{display:block;font-size:13px;color:var(--mute);font-weight:600;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.npx{flex:none;width:40px;height:40px;border:0;background:none;color:var(--mute);font-size:22px;border-radius:12px}
+.set label.nchk{width:100%;justify-self:stretch;flex-wrap:nowrap;display:flex;gap:10px;align-items:center;font-weight:600;font-size:14px;line-height:1.4;color:var(--ink)}.set .nchk input[type=checkbox]{width:22px;height:22px;min-height:0;padding:0;margin:0;flex:none;accent-color:#1f6f78;border-radius:6px}.set .nchk select{min-height:34px;font-size:14px;padding:0 8px;width:auto;flex:none}
+#nOpts:not([hidden]){display:grid;gap:10px;margin-top:12px}
+</style>
 </body></html>

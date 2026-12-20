@@ -6,7 +6,8 @@ Follow these steps in order.
 
 - Today: salah clock, week strip, quick-add bar, top three priorities, tasks, research pipeline (applications, articles, grants, abstracts), time-block ribbon, salah log, focus timer, habits and evening review.
 - Deen: next-prayer countdown, verse and hadith of the day, a name of Allah each day, lecture series, prayer times with a 7-day chart, tasbih, qibla and Islamic dates.
-- Explore: NASA picture of the day, Wikipedia, spaceflight news, Hacker News, a daily action anime and a daily book.
+- Explore: newest PubMed papers and preprints on digital health in cancer, oncology care, cancer disparities, global oncology and global health; calls for abstracts and papers and funding links you can track; free books from Open Library with U-M Library links for books that are not free.
+- Deen: in-app YouTube player with Afa Muktada and Tamale scholars (Dagbani), Mufti Menk, the Yasir Qadhi Seerah, and any video, playlist or channel you add.
 - Settings: day and night look, sync, Google Calendar, prayer location, reciter, book topics and backup.
 - Day and night: on Auto, the whole app turns dark at Maghrib and light at sunrise. The button at the right end of the menu bar switches between Auto, Night and Day.
 
@@ -177,10 +178,19 @@ Settings has "Download backup" (a .json file) and "Restore from file". Download 
 - Prayer times, Hijri dates, qibla and names of Allah: AlAdhan API.
 - Quran text, Sahih International translation and recitations: Al-Quran Cloud.
 - Hadith: fawazahmed0 Hadith API. Hadith graded weak or fabricated are skipped.
-- Astronomy picture: NASA APOD (shared DEMO_KEY, or your own free key in Settings).
-- Featured article, most read and on this day: Wikipedia.
-- Spaceflight news: Spaceflight News API. Tech: Hacker News API.
-- Anime: Jikan (MyAnimeList data). Books: Open Library.
+- Research and preprints: PubMed, through NCBI E-utilities.
+- Books: Open Library. Library search: U-M Library Catalog.
+- Videos: YouTube (privacy-enhanced embeds).
 - Lecture series: the YouTube buttons open a YouTube search for that episode.
 
 If one of these services goes offline, only that card stops loading. Your planner data is unaffected.
+
+## Daily updates and reminders
+
+- Explore searches PubMed once a day (and again every few hours while the app is open) for new papers, preprints, calls for papers and abstracts, and meeting reports. New items go to the top with a New badge. Items stay until you remove them with the x button; removed items do not come back. Starred items move to Saved.
+- Settings > Reminders and notifications: turn on, then tap Allow notifications. Choose time blocks (with an early warning), prayer-tagged tasks, prayer times and research deadlines. Tap Test to check.
+- Reminders show while the planner is open. On iPhone, notifications need the app opened from the Home Screen (iOS 16.4 or later). A web app cannot schedule alerts for when it is closed, so use "Add next 7 days and deadlines to my calendar"; the calendar file carries alarms that ring even when the planner is closed.
+
+## Federal funding search removed
+
+The daily Grants.gov search was removed because most US federal fellowships need citizenship or a green card. If you already added the workflow, delete it: open .github/workflows/funding.yml in the repo, open the file's menu, choose Delete file, and commit. You can also delete funding.json.

@@ -53,7 +53,6 @@ const SERIES = [
   links:n=>[['Watch on YouTube','https://www.youtube.com/results?search_query='+encodeURIComponent('Mufti Menk Stories of the Prophets episode '+n)],['All episodes','https://theclearevidence.org/aspects-of-life/quran/video-series-lessons-from-the-stories-of-the-prophets-as-in-the-noble-quraan-all-episodes-dr-mufti-ismail-menk-english/']]},
  {id:'qadhi', title:'Seerah of Prophet Muhammad', by:'Dr. Yasir Qadhi', eps:104,
   links:n=>[['Watch on YouTube','https://www.youtube.com/results?search_query='+encodeURIComponent('Yasir Qadhi Seerah part '+n)],['Podcast','https://podcasts.apple.com/podcast/id1504509247']]}];
-const SUBJECTS = [['islam','Islam'],['history','History'],['biography','Biography'],['science','Science'],['physics','Physics'],['astronomy','Astronomy'],['computers','Computers'],['fantasy','Fantasy'],['science_fiction','Science fiction'],['self-help','Self-help'],['africa','Africa'],['mystery_and_detective_stories','Mystery']];
 const EVENTS = [['Ramadan begins',1,9],['Eid al-Fitr',1,10],['Day of Arafah',9,12],['Eid al-Adha',10,12],['Islamic New Year',1,1],['Ashura',10,1]];
 const TASBIH = [['سُبْحَانَ ٱللَّٰهِ','SubhanAllah',33],['ٱلْحَمْدُ لِلَّٰهِ','Alhamdulillah',33],['ٱللَّٰهُ أَكْبَرُ','Allahu Akbar',34]];
 const DEF = {habits:[{id:'h1',name:'Read Quran'},{id:'h2',name:'Morning adhkar'},{id:'h3',name:'Read 20 pages'},{id:'h4',name:'Move 30 minutes'}],
@@ -162,8 +161,9 @@ function route() {
  page = p;
  PAGES.forEach(x => $('#p-' + x).classList.toggle('on', x === p));
  $$('.nav a').forEach(a => { const on = a.dataset.p === p; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
- window.scrollTo(0, 0); $('#toast').style.transform = 'translate(-50%,200%)';
+ window.scrollTo(0, 0); showToast(false);
  if (p === 'today') renderToday();
+ if (p !== 'deen' && ytPlaying) { ytPlaying = false; renderYt(); }
  if (p === 'deen') loadDeen();
  if (p === 'explore') { openTab(tab); stars.start(); } else stars.stop();
  if (p === 'settings') renderSettings();
@@ -220,7 +220,7 @@ function parseQuick(txt) {
   if (sm) { const s = sm[4] ? parseTime(sm[4], sm[5], null) : parseTime(sm[1], sm[2], sm[3]); out.block = {s, e:Math.min(1439, s + 60)}; t = t.replace(sm[0], ' '); } }
  out.text = t.replace(/\s{2,}/g, ' ').replace(/^[\s,.:;-]+|[\s,.:;-]+$/g, '');
  if (out.block) { out.cat = guessCat(out.text); out.chips.push(['Time block ' + fmtT(out.block.s) + ' to ' + fmtT(out.block.e), (CATS.find(c => c[0] === out.cat) || CATS[0])[1]]); out.chips.push([out.cat, (CATS.find(c => c[0] === out.cat) || CATS[0])[1]]); }
- else { out.chips.push(['Task', '#8b8a96']); if (out.win) { const w = WINS.find(x => x.id === out.win); out.chips.push([w.name + ' window', WC[out.win]]); } }
+ else { out.chips.push(['Task', '#8b8a96']); if (out.win) { const w = WINS.find(x => x.id === out.win); out.chips.push([out.win === 'morning' ? 'Morning' : 'After ' + w.name, WC[out.win]]); } }
  if (out.top && !out.block) out.chips.push(['Priority', '#ff6a3d']);
  if (out.day !== sel) out.chips.push([out.day === addDays(todayKey(), 1) ? 'Tomorrow' : 'Today', '#1f6f78']);
  return out;
@@ -239,7 +239,7 @@ function quickAdd() {
  else {
   let top = p.top; if (top && D.tasks.filter(t => t.top).length >= 3) { top = false; toast('Three priorities already. Added as a normal task.'); }
   D.tasks.push({id:uid(), text:p.text, done:false, top, win:p.win});
-  if (top === p.top) toast((p.win ? 'Added to the ' + WINS.find(w => w.id === p.win).name + ' window' : top ? 'Priority added' : 'Task added') + (p.day !== sel ? (p.day === addDays(todayKey(), 1) ? ' for tomorrow' : ' for today') : ''));
+  if (top === p.top) toast((p.win ? 'Task added, tagged ' + (p.win === 'morning' ? 'Morning' : 'After ' + WINS.find(w => w.id === p.win).name) : top ? 'Priority added' : 'Task added') + (p.day !== sel ? (p.day === addDays(todayKey(), 1) ? ' for tomorrow' : ' for today') : ''));
  }
  $('#qa').value = ''; touch('d' + p.day); renderToday(); quickPreview();
 }
@@ -547,113 +547,195 @@ function tasbihUI() {
  $('#tphr').textContent = TASBIH[ph][0]; $('#tbn').textContent = c; $('#tsub').textContent = TASBIH[ph][1] + ', of ' + len;
  $('#tring').style.strokeDashoffset = 653.5 * (1 - c / len); $('#tTotal').textContent = (D.tasbih || 0) + ' today';
 }
-function loadDeen() { renderSeries(); tasbihUI(); if (!PT) loadPrayer(); else { renderPrayer(); loadQibla(); loadEvents(); } if (!AY) loadAyah(); if (!HD) loadHadith(); if (!NM) loadName(); }
+function loadDeen() { renderSeries(); renderYt(); tasbihUI(); if (!PT) loadPrayer(); else { renderPrayer(); loadQibla(); loadEvents(); } if (!AY) loadAyah(); if (!HD) loadHadith(); if (!NM) loadName(); }
 
 /* ---------- EXPLORE ---------- */
-let tab = 'science', WK = null, APOD = null, SPACE = null, HN = null, AN = null, BK = null, AIR = null;
+const PTOPICS = [
+ ['dh', 'Digital health in cancer', '("digital health"[ti] OR "digital intervention*"[ti] OR "digital tool*"[ti] OR mHealth[ti] OR "mobile health"[ti] OR "mobile app*"[ti] OR smartphone*[ti] OR telehealth[ti] OR telemedicine[ti] OR telemonitoring[ti] OR eHealth[ti] OR "patient portal*"[ti] OR "remote monitoring"[ti] OR "remote symptom monitoring"[ti] OR "web-based"[ti] OR "virtual care"[ti] OR wearable*[ti]) AND (cancer[tiab] OR oncolog*[tiab])'],
+ ['care', 'Oncology care and symptoms', '(symptom*[ti] OR "supportive care"[ti] OR survivor*[ti] OR "patient-reported"[ti] OR nurs*[ti] OR "quality of life"[ti] OR palliative[ti]) AND (cancer[ti] OR oncolog*[ti] OR chemotherapy[ti])'],
+ ['eq', 'Cancer disparities and immigrants', '(cancer[ti] OR oncolog*[ti]) AND (disparit*[ti] OR equity[ti] OR inequit*[ti] OR immigrant*[ti] OR "social determinants"[ti] OR rural[ti] OR "digital divide"[ti])'],
+ ['glob', 'Global oncology and Africa', '(cancer[ti] OR oncolog*[ti]) AND (Africa*[ti] OR Ghana*[ti] OR "low- and middle-income"[ti] OR LMIC*[ti] OR "low-income"[ti] OR "resource-limited"[ti] OR global[ti])'],
+ ['gh', 'Global health', '"global health"[ti] OR ("global health"[tiab] AND (digital[ti] OR equity[ti] OR Africa*[ti]))']];
+const PREQ = 'preprint[pt] AND (cancer[ti] OR oncolog*[ti]) AND ("digital health"[ti] OR telehealth[ti] OR disparit*[ti] OR symptom*[ti] OR survivor*[ti] OR Africa*[ti] OR equity[ti] OR global[ti])';
+const CALLQ2 = '("call for papers"[ti] OR "call for manuscripts"[ti] OR "call for abstracts"[ti] OR "call for submissions"[ti] OR "call for expressions"[ti] OR "special issue"[ti] OR "special collection"[ti] OR "annual meeting"[ti] OR congress[ti] OR symposium[ti] OR conference[ti] OR summit[ti] OR "meeting abstracts"[ti]) AND (cancer[ti] OR oncolog*[ti] OR "digital health"[ti] OR "global health"[ti] OR informatics[ti] OR nursing[ti] OR telehealth[ti] OR "health equity"[ti] OR disparit*[ti])';
+const PM_NOT = ' NOT ("published erratum"[pt] OR comment[pt] OR "expression of concern"[pt] OR "retracted publication"[pt])';
+const BTOPICS = [['digital health', 'Digital health'], ['cancer', 'Cancer and oncology'], ['global health', 'Global health'], ['nursing', 'Nursing'], ['public health', 'Public health'], ['islam', 'Islam'], ['africa history', 'African history'], ['biography', 'Biography']];
+const OPPS = {
+ conf:[['AMIA Annual Symposium', 'Informatics papers, posters and podium abstracts', 'https://amia.org', 'abstract'],
+  ['AMIA Informatics Summit', 'Clinical and translational informatics', 'https://amia.org', 'abstract'],
+  ['ASCO Annual Meeting', 'Oncology abstracts, including care delivery and equity', 'https://www.asco.org', 'abstract'],
+  ['ONS Congress', 'Oncology nursing research abstracts', 'https://www.ons.org', 'abstract'],
+  ['MASCC/ISOO Annual Meeting', 'Supportive cancer care and symptoms', 'https://mascc.org', 'abstract'],
+  ['AACR Science of Cancer Health Disparities', 'Cancer disparities research', 'https://www.aacr.org', 'abstract'],
+  ['AORTIC Conference', 'Cancer in Africa', 'https://aortic-africa.org', 'abstract'],
+  ['UICC World Cancer Congress', 'Global cancer control', 'https://www.worldcancercongress.org', 'abstract'],
+  ['CUGH Global Health Conference', 'Global health research and education', 'https://www.cugh.org', 'abstract'],
+  ['Midwest Nursing Research Society', 'Nursing research in the Midwest', 'https://mnrs.org', 'abstract']],
+ jour:[['JMIR Cancer', 'Digital health in cancer care', 'https://cancer.jmir.org', 'article'],
+  ['JCO Global Oncology', 'Oncology in resource-limited settings', 'https://ascopubs.org/journal/go', 'article'],
+  ['JAMIA', 'Biomedical and health informatics', 'https://academic.oup.com/jamia', 'article'],
+  ['Supportive Care in Cancer', 'Symptoms, survivorship, supportive care', 'https://link.springer.com/journal/520', 'article'],
+  ['Cancer Nursing', 'Oncology nursing research', 'https://journals.lww.com/cancernursingonline', 'article']],
+ fund:[['Rackham Graduate School funding', 'U-M graduate research, travel and international student funding', 'https://rackham.umich.edu/funding', 'grant']]};
+const SCHOL = [
+ ['doc', 'Oncology Nursing Foundation Doctoral Scholarship', '$7,500 for RNs in a PhD or DNP program committed to oncology nursing', 'https://www.onfgivesback.org/funding-for-nurses/education/doctoral-scholarships', 'Check the page for the current cycle'],
+ ['doc', 'NCI F99/K00 Predoc to Postdoc Transition Award', 'Dissertation plus postdoc support for cancer research PhD students in years 3 to 4; your school nominates', 'https://www.cancer.gov/grants-training/training/funding/f99', 'Federal, but open to student visa holders'],
+ ['doc', 'Rackham International Student Fellowship', 'For international Rackham students who may be ineligible for other support; your program nominates', 'https://rackham.umich.edu/funding/rackham-international-student-fellowships', 'Ask your program director'],
+ ['res', 'Rackham Graduate Student Research Grant', 'Research costs toward your degree, for precandidates and candidates', 'https://rackham.umich.edu/funding/rackham-graduate-student-research-grant/', ''],
+ ['res', 'Rackham International Research Award', 'Degree research outside the US, such as fieldwork in Ghana', 'https://rackham.umich.edu/funding/rackham-international-research-awards/', ''],
+ ['res', 'Sigma nursing research grants', 'Small grants up to $5,000 and co-sponsored grants, including MNRS', 'https://sigmanursing.org/grants', ''],
+ ['travel', 'ONS Congress scholarships', 'Registration, travel and per diem for ONS Congress', 'https://www.ons.org/career-development/grants-scholarships', ''],
+ ['travel', 'ASCO Annual Meeting Merit Awards (Conquer Cancer)', 'For student and trainee first authors; request it when you submit your abstract', 'https://society.asco.org/node/61901', ''],
+ ['travel', 'AMIA LEAD Fund trainee scholarships', 'Part of AMIA Annual Symposium registration for trainees', 'https://amia.org/about-amia/amia-awards/amia-leadership-and-education-awards-donation-lead-fund/lead-fund-trainee', ''],
+ ['travel', 'AMIA Student Volunteer Program', 'Free symposium registration for student members who volunteer', 'https://amia.org/membership/student-center/student-volunteer-opportunities', ''],
+ ['glob', 'Fogarty LAUNCH global health fellowship', 'One year of mentored global health research through NIH Fogarty consortia', 'https://www.fic.nih.gov/Programs/Pages/scholars-fellows-global-health.aspx', 'Predoc eligibility for international students varies by consortium; Ghanaian citizens with a US doctorate can apply later as postdocs'],
+ ['glob', 'UICC Technical Fellowships', 'Two weeks to two months of cancer control training abroad; nurses are eligible', 'https://www.uicc.org/what-we-do/capacity-building/fellowships/technical-fellowships', '']];
+const SGRP = [['all', 'All'], ['doc', 'Doctoral'], ['res', 'Research grants'], ['travel', 'Conference travel'], ['glob', 'Global health']];
+let sgrp = 'all';
+function renderSchol() {
+ $('#sgrp').innerHTML = SGRP.map(g => `<button data-act="sgrp" data-g="${g[0]}" class="${g[0] === sgrp ? 'on' : ''}">${g[1]}</button>`).join('');
+ $('#schol').innerHTML = SCHOL.map((o, i) => [o, i]).filter(([o]) => sgrp === 'all' || o[0] === sgrp).map(([o, i]) => `<div class="op"><div><b>${esc(o[1])}</b><span>${esc(o[2])}</span>${o[4] ? `<em class="elig">${esc(o[4])}</em>` : ''}</div><div class="row"><a class="btn sm" href="${esc(o[3])}" target="_blank" rel="noopener">Open</a><button class="btn sm p" data-act="trackSch" data-i="${i}">Track</button></div></div>`).join('');
+}
+let tab = 'research', ptopic = 'dh', btopic = 'cancer', PAP = {}, CALLS = null, BK = null, BLIST = null;
 function openTab(t) {
  tab = t; $$('#seg button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
  $$('.tab').forEach(x => x.classList.toggle('on', x.id === 't-' + t));
- if (t === 'science') { if (!APOD) loadApod(); if (!WK) loadWiki(); if (!SPACE) loadSpace(); }
- if (t === 'tech') { if (!HN) loadHN(); if (!WK) loadWiki(); }
- if (t === 'anime') { if (!AN) loadAnime(); if (!AIR) setTimeout(loadAiring, 700); }
- if (t === 'books') { renderSubs(); if (!BK) loadBook(); }
+ if (t === 'research') { renderPTopics(); loadPapers(); loadCalls(); }
+ if (t === 'opps') { renderOpps(); renderSchol(); loadCallNews(); }
+ if (t === 'books') { renderBTopics(); if (!BK) loadBooks(); }
  if (t === 'list') renderList();
 }
-async function loadApod() {
- const ck = 'apod:' + todayKey();
- let v = cget(ck);
- try { if (!v) { v = await getJSON('https://api.nasa.gov/planetary/apod?api_key=' + encodeURIComponent(S.settings.nasaKey || 'DEMO_KEY')); cset(ck, v); } APOD = v; renderApod(); }
- catch (e) { $('#apod').innerHTML = '<p class="err">NASA picture unavailable right now. The shared demo key may be busy. A free key in Settings fixes this.</p>'; }
+const EU = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
+async function pubmed(q, days, n) {
+ const s = await getJSON(EU + 'esearch.fcgi?db=pubmed&retmode=json&sort=pub_date&datetype=edat&reldate=' + days + '&retmax=' + n + '&term=' + encodeURIComponent('(' + q + ')' + PM_NOT));
+ const ids = (s.esearchresult && s.esearchresult.idlist) || []; if (!ids.length) return [];
+ const j = await getJSON(EU + 'esummary.fcgi?db=pubmed&retmode=json&id=' + ids.join(','));
+ return ids.map(id => j.result && j.result[id]).filter(Boolean).map(r => {
+  const pmc = (r.articleids || []).find(x => x.idtype === 'pmc'), pt = r.pubtype || [];
+  return {id:String(r.uid), t:String(r.title || '').replace(/<[^>]+>/g, '').replace(/&lt;[^&]*&gt;/g, '').replace(/\.$/, ''), au:(r.authors || []).slice(0, 3).map(x => x.name).join(', ') + ((r.authors || []).length > 3 ? ' et al.' : ''), j:r.source || '', d:r.pubdate || r.epubdate || '', oa:!!pmc, pr:pt.includes('Preprint'), rv:pt.includes('Review') || pt.includes('Systematic Review'), url:'https://pubmed.ncbi.nlm.nih.gov/' + r.uid + '/'};
+ });
 }
-function renderApod() {
- const a = APOD; if (!a) return;
- const media = a.media_type === 'image' ? `<a href="${esc(httpsOnly(a.hdurl || a.url))}" target="_blank" rel="noopener"><img src="${esc(httpsOnly(a.url))}" alt="${esc(a.title)}" loading="lazy"></a>` : `<a class="btn" href="${esc(httpsOnly(a.url))}" target="_blank" rel="noopener">Watch today's video</a>`;
- $('#apod').innerHTML = `${media}<h3>${esc(a.title)}</h3><div class="meta">${esc(a.date)}${a.copyright ? ', image credit: ' + esc(a.copyright.trim()) : ''}</div><details><summary class="linkb" style="display:inline-flex;align-items:center;cursor:pointer">What am I looking at?</summary><p class="syn">${esc(a.explanation)}</p></details>`;
+function renderPTopics() { $('#ptopics').innerHTML = PTOPICS.map(t => `<button data-act="ptopic" data-t="${t[0]}" class="${t[0] === ptopic ? 'on' : ''}">${esc(t[1])}</button>`).join(''); }
+/* feed store: daily searches add new items; old ones stay until removed */
+const FEED_CAP = 300;
+let FEED = (() => { try { return JSON.parse(localStorage.getItem('feed.v2')) || null; } catch (e) { return null; } })() || {lists:{}, last:{}, removed:[]};
+if (FEED.lists.fund) { delete FEED.lists.fund; delete FEED.last.fund; delete FEED.last_fund_src; try { localStorage.setItem('feed.v2', JSON.stringify(FEED)); } catch (e) {} }
+const feedSave = () => { try { localStorage.setItem('feed.v2', JSON.stringify(FEED)); } catch (e) { FEED.lists = Object.fromEntries(Object.entries(FEED.lists).map(([k, v]) => [k, v.slice(0, 120)])); try { localStorage.setItem('feed.v2', JSON.stringify(FEED)); } catch (x) {} } };
+const feedList = k => FEED.lists[k] || [];
+function feedMerge(k, items) {
+ const have = new Set(feedList(k).map(x => x.id)), gone = new Set(FEED.removed), tk = todayKey();
+ const fresh = items.filter(x => !have.has(x.id) && !gone.has(x.id)).map(x => ({...x, added:tk}));
+ FEED.lists[k] = [...fresh, ...feedList(k)].slice(0, FEED_CAP);
+ FEED.last[k] = Date.now(); feedSave(); return fresh.length;
 }
-async function loadWiki() {
- const [y, m, d] = todayKey().split('-'), ck = 'wiki:' + todayKey();
- let v = cget(ck);
+const feedDue = k => !FEED.last[k] || toKeyDate(new Date(FEED.last[k])) !== todayKey() || Date.now() - FEED.last[k] > 6 * 36e5;
+function toKeyDate(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+const FEEDQ = () => ({...Object.fromEntries(PTOPICS.map(t => [t[0], [t[2], 60, 15]])), pre:[PREQ, 120, 10], calls:[CALLQ2, 60, 15]});
+const feedBusy = {};
+async function feedUpdate(k, force) {
+ if (feedBusy[k] || (!force && !feedDue(k))) return null;
+ feedBusy[k] = true;
+ try { const q = FEEDQ()[k]; const n = feedMerge(k, await pubmed(q[0], q[1], q[2])); return n; }
+ finally { feedBusy[k] = false; }
+}
+function feedStamp(k) { const t = FEED.last[k]; return t ? 'Updated ' + (toKeyDate(new Date(t)) === todayKey() ? 'today' : new Date(t).toLocaleDateString('en-US', {month:'short', day:'numeric'})) + ' at ' + new Date(t).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'}) : 'Not updated yet'; }
+async function loadPapers(force) {
+ const k = ptopic; PAP[k] = feedList(k); if (PAP[k].length) renderPapers();
+ try { await feedUpdate(k, force); PAP[k] = feedList(k); if (k === ptopic) renderPapers(); }
+ catch (e) { if (k === ptopic) { if (PAP[k].length) renderPapers('Could not check for new papers. Showing what you have.'); else $('#papers').innerHTML = '<p class="err">Could not load research right now. Check your connection.</p>'; } }
+}
+const paperRow = (p, saveKind) => {
+ const saved = S.settings.list.some(x => x.id === 'p' + p.id);
+ const isNew = p.added === todayKey();
+ return `<div class="pp"><div><a class="t" href="${esc(httpsOnly(p.url))}" target="_blank" rel="noopener">${esc(p.t)}</a><div class="m">${esc(clip(p.au, 70))}${p.j ? ' · ' + esc(p.j) : ''}${p.d ? ' · ' + esc(p.d) : ''}</div><div class="bd">${isNew ? '<span class="bdg nw">New</span>' : ''}${p.oa ? '<span class="bdg oa">Free full text</span>' : ''}${p.rv ? '<span class="bdg">Review</span>' : ''}${p.pr ? '<span class="bdg pr">Preprint, not yet peer reviewed</span>' : ''}</div></div><button class="ic" data-act="savePaper" data-id="${esc(p.id)}" aria-label="${saved ? 'Saved' : 'Save'}" style="color:${saved ? 'var(--acc)' : 'var(--mute)'}">${saved ? '&#9733;' : '&#9734;'}</button><button class="ic xs" data-act="feedDel" data-id="${esc(p.id)}" aria-label="Remove">&times;</button></div>`;
+};
+function renderPapers(msg) { const v = PAP[ptopic]; $('#pstamp').textContent = feedStamp(ptopic); const nn = (v || []).filter(p => p.added === todayKey()).length;
+ if (!v || (!v.length && feedBusy[ptopic])) { $('#papers').innerHTML = '<p class="loading">Loading</p>'; return; }
+ $('#papers').innerHTML = (msg ? `<p class="err">${esc(msg)}</p>` : '') + (v.length ? (nn ? `<p class="note" style="margin:0 0 4px">${nn} new today</p>` : '') + v.slice(0, PSHOW[ptopic] || 12).map(p => paperRow(p)).join('') + (v.length > (PSHOW[ptopic] || 12) ? `<button class="btn sm" data-act="pMore" style="margin-top:8px">Show more (${v.length - (PSHOW[ptopic] || 12)})</button>` : '') : '<p class="empty">Nothing found yet.</p>'); }
+const PSHOW = {};
+function renderSideFeed(k, el, empty) { const v = feedList(k); $(el).innerHTML = v.length ? v.slice(0, PSHOW[k] || 8).map(p => paperRow(p)).join('') + (v.length > (PSHOW[k] || 8) ? `<button class="btn sm" data-act="pMore2" data-k="${k}" style="margin-top:8px">Show more (${v.length - (PSHOW[k] || 8)})</button>` : '') : `<p class="empty">${empty}</p>`; }
+async function loadCalls() {
+ renderSideFeed('pre', '#callpapers', 'No new preprints in your areas.');
+ try { await feedUpdate('pre'); CALLS = feedList('pre'); renderSideFeed('pre', '#callpapers', 'No new preprints in your areas.'); } catch (e) { if (!feedList('pre').length) $('#callpapers').innerHTML = '<p class="err">Could not load preprints right now.</p>'; }
+}
+async function loadCallNews() {
+ $('#cstamp').textContent = feedStamp('calls'); renderSideFeed('calls', '#callnews', 'Nothing new this week. That is fine; the search runs again tomorrow.');
+ try { await feedUpdate('calls'); $('#cstamp').textContent = feedStamp('calls'); renderSideFeed('calls', '#callnews', 'Nothing new this week. That is fine; the search runs again tomorrow.'); } catch (e) { if (!feedList('calls').length) $('#callnews').innerHTML = '<p class="err">Could not check for calls right now.</p>'; }
+}
+async function feedAll() { for (const k of Object.keys(FEEDQ())) { try { await feedUpdate(k); } catch (e) {} await new Promise(r => setTimeout(r, 900)); } if (page === 'explore') openTab(tab); }
+function renderOpps() {
+ const row = (o, g, i) => `<div class="op"><div><b>${esc(o[0])}</b><span>${esc(o[1])}</span></div><div class="row"><a class="btn sm" href="${esc(o[2])}" target="_blank" rel="noopener">Open</a><button class="btn sm p" data-act="trackOpp" data-g="${g}" data-i="${i}">Track</button></div></div>`;
+ $('#oppConf').innerHTML = OPPS.conf.map((o, i) => row(o, 'conf', i)).join('');
+ $('#oppJour').innerHTML = OPPS.jour.map((o, i) => row(o, 'jour', i)).join('');
+ $('#oppFund').innerHTML = OPPS.fund.map((o, i) => row(o, 'fund', i)).join('');
+}
+function renderBTopics() { $('#btopics').innerHTML = BTOPICS.map(t => `<button data-act="btopic" data-t="${esc(t[0])}" class="${t[0] === btopic ? 'on' : ''}">${esc(t[1])}</button>`).join(''); }
+const bookAccess = b => b.acc === 'public' ? ['free', 'Free to read', 'https://openlibrary.org' + b.key] : b.acc === 'borrowable' ? ['borrow', 'Free to borrow (Open Library account)', 'https://openlibrary.org' + b.key] : ['lib', 'Not free online: search U-M Library', 'https://search.lib.umich.edu/catalog?query=' + encodeURIComponent(b.title + ' ' + b.authors)];
+async function loadBooks(random) {
+ const ck = 'books2:' + btopic + ':' + todayKey();
+ let v = !random && cget(ck);
  try {
   if (!v) {
-   const j = await getJSON(`https://en.wikipedia.org/api/rest_v1/feed/featured/${y}/${m}/${d}`);
-   const t = j.tfa;
-   v = {tfa:t ? {title:t.titles ? t.titles.normalized : t.title, ext:t.extract, img:t.thumbnail && t.thumbnail.source, url:t.content_urls && t.content_urls.desktop.page} : null,
-    otd:(j.onthisday || []).slice(0, 7).map(e => ({y:e.year, text:e.text, url:e.pages && e.pages[0] && e.pages[0].content_urls ? e.pages[0].content_urls.desktop.page : ''})),
-    most:(j.mostread && j.mostread.articles || []).filter(a => a.namespace ? a.namespace.id === 0 : true).slice(0, 10).map(a => ({title:a.titles ? a.titles.normalized : a.title, desc:a.description || '', img:a.thumbnail && a.thumbnail.source, url:a.content_urls && a.content_urls.desktop.page, views:a.views}))};
+   const j = await getJSON('https://openlibrary.org/search.json?q=' + encodeURIComponent(btopic) + '&fields=key,title,author_name,first_publish_year,cover_i,ebook_access,subject&limit=60');
+   v = (j.docs || []).filter(d => d.cover_i && d.title).map(d => ({key:d.key, title:d.title, authors:(d.author_name || []).slice(0, 2).join(', '), year:d.first_publish_year, cover:d.cover_i, acc:d.ebook_access || 'no_ebook'}));
+   const rank = b => b.acc === 'public' ? 0 : b.acc === 'borrowable' ? 1 : 2; v.sort((p, q) => rank(p) - rank(q));
    cset(ck, v);
   }
-  WK = v; renderWiki();
- } catch (e) { ['#tfa', '#otd', '#mostread'].forEach(s => $(s).innerHTML = '<p class="err">Wikipedia feed unavailable right now.</p>'); }
-}
-function renderWiki() {
- const v = WK; if (!v) return;
- $('#tfa').innerHTML = v.tfa ? `<div class="${v.tfa.img ? 'pick' : ''}">${v.tfa.img ? `<img src="${esc(httpsOnly(v.tfa.img))}" alt="" loading="lazy" style="aspect-ratio:1">` : ''}<div><h3>${esc(v.tfa.title)}</h3><p class="syn">${esc(clip(v.tfa.ext, 420))}</p><a class="btn sm" href="${esc(httpsOnly(v.tfa.url))}" target="_blank" rel="noopener">Read on Wikipedia</a></div></div>` : '<p class="empty">No featured article today.</p>';
- $('#otdDate').textContent = fromKey(todayKey()).toLocaleDateString('en-US', {month:'long', day:'numeric'});
- $('#otd').innerHTML = v.otd.length ? v.otd.map(e => `<div><b>${esc(e.y)}</b><span>${esc(e.text)}${e.url ? ` <a href="${esc(httpsOnly(e.url))}" target="_blank" rel="noopener">More</a>` : ''}</span></div>`).join('') : '<p class="empty">Nothing listed today.</p>';
- $('#mostread').innerHTML = v.most.length ? v.most.map(a => `<a class="nw" href="${esc(httpsOnly(a.url))}" target="_blank" rel="noopener">${a.img ? `<img src="${esc(httpsOnly(a.img))}" alt="" loading="lazy">` : '<img alt="">'}<div><b>${esc(a.title)}</b><span>${esc(clip(a.desc, 80))}${a.views ? ', ' + Number(a.views).toLocaleString() + ' views' : ''}</span></div></a>`).join('') : '<p class="empty">Nothing listed.</p>';
-}
-async function loadSpace() {
- const ck = 'space:' + Math.floor(Date.now() / 108e5);
- let v = cget(ck);
- try { if (!v) { const j = await getJSON('https://api.spaceflightnewsapi.net/v4/articles/?limit=6'); v = (j.results || []).map(a => ({t:a.title, u:a.url, img:a.image_url, site:a.news_site, at:a.published_at})); cset(ck, v); } SPACE = v;
-  $('#space').innerHTML = v.map(a => `<a class="nw" href="${esc(httpsOnly(a.u))}" target="_blank" rel="noopener"><img src="${esc(httpsOnly(a.img))}" alt="" loading="lazy"><div><b>${esc(a.t)}</b><span>${esc(a.site)}, ${esc(ago(a.at))}</span></div></a>`).join('');
- } catch (e) { $('#space').innerHTML = '<p class="err">Spaceflight news unavailable right now.</p>'; }
-}
-async function loadHN(force) {
- const ck = 'hn:' + Math.floor(Date.now() / 36e5);
- let v = !force && cget(ck);
- try {
-  if (!v) { const ids = (await getJSON('https://hacker-news.firebaseio.com/v0/topstories.json')).slice(0, 12); v = (await Promise.all(ids.map(id => getJSON(`https://hacker-news.firebaseio.com/v0/item/${id}.json`).catch(() => null)))).filter(Boolean).map(i => ({id:i.id, t:i.title, u:i.url || ('https://news.ycombinator.com/item?id=' + i.id), sc:i.score, c:i.descendants || 0, by:i.by, time:i.time})); cset(ck, v); }
-  HN = v;
-  $('#hn').innerHTML = v.map((i, n) => `<div class="hn"><div class="rk">${n + 1}</div><div><a href="${esc(httpsOnly(i.u))}" target="_blank" rel="noopener">${esc(i.t)}</a><span>${esc(host(i.u))} · ${esc(i.sc)} points · <a href="https://news.ycombinator.com/item?id=${esc(i.id)}" target="_blank" rel="noopener">${esc(i.c)} comments</a></span></div></div>`).join('');
- } catch (e) { $('#hn').innerHTML = '<p class="err">Hacker News unavailable right now.</p>'; }
-}
-const animeObj = a => ({id:a.mal_id, title:a.title_english || a.title, img:a.images?.webp?.large_image_url || a.images?.jpg?.large_image_url || '', score:a.score, eps:a.episodes, year:a.year || a.aired?.prop?.from?.year, syn:a.synopsis || '', url:a.url, genres:(a.genres || []).map(g => g.name)});
-async function loadAnime(random) {
- const ck = 'anime:' + todayKey();
- let v = !random && cget(ck);
- try {
-  if (!v) { const sd = random ? Math.floor(Math.random() * 1e6) : dayNum(), page = sd % 8 + 1;
-   const j = await getJSON(`https://api.jikan.moe/v4/anime?genres=1&order_by=score&sort=desc&min_score=7&sfw=true&type=tv&limit=25&page=${page}`);
-   const list = j.data || []; if (!list.length) throw 0; v = animeObj(list[(sd * 7) % list.length]); if (!random) cset(ck, v); }
-  AN = v; renderAnime();
- } catch (e) { $('#anime').innerHTML = '<p class="err">Could not load an anime pick. Try again in a minute.</p>'; }
-}
-function renderAnime() {
- const a = AN; if (!a) return; const saved = S.settings.list.some(x => x.id === 'a' + a.id);
- $('#anime').innerHTML = `<div class="pick"><img src="${esc(httpsOnly(a.img))}" alt="" loading="lazy"><div><h3>${esc(a.title)}</h3><div class="meta">${[a.score ? 'Score ' + a.score : '', a.eps ? a.eps + ' episodes' : '', a.year || ''].filter(Boolean).map(esc).join(', ')}</div><div class="tags">${a.genres.slice(0, 4).map(g => `<span>${esc(g)}</span>`).join('')}</div></div></div><p class="syn">${esc(clip(a.syn.replace(/\[Written by MAL Rewrite\]/, ''), 420))}</p><div class="row"><a class="btn sm" href="${esc(httpsOnly(a.url))}" target="_blank" rel="noopener">See on MyAnimeList</a><button class="btn sm ${saved ? '' : 'p'}" data-act="save" data-kind="anime">${saved ? 'In your list' : 'Add to my list'}</button></div>`;
-}
-async function loadAiring() {
- const ck = 'airing:' + todayKey(); let v = cget(ck);
- try { if (!v) { const j = await getJSON('https://api.jikan.moe/v4/seasons/now?filter=tv&sfw=true&limit=25'); v = (j.data || []).filter(a => (a.genres || []).some(g => g.mal_id === 1)).map(animeObj).slice(0, 15); cset(ck, v); } AIR = v;
-  $('#airing').innerHTML = v.length ? v.map(a => `<a href="${esc(httpsOnly(a.url))}" target="_blank" rel="noopener"><img src="${esc(httpsOnly(a.img))}" alt="" loading="lazy">${esc(a.title)}</a>`).join('') : '<p class="empty">Nothing found this season.</p>';
- } catch (e) { $('#airing').innerHTML = '<p class="err">Could not load this season.</p>'; }
-}
-async function loadBook(random) {
- const ck = 'book:' + todayKey() + ':' + S.settings.subjects.join(',');
- let v = !random && cget(ck);
- try {
-  if (!v) { const subs = S.settings.subjects.length ? S.settings.subjects : ['history'], sd = random ? Math.floor(Math.random() * 1e6) : dayNum(), sub = subs[sd % subs.length];
-   const j = await getJSON(`https://openlibrary.org/subjects/${encodeURIComponent(sub)}.json?limit=80&ebooks=true`);
-   const w = (j.works || []).filter(x => x.cover_id); if (!w.length) throw 0; const b = w[(sd * 13) % w.length];
-   v = {key:b.key, title:b.title, authors:(b.authors || []).map(a => a.name).join(', '), year:b.first_publish_year, cover:b.cover_id, subName:(SUBJECTS.find(s => s[0] === sub) || [, sub])[1], desc:''};
-   try { const d = await getJSON('https://openlibrary.org' + b.key + '.json'); let ds = d.description; if (ds && typeof ds === 'object') ds = ds.value; v.desc = ds ? clip(String(ds).replace(/\r/g, ''), 500) : ''; } catch (e) {}
-   if (!random) cset(ck, v); }
-  BK = v; renderBook();
- } catch (e) { $('#book').innerHTML = '<p class="err">Could not load a book pick. Try again in a minute.</p>'; }
+  BLIST = v; if (!v.length) throw 0;
+  const sd = random ? Math.floor(Math.random() * 1e6) : dayNum(), pool = v.slice(0, Math.min(20, v.length));
+  BK = {...pool[(sd * 7) % pool.length]};
+  try { const d = await getJSON('https://openlibrary.org' + BK.key + '.json'); let ds = d.description; if (ds && typeof ds === 'object') ds = ds.value; BK.desc = ds ? clip(String(ds).replace(/\r/g, ''), 420) : ''; } catch (e) { BK.desc = ''; }
+  renderBook(); renderBookList();
+ } catch (e) { $('#book').innerHTML = '<p class="err">Could not load books right now.</p>'; $('#booklist').innerHTML = ''; }
 }
 function renderBook() {
- const b = BK; if (!b) return; const saved = S.settings.list.some(x => x.id === 'b' + b.key), q = encodeURIComponent(b.title + ' ' + b.authors);
- $('#book').innerHTML = `<div class="pick"><img src="https://covers.openlibrary.org/b/id/${encodeURIComponent(b.cover)}-M.jpg" alt="" loading="lazy"><div><h3>${esc(b.title)}</h3><div class="meta">${esc(b.authors)}${b.year ? ', first published ' + esc(b.year) : ''}</div><div class="tags"><span>${esc(b.subName)}</span></div></div></div>${b.desc ? `<p class="syn">${esc(b.desc)}</p>` : ''}<div class="row"><a class="btn sm p" href="https://openlibrary.org${esc(b.key)}" target="_blank" rel="noopener">Read or borrow free</a><a class="btn sm" href="https://search.worldcat.org/search?q=${q}" target="_blank" rel="noopener">Find in a library</a><a class="btn sm" href="https://bookshop.org/search?keywords=${q}" target="_blank" rel="noopener">Buy</a><button class="btn sm" data-act="save" data-kind="book">${saved ? 'In your list' : 'Add to my list'}</button></div><p class="note">Open Library lends many books free with an account.</p>`;
+ const b = BK; if (!b) return; const a = bookAccess(b), saved = S.settings.list.some(x => x.id === 'b' + b.key);
+ $('#book').innerHTML = `<div class="pick"><img src="https://covers.openlibrary.org/b/id/${encodeURIComponent(b.cover)}-M.jpg" alt="" loading="lazy"><div><h3>${esc(b.title)}</h3><div class="meta">${esc(b.authors)}${b.year ? ', ' + esc(b.year) : ''}</div><span class="acc ${a[0]}">${esc(a[1])}</span></div></div>${b.desc ? `<p class="syn">${esc(b.desc)}</p>` : ''}<div class="row"><a class="btn sm p" href="${esc(a[2])}" target="_blank" rel="noopener">${a[0] === 'lib' ? 'Search U-M Library' : a[0] === 'free' ? 'Read free' : 'Borrow free'}</a>${a[0] !== 'lib' ? `<a class="btn sm" href="https://search.lib.umich.edu/catalog?query=${encodeURIComponent(b.title + ' ' + b.authors)}" target="_blank" rel="noopener">U-M Library</a>` : ''}<button class="btn sm" data-act="saveBook">${saved ? 'Saved' : 'Save'}</button></div>`;
 }
-function renderSubs() { const h = SUBJECTS.map(x => `<button class="pill ${S.settings.subjects.includes(x[0]) ? 'on' : ''}" data-act="subj" data-s="${x[0]}" aria-pressed="${S.settings.subjects.includes(x[0])}">${x[1]}</button>`).join(''); $('#subs2').innerHTML = h; $('#sSubs').innerHTML = h; }
+function renderBookList() {
+ const v = (BLIST || []).filter(b => !BK || b.key !== BK.key).slice(0, 8);
+ $('#booklist').innerHTML = v.map(b => { const a = bookAccess(b); return `<div class="bi"><img src="https://covers.openlibrary.org/b/id/${encodeURIComponent(b.cover)}-S.jpg" alt="" loading="lazy"><div><b>${esc(clip(b.title, 70))}</b><span>${esc(b.authors)}</span></div><a class="acc ${a[0]}" style="margin:0;text-decoration:none" href="${esc(a[2])}" target="_blank" rel="noopener">${a[0] === 'free' ? 'Read' : a[0] === 'borrow' ? 'Borrow' : 'Library'}</a></div>`; }).join('');
+}
 function renderList() {
  const L = S.settings.list;
  $('#listCount').textContent = L.length ? L.filter(x => !x.done).length + ' to go' : '';
- $('#mylist').innerHTML = L.length ? L.map(x => `<div class="li ${x.done ? 'done' : ''}"><img src="${esc(httpsOnly(x.img))}" alt="" loading="lazy"><div><b>${esc(x.title)}</b><span>${x.kind === 'anime' ? 'Anime' : 'Book'}${x.sub ? ', ' + esc(x.sub) : ''}</span></div><a class="ic" href="${esc(httpsOnly(x.url))}" target="_blank" rel="noopener" aria-label="Open">&#8599;</a><button class="ic" data-act="listDone" data-id="${esc(x.id)}" aria-label="${x.done ? 'Mark not finished' : 'Mark finished'}">${x.done ? '&#8634;' : '&#10003;'}</button><button class="ic" data-act="listDel" data-id="${esc(x.id)}" aria-label="Remove">&times;</button></div>`).join('') : '<p class="empty">Save anime and books here with Add to my list.</p>';
+ const kind = k => ({paper:'Paper', book:'Book', anime:'Anime'})[k] || 'Item';
+ $('#mylist').innerHTML = L.length ? L.map(x => `<div class="li ${x.done ? 'done' : ''}">${x.img ? `<img src="${esc(httpsOnly(x.img))}" alt="" loading="lazy">` : ''}<div><b>${esc(x.title)}</b><span>${kind(x.kind)}${x.sub ? ', ' + esc(clip(x.sub, 60)) : ''}</span></div><a class="ic" href="${esc(httpsOnly(x.url))}" target="_blank" rel="noopener" aria-label="Open">&#8599;</a><button class="ic" data-act="listDone" data-id="${esc(x.id)}" aria-label="${x.done ? 'Mark not finished' : 'Mark finished'}">${x.done ? '&#8634;' : '&#10003;'}</button><button class="ic" data-act="listDel" data-id="${esc(x.id)}" aria-label="Remove">&times;</button></div>`).join('') : '<p class="empty">Star papers and save books to keep them here.</p>';
 }
 
+/* ---------- YouTube lectures (Deen) ---------- */
+const YT_DEFAULT = [
+ {id:'muktada', name:'Afa Muktada (Dagbani)', note:'Ustaz Abdul Muthalib, Tamale', kind:'channel', ref:'UCGy5teD6-jlofsSYo2MtqQQ'},
+ {id:'islamlog', name:'Islam Log: Tamale scholars (Dagbani)', note:'Afa Saeed, Afa Tanko, Afa Mutala, Doctuur Awal and others', kind:'channel', ref:'UCAuGiK548ZKOEgMTFyk74fw'},
+ {id:'menk', name:'Mufti Menk', note:'Newest lectures and reminders', kind:'channel', ref:'UCNB_OaI4524fASt8h0IL8dw'},
+ {id:'qadhi', name:'Yasir Qadhi: Seerah', note:'Full Seerah series, 104 parts', kind:'playlist', ref:'PLAEA99D24CA2F9A8F'}];
+let ytSel = null, ytPlaying = false;
+const ytList = () => [...YT_DEFAULT, ...(S.settings.yt || [])];
+function ytEmbed(s) {
+ const b = 'https://www.youtube-nocookie.com/embed/', q = 'rel=0&modestbranding=1&playsinline=1&autoplay=1';
+ if (s.kind === 'video') return b + encodeURIComponent(s.ref) + '?' + q;
+ const list = s.kind === 'channel' ? 'UU' + s.ref.slice(2) : s.ref;
+ return b + 'videoseries?list=' + encodeURIComponent(list) + '&' + q;
+}
+function ytWatchUrl(s) { return s.kind === 'video' ? 'https://www.youtube.com/watch?v=' + s.ref : s.kind === 'channel' ? 'https://www.youtube.com/channel/' + s.ref + '/videos' : 'https://www.youtube.com/playlist?list=' + s.ref; }
+function parseYt(u) {
+ u = String(u || '').trim(); let m;
+ if ((m = u.match(/[?&]list=([A-Za-z0-9_-]{10,})/))) return {kind:'playlist', ref:m[1]};
+ if ((m = u.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/))) return {kind:'video', ref:m[1]};
+ if ((m = u.match(/\/channel\/(UC[A-Za-z0-9_-]{22})/)) || (m = u.match(/^(UC[A-Za-z0-9_-]{22})$/))) return {kind:'channel', ref:m[1]};
+ if (/youtube\.com\/(@|c\/|user\/)/.test(u)) return {err:'handle'};
+ return null;
+}
+function renderYt() {
+ const L = ytList(); if (!ytSel || !L.some(s => s.id === ytSel)) ytSel = L[0].id;
+ const s = L.find(x => x.id === ytSel);
+ $('#ytchips').innerHTML = L.map(x => `<button data-act="ytPick" data-id="${esc(x.id)}" class="${x.id === ytSel ? 'on' : ''}">${esc(x.name)}</button>`).join('');
+ const custom = (S.settings.yt || []).some(x => x.id === s.id);
+ $('#ytbox').innerHTML = ytPlaying ? `<iframe src="${esc(ytEmbed(s))}" title="${esc(s.name)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
+  : `<button class="ytcover" data-act="ytPlay" aria-label="Play ${esc(s.name)}"><i></i><b>${esc(s.name)}</b><span>${esc(s.note || (s.kind === 'channel' ? 'Newest uploads' : s.kind === 'playlist' ? 'Playlist' : 'Video'))}</span></button>`;
+ const extra = document.getElementById('ytrow'); if (extra) extra.remove();
+ $('#ytbox').insertAdjacentHTML('afterend', `<div class="ytrow" id="ytrow"><a class="linkb" href="${esc(ytWatchUrl(s))}" target="_blank" rel="noopener">Open on YouTube</a>${custom ? `<button class="linkb" data-act="ytDel" data-id="${esc(s.id)}" style="color:var(--acc)">Remove this source</button>` : ''}</div>`);
+}
 /* starfield for the Explore header */
 const stars = (() => {
  let raf = 0, pts = [], cv, cx, w, h;
@@ -673,8 +755,8 @@ addEventListener('resize', () => { if (page === 'explore') stars.start(); });
 /* ---------- SETTINGS ---------- */
 async function renderSettings() {
  const s = S.settings;
- $('#sCity').value = s.city; $('#sState').value = s.state; $('#sCountry').value = s.country; $('#sMethod').value = String(s.method); $('#sSchool').value = String(s.school); $('#sNasa').value = s.nasaKey || '';
- renderSubs(); syncUI(); applyTheme(); $('#sCid').value = S.settings.gClientId || window.GOOGLE_CLIENT_ID || ''; calUI();
+ $('#sCity').value = s.city; $('#sState').value = s.state; $('#sCountry').value = s.country; $('#sMethod').value = String(s.method); $('#sSchool').value = String(s.school);
+ syncUI(); applyTheme(); notifyUI(); $('#sCid').value = S.settings.gClientId || window.GOOGLE_CLIENT_ID || ''; calUI();
  let rcs = cget('reciters');
  if (!rcs) { try { const j = await getJSON('https://api.alquran.cloud/v1/edition?format=audio&language=ar&type=versebyverse'); rcs = j.data.map(e => [e.identifier, e.englishName]); cset('reciters', rcs); } catch (e) { rcs = [['ar.alafasy','Mishary Alafasy']]; } }
  $('#sReciter').innerHTML = rcs.map(r => `<option value="${esc(r[0])}" ${r[0] === s.reciter ? 'selected' : ''}>${esc(r[1])}</option>`).join('');
@@ -783,11 +865,64 @@ function makeIcs(evts) {
   if (e.allDay) L.push('DTSTART;VALUE=DATE:' + e.k.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + addDays(e.k, 1).replace(/-/g, ''));
   else L.push('DTSTART:' + dt(e.k, e.s), 'DTEND:' + dt(e.k, Math.min(e.e, 1439)));
   L.push('SUMMARY:' + ie(e.t)); if (e.d) L.push('DESCRIPTION:' + ie(e.d)); if (e.url) L.push('URL:' + e.url);
+  if (e.alarm != null) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + ie(e.t), 'TRIGGER:-PT' + e.alarm + 'M', 'END:VALARM');
+  (e.alarmDays || []).forEach(d => L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + ie(e.t), 'TRIGGER:-' + (d > 1 ? 'P' + (d - 1) + 'DT15H' : 'PT15H'), 'END:VALARM'));
   L.push('END:VEVENT');
  });
  L.push('END:VCALENDAR');
  return L.join('\r\n') + '\r\n';
 }
+
+/* ---------- reminders and notifications ---------- */
+const NDEF = {on:false, blocks:true, lead:10, tasks:true, prayer:true, deadlines:true};
+const NS = () => ({...NDEF, ...(S.settings.notify || {})});
+const notifPerm = () => ('Notification' in window) ? Notification.permission : 'unsupported';
+let NFIRED = (() => { try { return JSON.parse(localStorage.getItem('nfired')) || {}; } catch (e) { return {}; } })();
+async function notify(key, title, body, tag) {
+ const tk = todayKey(); if (NFIRED.d !== tk) NFIRED = {d:tk}; if (NFIRED[key]) return; NFIRED[key] = 1; try { localStorage.setItem('nfired', JSON.stringify(NFIRED)); } catch (e) {}
+ showPop(title, body, tag);
+ if (notifPerm() === 'granted') {
+  const opt = {body, tag:key, icon:'icon-192.png', badge:'icon-192.png', data:{url:location.href.split('#')[0] + '#' + (tag || 'today')}};
+  try { const r = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration(); if (r) await r.showNotification(title, opt); else new Notification(title, opt); } catch (e) { try { new Notification(title, opt); } catch (x) {} }
+ }
+ buzz([120, 60, 120]);
+}
+function showPop(title, body, tag) {
+ const p = $('#npop'); if (!p) return;
+ p.querySelector('b').textContent = title; p.querySelector('span').textContent = body || '';
+ p.dataset.go = tag || 'today'; p.hidden = false; requestAnimationFrame(() => p.classList.add('show'));
+ clearTimeout(showPop.t); showPop.t = setTimeout(hidePop, 12000);
+}
+function hidePop() { const p = $('#npop'); if (!p) return; p.classList.remove('show'); setTimeout(() => { if (!p.classList.contains('show')) p.hidden = true; }, 300); }
+function checkReminders() {
+ const n = NS(); if (!n.on) return;
+ const tk = todayKey(), m = nowMin(), D = day(tk), near = (t, lead) => t != null && m >= t - lead && m <= t + 2;
+ if (n.blocks) D.blocks.forEach(b => {
+  if (n.lead && near(b.s, n.lead) && m < b.s) notify('bl' + n.lead + b.id, 'In ' + Math.max(1, Math.round(b.s - m)) + ' min: ' + b.t, fmtT(b.s) + ' to ' + fmtT(b.e), 'today');
+  if (near(b.s, 0)) notify('bs' + b.id, 'Now: ' + b.t, 'Until ' + fmtT(b.e), 'today');
+ });
+ if (PT) {
+  const winStart = w => { const W = WINS.find(x => x.id === w); return W ? ptMin(W.from) : null; };
+  if (n.tasks) { const by = {}; D.tasks.filter(t => !t.done && t.win).forEach(t => (by[t.win] = by[t.win] || []).push(t.text));
+   Object.entries(by).forEach(([w, L]) => { const W = WINS.find(x => x.id === w); if (near(winStart(w), 0)) notify('tw' + w, (w === 'morning' ? 'Morning' : 'After ' + W.name) + ': ' + L.length + ' task' + (L.length > 1 ? 's' : ''), L.slice(0, 4).join(' · '), 'today'); }); }
+  if (n.prayer) PRAYERS.forEach(p => { if (near(ptMin(p), 0)) notify('pr' + p, 'Time for ' + p, 'Adhan in ' + (S.settings.city || 'your city') + ' at ' + fmtT(ptMin(p)), 'deen'); });
+ }
+ if (n.deadlines && m >= 8 * 60) {
+  const R = (S.settings.research || []).filter(r => r.due && rStage(r.status) === 'work');
+  const dd = r => Math.round((fromKey(r.due) - fromKey(tk)) / 864e5);
+  const soon = R.filter(r => [0, 1, 3, 7].includes(dd(r)));
+  soon.forEach(r => { const d = dd(r); notify('dl' + d + r.id, d === 0 ? 'Due today: ' + r.title : 'Due in ' + d + ' day' + (d > 1 ? 's' : '') + ': ' + r.title, (r.venue || '') + (r.status ? ' · ' + r.status : ''), 'today'); });
+ }
+}
+function notifyUI() {
+ const n = NS(), p = notifPerm(), st = $('#nState'); if (!st) return;
+ const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+ st.textContent = !n.on ? 'Off' : p === 'granted' ? 'On: pop-ups and phone or computer notifications' : p === 'denied' ? 'On: pop-ups only. Notifications are blocked in your browser settings.' : p === 'unsupported' ? (ios && !standalone ? 'On: pop-ups only. Open the app from your Home Screen to allow notifications.' : 'On: pop-ups only.') : 'On: pop-ups only. Tap Allow notifications.';
+ $('#nOn').textContent = n.on ? 'Turn off' : 'Turn on'; $('#nAllow').hidden = !n.on || p !== 'default';
+ $('#nOpts').hidden = !n.on;
+ ['blocks', 'tasks', 'prayer', 'deadlines'].forEach(k => { $('#n_' + k).checked = !!n[k]; }); $('#nLead').value = String(n.lead);
+}
+function setNotify(patch) { S.settings.notify = {...NS(), ...patch}; touch('settings'); notifyUI(); }
 
 /* ---------- day and night look ---------- */
 const ICO = {auto:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>', day:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', night:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'};
@@ -805,9 +940,10 @@ function setTheme(md) { try { localStorage.setItem('theme', md); } catch (e) {} 
 
 /* ---------- toast / undo ---------- */
 let tt = null;
-function toast(msg, canUndo) { $('#tmsg').textContent = msg; $('#tundo').hidden = !canUndo; $('#toast').style.transform = 'translate(-50%,0)'; clearTimeout(tt); tt = setTimeout(() => $('#toast').style.transform = 'translate(-50%,200%)', 4500); }
+function showToast(on) { const t = $('#toast'); t.style.transform = on ? 'translate(-50%,0)' : 'translate(-50%,24px)'; t.style.opacity = on ? '1' : '0'; t.style.visibility = on ? 'visible' : 'hidden'; t.style.pointerEvents = on ? 'auto' : 'none'; }
+function toast(msg, canUndo) { $('#tmsg').textContent = msg; $('#tundo').hidden = !canUndo; showToast(true); clearTimeout(tt); tt = setTimeout(() => showToast(false), 4500); }
 function keep(keys) { undo = keys.map(k => [k, JSON.stringify(k === 'settings' ? S.settings : day(k))]); }
-$('#tundo').onclick = () => { if (!undo) return; undo.forEach(([k, v]) => { if (k === 'settings') { S.settings = JSON.parse(v); touch('settings'); } else { S.days[k] = JSON.parse(v); touch('d' + k); } }); undo = null; $('#toast').style.transform = 'translate(-50%,200%)'; renderAll(); };
+$('#tundo').onclick = () => { if (!undo) return; undo.forEach(([k, v]) => { if (k === 'settings') { S.settings = JSON.parse(v); touch('settings'); } else { S.days[k] = JSON.parse(v); touch('d' + k); } }); undo = null; showToast(false); renderAll(); };
 
 /* ---------- events ---------- */
 document.addEventListener('click', async e => {
@@ -870,22 +1006,57 @@ document.addEventListener('click', async e => {
    keep(['settings']); const s = S.settings.series = {...(S.settings.series || {})}, cur = s[id] || 0;
    s[id] = a === 'serDone' ? cur + 1 : a === 'serBack' ? Math.max(0, cur - 1) : 0;
    touch('settings'); renderSeries(); if (a === 'serDone') toast('Episode marked done. Jazak Allah khair.', true); return; }
-  case 'hnRefresh': $('#hn').innerHTML = '<p class="loading">Loading</p>'; loadHN(true); return;
-  case 'animeNew': $('#anime').innerHTML = '<p class="loading">Finding another pick</p>'; loadAnime(true); return;
-  case 'bookNew': $('#book').innerHTML = '<p class="loading">Finding another pick</p>'; loadBook(true); return;
-  case 'save': {
-   const L = S.settings.list, isA = b.dataset.kind === 'anime';
-   const item = isA ? (AN && {id:'a' + AN.id, kind:'anime', title:AN.title, sub:AN.year ? String(AN.year) : '', img:AN.img, url:AN.url})
-                    : (BK && {id:'b' + BK.key, kind:'book', title:BK.title, sub:BK.authors, img:`https://covers.openlibrary.org/b/id/${BK.cover}-S.jpg`, url:'https://openlibrary.org' + BK.key});
-   if (!item || L.some(x => x.id === item.id)) return;
-   L.unshift({...item, done:false}); touch('settings'); isA ? renderAnime() : renderBook(); toast('Added to your list'); return; }
+  case 'nOn': { const on = !NS().on; setNotify({on}); if (on && notifPerm() === 'default') Notification.requestPermission().then(notifyUI); toast(on ? 'Reminders on' : 'Reminders off'); if (on) checkReminders(); return; }
+  case 'nAllow': if (notifPerm() === 'default') Notification.requestPermission().then(r => { notifyUI(); toast(r === 'granted' ? 'Notifications allowed' : 'Notifications not allowed; pop-ups still work'); }); return;
+  case 'nTest': { delete NFIRED.test; showPop.t && clearTimeout(showPop.t); notify('test' + Date.now(), 'Test reminder', 'Reminders are working.', 'settings'); return; }
+  case 'npopGo': { const g = $('#npop').dataset.go; hidePop(); location.hash = '#' + g; return; }
+  case 'npopX': hidePop(); return;
+  case 'icsRem': {
+   const tk = todayKey(), lead = NS().lead || 10, ev = [];
+   for (let i = 0; i < 7; i++) { const k = addDays(tk, i); (S.days[k] ? S.days[k].blocks : []).forEach(b => ev.push({uid:k + '-' + b.id, k, s:b.s, e:b.e, t:b.t, d:'From Daily Planner', alarm:lead})); }
+   (S.settings.research || []).filter(r => r.due && r.due >= tk).forEach(r => ev.push({uid:'r-' + r.id, k:r.due, allDay:true, t:'Due: ' + r.title, d:(r.venue || '') + ' ' + (r.status || ''), url:r.link || '', alarmDays:[7, 1]}));
+   if (!ev.length) { toast('No blocks or deadlines to export yet'); return; }
+   download(makeIcs(ev), 'planner-reminders.ics', 'text/calendar'); toast('Open the file to add reminders to your calendar'); return; }
+  case 'ptopic': ptopic = b.dataset.t; renderPTopics(); PAP[ptopic] = feedList(ptopic); renderPapers(); loadPapers(); return;
+  case 'paperRefresh': toast('Checking for new papers'); loadPapers(true); return;
+  case 'callRefresh': toast('Checking for new calls'); feedUpdate('calls', true).then(() => loadCallNews()).catch(() => toast('Could not check right now')); return;
+  case 'pMore': PSHOW[ptopic] = (PSHOW[ptopic] || 12) + 12; renderPapers(); return;
+  case 'pMore2': { const k = b.dataset.k; PSHOW[k] = (PSHOW[k] || 8) + 8; renderSideFeed(k, k === 'pre' ? '#callpapers' : '#callnews', ''); return; }
+  case 'feedDel': {
+   FEED.removed = [id, ...FEED.removed.filter(x => x !== id)].slice(0, 3000);
+   Object.keys(FEED.lists).forEach(k => FEED.lists[k] = FEED.lists[k].filter(x => x.id !== id)); feedSave();
+   PAP[ptopic] = feedList(ptopic); if (tab === 'research') { renderPapers(); renderSideFeed('pre', '#callpapers', 'No new preprints in your areas.'); } else renderSideFeed('calls', '#callnews', 'Nothing new this week.');
+   toast('Removed. It will not come back.'); return; }
+  case 'savePaper': {
+   const p = Object.values(FEED.lists).flat().find(x => x.id === id); if (!p) return;
+   const L = S.settings.list, ix = L.findIndex(x => x.id === 'p' + p.id);
+   if (ix > -1) L.splice(ix, 1); else L.unshift({id:'p' + p.id, kind:'paper', title:p.t, sub:p.j, img:'', url:p.url, done:false});
+   touch('settings'); if (tab === 'research') { renderPapers(); renderSideFeed('pre', '#callpapers', ''); } else renderSideFeed('calls', '#callnews', ''); toast(ix > -1 ? 'Removed from Saved' : 'Saved'); return; }
+  case 'trackOpp': {
+   const o = OPPS[b.dataset.g][+b.dataset.i]; resForm(null);
+   $('#rType').value = o[3]; $('#rStatus').value = 'Idea'; $('#rTitle').value = o[0]; $('#rVenue').value = o[0]; $('#rLink').value = o[2];
+   location.hash = '#today'; setTimeout(() => { $('#rform').hidden = false; $('#rDue').focus(); $('#rform').scrollIntoView({block:'center'}); }, 150);
+   toast('Add the deadline, then Save'); return; }
+  case 'sgrp': sgrp = b.dataset.g; renderSchol(); return;
+  case 'trackSch': {
+   const o = SCHOL[+b.dataset.i], t = o[1], v = o[1].split(' ')[0], l = o[3], ty = o[0] === 'res' ? 'grant' : 'application', due = '';
+   resForm(null); $('#rType').value = ty; $('#rStatus').value = 'Idea'; $('#rTitle').value = t; $('#rVenue').value = v; $('#rLink').value = l; if (due) $('#rDue').value = due;
+   location.hash = '#today'; setTimeout(() => { $('#rform').hidden = false; $('#rDue').focus(); $('#rform').scrollIntoView({block:'center'}); }, 150);
+   toast(due ? 'Check the details, then Save' : 'Add the deadline, then Save'); return; }
+  case 'btopic': btopic = b.dataset.t; BK = null; renderBTopics(); $('#book').innerHTML = '<p class="loading">Loading</p>'; $('#booklist').innerHTML = ''; loadBooks(); return;
+  case 'bookNew': $('#book').innerHTML = '<p class="loading">Finding another pick</p>'; loadBooks(true); return;
+  case 'saveBook': {
+   if (!BK) return; const L = S.settings.list; if (L.some(x => x.id === 'b' + BK.key)) return;
+   L.unshift({id:'b' + BK.key, kind:'book', title:BK.title, sub:BK.authors, img:`https://covers.openlibrary.org/b/id/${BK.cover}-S.jpg`, url:bookAccess(BK)[2], done:false});
+   touch('settings'); renderBook(); toast('Saved'); return; }
+  case 'ytPick': ytSel = id; ytPlaying = false; renderYt(); return;
+  case 'ytPlay': ytPlaying = true; renderYt(); return;
+  case 'ytDel': keep(['settings']); S.settings.yt = (S.settings.yt || []).filter(x => x.id !== id); ytSel = null; ytPlaying = false; touch('settings'); renderYt(); toast('Source removed', true); return;
   case 'listDone': { const x = S.settings.list.find(x => x.id === id); if (x) { x.done = !x.done; touch('settings'); renderList(); } return; }
-  case 'listDel': keep(['settings']); S.settings.list = S.settings.list.filter(x => x.id !== id); touch('settings'); renderList(); toast('Removed from your list', true); return;
-  case 'subj': { const s = b.dataset.s, L = S.settings.subjects; S.settings.subjects = L.includes(s) ? L.filter(x => x !== s) : [...L, s]; touch('settings'); BK = null; renderSubs(); if (tab === 'books' && page === 'explore') loadBook(); return; }
+  case 'listDel': keep(['settings']); S.settings.list = S.settings.list.filter(x => x.id !== id); touch('settings'); renderList(); toast('Removed from Saved', true); return;
   case 'savePray': {
    Object.assign(S.settings, {city:$('#sCity').value.trim() || 'Ann Arbor', state:$('#sState').value.trim(), country:$('#sCountry').value.trim() || 'US', method:+$('#sMethod').value, school:+$('#sSchool').value});
    touch('settings'); PT = null; QB = null; EVS = null; await loadPrayer(true); toast(PT ? 'Prayer times updated for ' + S.settings.city : 'Saved, but prayer times could not load'); return; }
-  case 'saveNasa': S.settings.nasaKey = $('#sNasa').value.trim(); touch('settings'); APOD = null; try { localStorage.removeItem('c:apod:' + todayKey()); } catch (x) {} toast('NASA key saved'); return;
   case 'google': {
    const p = gProvider();
    try { const r = await firebase.auth().signInWithPopup(p); if (saveGTok(r && r.credential)) toast('Signed in. Your Google Calendar is connected too.'); }
@@ -926,6 +1097,16 @@ $('#importFile').addEventListener('change', e => { const f = e.target.files[0]; 
 $('#sCid').addEventListener('change', e => { S.settings.gClientId = e.target.value.trim(); touch('settings'); toast('Client ID saved'); });
 $('#sReciter').addEventListener('change', e => { S.settings.reciter = e.target.value; touch('settings'); AY = null; toast('Reciter saved'); });
 $('#qaform').addEventListener('submit', e => { e.preventDefault(); quickAdd(); });
+['blocks', 'tasks', 'prayer', 'deadlines'].forEach(k => $('#n_' + k).addEventListener('change', e => setNotify({[k]:e.target.checked})));
+$('#nLead').addEventListener('change', e => setNotify({lead:+e.target.value}));
+$('#ytadd').addEventListener('submit', e => {
+ e.preventDefault(); const v = $('#ytUrl').value, p = parseYt(v);
+ if (!p) { toast('That is not a YouTube link'); return; }
+ if (p.err) { toast('For a channel, open it on YouTube, tap Share, then Copy channel ID, and paste that.'); return; }
+ const name = p.kind === 'video' ? 'Saved video' : p.kind === 'playlist' ? 'Saved playlist' : 'Saved channel';
+ S.settings.yt = [...(S.settings.yt || []), {id:'u' + uid(), name:name + ' ' + ((S.settings.yt || []).length + 1), kind:p.kind, ref:p.ref}];
+ ytSel = S.settings.yt[S.settings.yt.length - 1].id; ytPlaying = false; $('#ytUrl').value = ''; touch('settings'); renderYt(); toast('Added. Tap play to watch.');
+});
 $('#qa').addEventListener('input', quickPreview);
 document.addEventListener('keydown', e => {
  if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); location.hash = '#today'; setTimeout(() => $('#qa').focus(), 50); return; }
@@ -964,7 +1145,7 @@ $('#hform').addEventListener('submit', e => { e.preventDefault(); const v = $('#
 $('#notes').addEventListener('input', e => { day(sel).notes = e.target.value; touch('d' + sel); });
 [0, 1, 2].forEach(i => $('#g' + i).addEventListener('input', e => { const D = day(sel); D.good = [...(D.good || ['', '', ''])]; D.good[i] = e.target.value; touch('d' + sel); }));
 
-function renderAll() { renderToday(); research(); renderPrayer(); renderSeries(); tasbihUI(); renderList(); if (AN) renderAnime(); if (BK) renderBook(); }
+function renderAll() { renderToday(); research(); renderPrayer(); renderSeries(); tasbihUI(); renderList(); if (BK) renderBook(); }
 
 /* hide images that fail to load instead of showing a broken icon */
 document.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
@@ -973,7 +1154,7 @@ document.addEventListener('error', e => { if (e.target && e.target.tagName === '
 let lastDay = todayKey();
 setInterval(() => { if (page === 'deen') countdown(); }, 1000);
 setInterval(() => {
- if (todayKey() !== lastDay) { if (sel === lastDay) sel = todayKey(); lastDay = todayKey(); PT = AY = HD = AN = BK = AIR = WK = APOD = EVS = NM = null; loadPrayer(); }
+ if (todayKey() !== lastDay) { if (sel === lastDay) sel = todayKey(); lastDay = todayKey(); PT = AY = HD = BK = BLIST = CALLS = EVS = NM = null; PAP = {}; loadPrayer(); setTimeout(feedAll, 5000); }
  if (page === 'today') { hdr(); salahToday(); tasks(); if (sel === todayKey()) blocks(); }
  if (page === 'deen' && PT) renderPrayer();
  applyTheme(); if (page === 'today') hdr();
@@ -986,5 +1167,9 @@ loadPrayer();
 initSync();
 if (calWanted() || clientId()) loadGsi().catch(() => {});
 setInterval(() => { if (calToken() && page === 'today') { GCAL.ev[sel] = null; loadCal(sel); } }, 600000);
+setInterval(checkReminders, 30000); setTimeout(checkReminders, 4000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkReminders(); if (Object.keys(FEEDQ()).some(feedDue)) feedAll(); } });
+setInterval(() => { if (!document.hidden && Object.keys(FEEDQ()).some(feedDue)) feedAll(); }, 30 * 60000);
+setTimeout(() => { if (Object.keys(FEEDQ()).some(feedDue)) feedAll(); }, 6000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
