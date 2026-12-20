@@ -41,6 +41,17 @@ const WINS = [
  {id:'maghrib', name:'Maghrib', from:'Maghrib', to:'Isha', hint:'Family, dinner'},
  {id:'isha', name:'Isha', from:'Isha', to:null, hint:'Review, rest'}];
 const STATUS = [null, 'ontime', 'jamaah', 'late', 'missed'];
+const RTYPES = [['application','Application','#3b6fd8','Ap'],['article','Article','#8a4fd1','Ar'],['grant','Grant','#1f8a70','Gr'],['abstract','Abstract','#e0663a','Ab'],['other','Other','#7d7b8c','Ot']];
+const RSTAT = ['Idea','Drafting','Ready to submit','Submitted','Under review','Revise and resubmit','Accepted','Declined'];
+const rStage = st => ['Accepted'].includes(st) ? 'done' : ['Declined'].includes(st) ? 'out' : ['Submitted','Under review'].includes(st) ? 'wait' : 'work';
+const SETUP = [
+ ['Upload the app files to GitHub', 'Create a public repository named planner. Choose Add file, then Upload files, and drag in every file from the zip.'],
+ ['Turn on GitHub Pages', 'In the repository: Settings, then Pages. Choose Deploy from a branch, main, /(root), then Save. Your link is abdulghaniyu.github.io/planner.'],
+ ['Install it on your phone and computer', 'iPhone: open the link in Safari, tap Share, then Add to Home Screen. Android: Chrome menu, then Add to Home screen. Computer: the install icon in the address bar.'],
+ ['Check your prayer location', 'Below on this page. The default is Ann Arbor, MI with the ISNA method.'],
+ ['Move your data from the Claude planner', 'In the Claude planner tap Copy my data, then paste it under Backup on this page and tap Import.'],
+ ['Turn on sync (optional)', 'Follow Step 6 in README.md: create a free Firebase project, paste its settings into config.js on GitHub, turn on sign-in and the database rules, then sign in here on each device.'],
+ ['Connect Google Calendar', 'Next step. We will set this up together.']];
 const STATUS_TXT = {ontime:'on time', jamaah:'jamaah', late:'late', missed:'missed'};
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
 const HADITH = [['bukhari','Sahih al-Bukhari',7500],['muslim','Sahih Muslim',7400],['abudawud','Sunan Abi Dawud',5200],['tirmidhi','Jami at-Tirmidhi',3900],['nasai',"Sunan an-Nasa'i",5700],['ibnmajah','Sunan Ibn Majah',4300],['malik','Muwatta Malik',1800],['nawawi','40 Hadith of Imam Nawawi',42],['qudsi','40 Hadith Qudsi',40]];
@@ -54,11 +65,11 @@ const EVENTS = [['Ramadan begins',1,9],['Eid al-Fitr',1,10],['Day of Arafah',9,1
 const TASBIH = [['سُبْحَانَ ٱللَّٰهِ','SubhanAllah',33],['ٱلْحَمْدُ لِلَّٰهِ','Alhamdulillah',33],['ٱللَّٰهُ أَكْبَرُ','Allahu Akbar',34]];
 const DEF = {habits:[{id:'h1',name:'Read Quran'},{id:'h2',name:'Morning adhkar'},{id:'h3',name:'Read 20 pages'},{id:'h4',name:'Move 30 minutes'}],
  wake:5, sleep:23, city:'Ann Arbor', state:'MI', country:'US', method:2, school:0, reciter:'ar.alafasy', nasaKey:'',
- subjects:['islam','science','astronomy','history','fantasy'], series:{menk:0, qadhi:0}, list:[]};
+ subjects:['islam','science','astronomy','history','fantasy'], series:{menk:0, qadhi:0}, list:[], research:[]};
 
 /* ---------- state ---------- */
 let S = {days:{}, settings:structuredClone(DEF)};
-let sel = todayKey(), editH = false, editB = null, undo = null;
+let sel = todayKey(), editH = false, editB = null, undo = null, editR = null, rFil = 'all';
 const blank = () => ({tasks:[], blocks:[], habits:{}, salah:{}, mood:null, notes:'', good:['','',''], focus:0, tasbih:0, tb:0, closed:false});
 const day = k => S.days[k] || (S.days[k] = blank());
 const stat = (D, n) => { const v = D && D.salah ? D.salah[n] : null; return v === true ? 'ontime' : v || null; };
@@ -255,7 +266,7 @@ function sclock() {
  for (let i = 0; i < 24; i += 6) { const [x, y] = P(i * 60, r + 14).split(' '); h += `<text x="${x}" y="${+y + 3}" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" opacity=".7">${i === 0 ? '12a' : i === 12 ? '12p' : i < 12 ? i + 'a' : (i - 12) + 'p'}</text>`; }
  let center;
  if (isT) {
-  const m = nowMin(); h += `<line x1="100" y1="100" x2="${P(m, r - 4).split(' ')[0]}" y2="${P(m, r - 4).split(' ')[1]}" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="${P(m, r).split(' ')[0]}" cy="${P(m, r).split(' ')[1]}" r="7" fill="#fff" stroke="#0004" stroke-width="2"/>`;
+  const m = nowMin(); h += `<line x1="${P(m, 58).split(' ')[0]}" y1="${P(m, 58).split(' ')[1]}" x2="${P(m, r - 4).split(' ')[0]}" y2="${P(m, r - 4).split(' ')[1]}" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="${P(m, r).split(' ')[0]}" cy="${P(m, r).split(' ')[1]}" r="7" fill="#fff" stroke="#0004" stroke-width="2"/>`;
   const np = nextPrayer();
   center = np ? `<text x="100" y="92" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" opacity=".85">${np.n} in</text><text x="100" y="114" text-anchor="middle" font-size="21" font-weight="800" fill="#fff">${dur(np.in)}</text>` : `<text x="100" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Today</text>`;
  } else center = `<text x="100" y="98" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" opacity=".85">${fromKey(sel).toLocaleDateString('en-US', {weekday:'short'})}</text><text x="100" y="118" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">${fromKey(sel).getDate()}</text>`;
@@ -279,50 +290,89 @@ function hdr() {
  $('#sum').textContent = dn + ' of ' + D.tasks.length + ' tasks done, ' + sp + ' of 5 prayers, ' + dur(D.focus || 0) + ' focused';
  if (PT && isT) { $('#hijriChip').hidden = false; $('#hijriChip').textContent = PT.h.day + ' ' + PT.h.month.en + ' ' + PT.h.year; } else $('#hijriChip').hidden = true;
  const hs = isT ? h : 12, sky = $('#sky'), sun = $('#sun');
- sky.className = 'band sky ' + (hs < 5 || hs >= 20.5 ? 'night' : hs < 8 ? 'dawn' : hs < 16.5 ? 'day' : 'dusk');
+ const dk = document.documentElement.getAttribute('data-theme') === 'dark';
+ sky.className = 'band sky ' + (dk ? 'night' : hs < 8 ? 'dawn' : hs < 16.5 ? 'day' : 'dusk');
  const t = hs >= 6 && hs < 20 ? (hs - 6) / 14 : ((hs - 20 + 24) % 24) / 10;
  sun.style.left = (34 + 40 * t) + '%'; sun.style.bottom = (40 + 40 * Math.sin(Math.PI * t)) + '%';
  sclock();
 }
 function week() {
- const d = fromKey(sel), start = addDays(sel, -((d.getDay() + 6) % 7)), tk = todayKey();
- $('#days').innerHTML = [...Array(7)].map((_, i) => { const k = addDays(start, i), x = fromKey(k), D = S.days[k];
-  return `<button class="dy ${k === sel ? 'sel' : ''} ${k === tk ? 'td' : ''}" data-act="pick" data-k="${k}" aria-label="${x.toDateString()}"><small>${x.toLocaleDateString('en-US', {weekday:'short'})}</small>${x.getDate()}<i>${PRAYERS.map(n => { const s = stat(D, n); return `<b class="${s && s !== 'missed' ? 'y' : ''}"></b>`; }).join('')}</i></button>`; }).join('');
+ const d = fromKey(sel), start = addDays(sel, -((d.getDay() + 6) % 7)), tk = todayKey(), end = fromKey(addDays(start, 6)), s0 = fromKey(start);
+ $('#wkLabel').textContent = s0.getMonth() === end.getMonth() ? s0.toLocaleDateString('en-US', {month:'long', year:'numeric'}) : s0.toLocaleDateString('en-US', {month:'short'}) + ' to ' + end.toLocaleDateString('en-US', {month:'short', year:'numeric'});
+ $('#todayBtn').hidden = sel === tk;
+ $('#days').innerHTML = [...Array(7)].map((_, i) => { const k = addDays(start, i), x = fromKey(k), D = S.days[k], n = PRAYERS.filter(p => { const st = stat(D, p); return st && st !== 'missed'; }).length;
+  return `<button class="dy ${k === sel ? 'sel' : ''} ${k === tk ? 'td' : ''}" data-act="pick" data-k="${k}" aria-label="${x.toDateString()}, ${n} of 5 prayers logged"><small>${x.toLocaleDateString('en-US', {weekday:'short'})}</small>${x.getDate()}<i><s style="width:${n / 5 * 100}%"></s></i></button>`; }).join('');
 }
-const wsel = t => `<select class="wsel" data-id="${t.id}" aria-label="Prayer window"><option value="">Anytime</option>${WINS.map(w => `<option value="${w.id}" ${t.win === w.id ? 'selected' : ''}>${w.name}</option>`).join('')}</select>`;
-const row = (t, showWin) => `<li class="task ${t.done ? 'done' : ''}"><button class="chk" data-act="done" data-id="${t.id}" aria-label="Mark done" aria-pressed="${!!t.done}"></button><span class="tx">${esc(t.text)}</span>${showWin ? wsel(t) : ''}<button class="ic star ${t.top ? 'on' : ''}" data-act="top" data-id="${t.id}" aria-label="Priority">${STAR}</button><button class="ic" data-act="del" data-id="${t.id}" aria-label="Delete">&times;</button></li>`;
+const wtag = t => { if (!t.win) return ''; const w = WINS.find(x => x.id === t.win); return w ? `<span class="ttag" style="--c:${WC[w.id]}">${w.id === 'morning' ? 'Morning' : 'After ' + w.name}</span>` : ''; };
+const row = (t, showWin) => `<li class="task ${t.done ? 'done' : ''}"><button class="chk" data-act="done" data-id="${t.id}" aria-label="Mark done" aria-pressed="${!!t.done}"></button><span class="tx">${esc(t.text)}</span>${wtag(t)}<button class="ic star ${t.top ? 'on' : ''}" data-act="top" data-id="${t.id}" aria-label="Priority">${STAR}</button><button class="ic" data-act="del" data-id="${t.id}" aria-label="Delete">&times;</button></li>`;
 function tasks() {
  const D = day(sel), top = D.tasks.filter(t => t.top);
  let h = top.map(t => row(t, true)).join('');
  for (let i = top.length; i < 3; i++) h += `<li class="slot"><span class="num">${i + 1}</span><input class="addtop" placeholder="Add priority ${i + 1}" aria-label="Priority ${i + 1}" autocomplete="off"></li>`;
  $('#top').innerHTML = h;
  $('#tcount').textContent = D.tasks.filter(t => t.done).length + ' of ' + D.tasks.length + ' done';
- const cw = sel === todayKey() ? currentWin() : null;
- const groups = [...WINS.map(w => ({...w, c:WC[w.id]})), {id:'', name:'Anytime', hint:'No set time', c:'#8b8a96'}];
- $('#wins').innerHTML = groups.map(w => {
-  const list = D.tasks.filter(t => !t.top && (t.win || '') === w.id), rg = w.id ? winRange(w) : null;
-  if (!w.id && !list.length) return `<div class="win" style="--c:${w.c}"><h3>${w.name}<small>${w.hint}</small></h3><ul class="tl">${''}</ul><div class="empty">Tasks with no window show here.</div></div>`;
-  return `<div class="win ${cw === w.id ? 'cur' : ''}" style="--c:${w.c}"><h3><span>${w.name} ${cw === w.id ? '<span class="nowb">Now</span>' : ''}</span><small>${rg ? fmtT(rg[0]) + ' to ' + (w.to ? fmtT(rg[1]) : 'midnight') : w.hint}</small></h3><ul class="tl">${list.map(t => row(t, true)).join('')}</ul>${list.length ? '' : `<div class="empty">${esc(w.hint)}</div>`}</div>`;
- }).join('');
+ const rest = D.tasks.filter(t => !t.top);
+ $('#tcount2').textContent = rest.length ? rest.filter(t => t.done).length + ' of ' + rest.length + ' done' : '';
+ $('#tasklist').innerHTML = rest.length ? rest.map(t => row(t, true)).join('') : '<li class="empty">No other tasks. Use the bar above, for example "read paper after Asr".</li>';
 }
 function blocks() {
- const {wake, sleep} = S.settings, D = day(sel), H = 52, el = $('#tl');
- let h = ''; for (let x = wake; x < sleep; x++) h += `<div class="hr"><span>${fmtT(x * 60)}</span></div>`;
+ const {wake, sleep} = S.settings, D = day(sel), span = (sleep - wake) * 60, isT = sel === todayKey(), nm = nowMin();
+ const X = m => Math.max(0, Math.min(100, (m - wake * 60) / span * 100));
  const bs = [...D.blocks].sort((a, b) => a.s - b.s), ends = [], lane = {};
  bs.forEach(b => { let l = ends.findIndex(e => e <= b.s); if (l < 0) { l = ends.length; ends.push(0); } ends[l] = b.e; lane[b.id] = l; });
- const L = Math.max(1, ends.length);
- h += bs.map(b => { const c = (CATS.find(c => c[0] === b.c) || CATS[0])[1], top = (b.s / 60 - wake) * H, ht = Math.max(24, (b.e - b.s) / 60 * H - 3);
-  return `<button class="blk" data-act="eb" data-id="${b.id}" style="top:${top + 1}px;height:${ht}px;left:calc(var(--g) + (100% - var(--g))*${lane[b.id]}/${L});width:calc((100% - var(--g))/${L} - 4px);--c:${c}"><b>${esc(b.t)}</b><span>${fmtT(b.s)} to ${fmtT(b.e)}</span></button>`; }).join('');
- if (sel === todayKey() && PT) PRAYERS.forEach(n => { const t = ptMin(n) / 60; if (t >= wake && t < sleep) h += `<div class="pline" style="top:${(t - wake) * H}px;--c:${WC[winOfPrayer(n.toLowerCase())]}"><span>${n}</span></div>`; });
- const nm = nowMin() / 60;
- if (sel === todayKey() && nm >= wake && nm < sleep) h += `<div class="now" style="top:${(nm - wake) * H}px"></div>`;
- el.innerHTML = h; el.style.height = (sleep - wake) * H + 'px';
- const tot = {}; D.blocks.forEach(b => tot[b.c] = (tot[b.c] || 0) + (b.e - b.s));
- const all = Object.values(tot).reduce((a, b) => a + b, 0), mx = Math.max(1, ...Object.values(tot));
- $('#bars').innerHTML = all ? `<div style="font-size:14px;font-weight:700;color:var(--mute)">${dur(all)} planned</div>` + CATS.filter(c => tot[c[0]]).map(c => `<div class="bar"><span>${c[0]}</span><i style="width:${tot[c[0]] / mx * 100}%;background:${c[1]}"></i><em>${dur(tot[c[0]])}</em></div>`).join('') : '<div class="empty">No blocks yet. Type a time in the quick add bar, like "write 9-11am".</div>';
+ const L = Math.max(1, ends.length), col = b => (CATS.find(c => c[0] === b.c) || CATS[0])[1];
+ let h = '';
+ for (let hr = wake + 1; hr < sleep; hr++) if ((hr - wake) % 3 === 0) h += `<i class="rg" style="left:${X(hr * 60)}%"></i>`;
+ if (isT && nm > wake * 60) h += `<s class="rpast" style="width:${X(nm)}%"></s>`;
+ if (isT && PT) PRAYERS.forEach(n => { const m = ptMin(n); if (m > wake * 60 && m < sleep * 60) h += `<b class="rp" style="left:${X(m)}%;--c:${WC[winOfPrayer(n.toLowerCase())]}"><em>${n[0]}</em></b>`; });
+ h += bs.map(b => `<button class="rb" data-act="eb" data-id="${b.id}" title="${esc(b.t)}, ${fmtT(b.s)} to ${fmtT(b.e)}" aria-label="${esc(b.t)}, ${fmtT(b.s)} to ${fmtT(b.e)}" style="left:${X(b.s)}%;width:${Math.max(1.2, X(b.e) - X(b.s))}%;top:calc(${lane[b.id]} * (100% - 14px) / ${L} + 4px);height:calc((100% - 14px) / ${L} - 3px);--c:${col(b)}"></button>`).join('');
+ if (isT && nm >= wake * 60 && nm < sleep * 60) h += `<i class="rnow" style="left:${X(nm)}%"></i>`;
+ $('#ribbon').innerHTML = h;
+ let lab = ''; for (let hr = wake; hr <= sleep; hr += 3) lab += `<span style="left:${X(hr * 60)}%">${hr === 24 ? '12a' : fmtT(hr * 60).replace(':00', '').replace(' ', '')}</span>`;
+ if ((sleep - wake) % 3) lab += `<span style="left:100%">${sleep === 24 ? '12a' : fmtT(sleep * 60).replace(' ', '')}</span>`;
+ $('#rlab').innerHTML = lab;
+ const all = D.blocks.reduce((t, b) => t + (b.e - b.s), 0);
+ $('#bplanned').textContent = all ? dur(all) + ' planned' : '';
+ $('#agenda').innerHTML = bs.length ? bs.map(b => {
+  let st = '', note = b.c, prog = '';
+  if (isT) { if (nm >= b.e) { st = 'past'; note += ', done'; } else if (nm >= b.s) { st = 'cur'; note += ', now, ' + dur(b.e - nm) + ' left'; prog = `<u><s style="width:${(nm - b.s) / (b.e - b.s) * 100}%"></s></u>`; } else note += ', in ' + dur(b.s - nm); }
+  return `<button class="ag ${st}" data-act="eb" data-id="${b.id}" style="--c:${col(b)}"><time>${fmtT(b.s)}<small>${dur(b.e - b.s)}</small></time><i></i><div><b>${esc(b.t)}</b><span>${esc(note)}</span>${prog}</div></button>`;
+ }).join('') : '<p class="empty">No blocks yet. Type a time in the bar above, like "write 9-11am", or add one below.</p>';
  const opt = (a, b, v) => { let o = ''; for (let x = a; x <= b; x++) o += `<option value="${x}" ${x === v ? 'selected' : ''}>${x === 24 ? 'midnight' : fmtT(x * 60)}</option>`; return o; };
  $('#wake').innerHTML = opt(3, 12, wake); $('#sleep').innerHTML = opt(18, 24, sleep);
 }
+/* ---------- research pipeline ---------- */
+function research() {
+ const R = S.settings.research || [], tk = todayKey();
+ const days = r => r.due ? Math.round((fromKey(r.due) - fromKey(tk)) / 864e5) : null;
+ const active = R.filter(r => ['work', 'wait'].includes(rStage(r.status)));
+ const next = active.filter(r => rStage(r.status) === 'work' && r.due && days(r) >= 0).sort((a, b) => a.due.localeCompare(b.due))[0];
+ const n = k => R.filter(r => rStage(r.status) === k).length, tot = Math.max(1, R.length);
+ $('#rsum').innerHTML = R.length ? `<div><b>${n('work')}</b><span>in progress</span></div><div><b>${n('wait')}</b><span>submitted</span></div><div><b>${n('done')}</b><span>accepted</span></div><div class="pbar" title="In progress, submitted, accepted, declined">${[['work', '#e0b43c'], ['wait', '#3b6fd8'], ['done', '#2f8f5b'], ['out', '#7d7b8c']].map(([k, c]) => `<i style="width:${n(k) / tot * 100}%;background:${c}"></i>`).join('')}</div>` : '';
+ const dl = $('#dlChip');
+ if (next && sel === tk) { const d = days(next); dl.hidden = false; dl.textContent = 'Due ' + (d === 0 ? 'today' : 'in ' + d + (d === 1 ? ' day' : ' days')) + ': ' + clip(next.title, 26); } else dl.hidden = true;
+ $('#rfil').innerHTML = R.length ? [['all', 'All'], ...RTYPES.map(t => [t[0], t[1] + 's'])].filter(f => f[0] === 'all' || R.some(r => r.type === f[0])).map(f => `<button data-act="resFil" data-f="${f[0]}" class="${rFil === f[0] ? 'on' : ''}">${f[1]}</button>`).join('') : '';
+ const order = r => ({work:0, wait:1, done:2, out:3})[rStage(r.status)];
+ const list = R.filter(r => rFil === 'all' || r.type === rFil).sort((a, b) => order(a) - order(b) || (a.due || '9999').localeCompare(b.due || '9999'));
+ $('#rlist').innerHTML = list.length ? list.map(r => {
+  const t = RTYPES.find(x => x[0] === r.type) || RTYPES[4], d = days(r), stg = rStage(r.status), fin = stg === 'done' || stg === 'out';
+  let due;
+  if (d == null || fin || stg === 'wait') due = `<div class="due na">${r.due ? fromKey(r.due).toLocaleDateString('en-US', {month:'short', day:'numeric'}) : 'No date'}</div>`;
+  else if (d < 0) due = `<div class="due over">Overdue<small>${-d} ${-d === 1 ? 'day' : 'days'}</small></div>`;
+  else due = `<div class="due ${d <= 7 ? 'soon' : ''}">${d === 0 ? 'Today' : d}<small>${d === 0 ? fromKey(r.due).toLocaleDateString('en-US', {month:'short', day:'numeric'}) : (d === 1 ? 'day' : 'days') + ', ' + fromKey(r.due).toLocaleDateString('en-US', {month:'short', day:'numeric'})}</small></div>`;
+  return `<div class="rs ${fin ? 'fin' : ''}"><button class="rsm" data-act="resEdit" data-id="${r.id}" style="--c:${t[2]}"><i>${t[3]}</i><div><b>${esc(r.title)}</b><span><em class="st s-${stg}">${esc(r.status)}</em>${esc(t[1])}${r.venue ? ', ' + esc(r.venue) : ''}</span></div>${due}</button>${r.link ? `<a class="ic" href="${esc(httpsOnly(r.link))}" target="_blank" rel="noopener" aria-label="Open link">&#8599;</a>` : ''}</div>`;
+ }).join('') : '<p class="empty">Track applications, article, grant and abstract submissions here. Tap + Add to start.</p>';
+}
+function resForm(r) {
+ editR = r ? r.id : null;
+ $('#rType').innerHTML = RTYPES.map(t => `<option value="${t[0]}">${t[1]}</option>`).join('');
+ $('#rStatus').innerHTML = RSTAT.map(x => `<option>${x}</option>`).join('');
+ $('#rType').value = r ? r.type : (rFil !== 'all' ? rFil : 'article'); $('#rStatus').value = r ? r.status : 'Drafting';
+ $('#rTitle').value = r ? r.title : ''; $('#rVenue').value = r ? r.venue || '' : ''; $('#rDue').value = r ? r.due || '' : ''; $('#rLink').value = r ? r.link || '' : ''; $('#rNotes').value = r ? r.notes || '' : '';
+ $('#rformT').textContent = r ? 'Edit item' : 'New item'; $('#rDel').hidden = !r; $('#rform').hidden = false;
+ $('#rTitle').focus({preventScroll:true}); $('#rform').scrollIntoView({block:'nearest', behavior:'smooth'});
+}
+
 function streak(id) { let k = sel; if (!S.days[k]?.habits?.[id]) k = addDays(k, -1); let n = 0; while (n < 1000 && S.days[k]?.habits?.[id]) { n++; k = addDays(k, -1); } return n; }
 function habits() {
  const D = day(sel), l7 = [...Array(7)].map((_, i) => addDays(sel, i - 6));
@@ -364,7 +414,7 @@ setInterval(() => { if (!F.run) return; F.left = (F.end - Date.now()) / 1000;
  if (F.left <= 0) { F.run = false; F.left = 0; beep(); buzz([200, 100, 200]);
   if (!F.brk) { const k = todayKey(); day(k).focus = (day(k).focus || 0) + F.len; touch('d' + k); toast('Focus session done. ' + F.len + ' minutes added.'); } else toast('Break over');
   renderToday(); } else focusUI(); }, 250);
-function renderToday() { hdr(); week(); tasks(); blocks(); habits(); salahToday(); review(); focusUI(); }
+function renderToday() { applyTheme(); hdr(); week(); tasks(); research(); blocks(); habits(); salahToday(); review(); focusUI(); }
 
 /* ---------- DEEN ---------- */
 let AY = null, HD = null, QB = null, EVS = null, NM = null;
@@ -377,7 +427,7 @@ async function loadPrayer(force) {
    const j = await getJSON(`https://api.aladhan.com/v1/timingsByCity/${d}-${m}-${y}?city=${encodeURIComponent(s.city)}&state=${encodeURIComponent(s.state)}&country=${encodeURIComponent(s.country)}&method=${s.method}&school=${s.school}`);
    v = {t:j.data.timings, h:j.data.date.hijri, lat:j.data.meta && j.data.meta.latitude, lon:j.data.meta && j.data.meta.longitude}; cset(ck, v);
   }
-  PT = v; renderPrayer(); renderToday(); loadQibla(); loadEvents();
+  PT = v; try { localStorage.setItem('lastPT', JSON.stringify({sr:ptMin('Sunrise'), mg:ptMin('Maghrib')})); } catch (x) {} renderPrayer(); renderToday(); loadQibla(); loadEvents();
  } catch (e) { $('#pt').innerHTML = '<p class="err">Could not load prayer times. Check your connection or the city in Settings.</p>'; }
 }
 function countdown() {
@@ -537,7 +587,7 @@ async function loadWiki() {
 }
 function renderWiki() {
  const v = WK; if (!v) return;
- $('#tfa').innerHTML = v.tfa ? `<div class="pick" style="grid-template-columns:${v.tfa.img ? '120px' : '0'} minmax(0,1fr)">${v.tfa.img ? `<img src="${esc(httpsOnly(v.tfa.img))}" alt="" loading="lazy" style="aspect-ratio:1">` : '<span></span>'}<div><h3>${esc(v.tfa.title)}</h3><p class="syn">${esc(clip(v.tfa.ext, 420))}</p><a class="btn sm" href="${esc(httpsOnly(v.tfa.url))}" target="_blank" rel="noopener">Read on Wikipedia</a></div></div>` : '<p class="empty">No featured article today.</p>';
+ $('#tfa').innerHTML = v.tfa ? `<div class="${v.tfa.img ? 'pick' : ''}">${v.tfa.img ? `<img src="${esc(httpsOnly(v.tfa.img))}" alt="" loading="lazy" style="aspect-ratio:1">` : ''}<div><h3>${esc(v.tfa.title)}</h3><p class="syn">${esc(clip(v.tfa.ext, 420))}</p><a class="btn sm" href="${esc(httpsOnly(v.tfa.url))}" target="_blank" rel="noopener">Read on Wikipedia</a></div></div>` : '<p class="empty">No featured article today.</p>';
  $('#otdDate').textContent = fromKey(todayKey()).toLocaleDateString('en-US', {month:'long', day:'numeric'});
  $('#otd').innerHTML = v.otd.length ? v.otd.map(e => `<div><b>${esc(e.y)}</b><span>${esc(e.text)}${e.url ? ` <a href="${esc(httpsOnly(e.url))}" target="_blank" rel="noopener">More</a>` : ''}</span></div>`).join('') : '<p class="empty">Nothing listed today.</p>';
  $('#mostread').innerHTML = v.most.length ? v.most.map(a => `<a class="nw" href="${esc(httpsOnly(a.url))}" target="_blank" rel="noopener">${a.img ? `<img src="${esc(httpsOnly(a.img))}" alt="" loading="lazy">` : '<img alt="">'}<div><b>${esc(a.title)}</b><span>${esc(clip(a.desc, 80))}${a.views ? ', ' + Number(a.views).toLocaleString() + ' views' : ''}</span></div></a>`).join('') : '<p class="empty">Nothing listed.</p>';
@@ -623,10 +673,32 @@ addEventListener('resize', () => { if (page === 'explore') stars.start(); });
 async function renderSettings() {
  const s = S.settings;
  $('#sCity').value = s.city; $('#sState').value = s.state; $('#sCountry').value = s.country; $('#sMethod').value = String(s.method); $('#sSchool').value = String(s.school); $('#sNasa').value = s.nasaKey || '';
- renderSubs(); syncUI();
+ renderSubs(); syncUI(); renderSetup(); applyTheme();
  let rcs = cget('reciters');
  if (!rcs) { try { const j = await getJSON('https://api.alquran.cloud/v1/edition?format=audio&language=ar&type=versebyverse'); rcs = j.data.map(e => [e.identifier, e.englishName]); cset('reciters', rcs); } catch (e) { rcs = [['ar.alafasy','Mishary Alafasy']]; } }
  $('#sReciter').innerHTML = rcs.map(r => `<option value="${esc(r[0])}" ${r[0] === s.reciter ? 'selected' : ''}>${esc(r[1])}</option>`).join('');
+}
+
+/* ---------- day and night look ---------- */
+const ICO = {auto:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>', day:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', night:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'};
+const themeMode = () => { try { return localStorage.getItem('theme') || 'auto'; } catch (e) { return 'auto'; } };
+function isNight() { const m = nowMin(); if (PT) return m < ptMin('Sunrise') || m >= ptMin('Maghrib'); return m < 390 || m >= 1110; }
+function applyTheme() {
+ const md = themeMode(), dark = md === 'night' || (md === 'auto' && isNight());
+ document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+ const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = dark ? '#111018' : '#f3f0ea';
+ $('#themeIco').innerHTML = ICO[md]; $('#themeTxt').textContent = md === 'auto' ? 'Auto' : md === 'day' ? 'Day' : 'Night';
+ $('#themeBtn').setAttribute('aria-label', 'Look: ' + $('#themeTxt').textContent + '. Tap to change.');
+ $$('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === md));
+}
+function setTheme(md) { try { localStorage.setItem('theme', md); } catch (e) {} applyTheme(); hdr(); toast(md === 'auto' ? 'Auto: day at sunrise, night at Maghrib' : md === 'day' ? 'Day look' : 'Night look'); }
+
+/* ---------- setup guide ---------- */
+const setupDone = () => { try { return JSON.parse(localStorage.getItem('setupDone')) || []; } catch (e) { return []; } };
+function renderSetup() {
+ const done = setupDone();
+ $('#setupCount').textContent = done.length + ' of ' + SETUP.length + ' done';
+ $('#setup').innerHTML = SETUP.map((s, i) => `<div class="sp ${done.includes(i) ? 'ok' : ''}"><button data-act="setupTick" data-i="${i}" aria-pressed="${done.includes(i)}" aria-label="Step ${i + 1} done">${done.includes(i) ? '&#10003;' : i + 1}</button><div><b>${esc(s[0])}</b><p>${esc(s[1])}</p></div></div>`).join('');
 }
 
 /* ---------- toast / undo ---------- */
@@ -642,12 +714,19 @@ document.addEventListener('click', async e => {
  const a = b.dataset.act, id = b.dataset.id, D = day(sel), T = () => D.tasks.find(t => t.id === id); let doc = 'd' + sel;
  switch (a) {
   case 'pick': sel = b.dataset.k; renderToday(); return;
+  case 'today': sel = todayKey(); renderToday(); return;
+  case 'theme': { const m = themeMode(); setTheme(m === 'auto' ? 'night' : m === 'night' ? 'day' : 'auto'); return; }
+  case 'setTheme': setTheme(b.dataset.t); return;
+  case 'setupTick': { const i = +b.dataset.i, d = setupDone(), nd = d.includes(i) ? d.filter(x => x !== i) : [...d, i]; try { localStorage.setItem('setupDone', JSON.stringify(nd)); } catch (x) {} renderSetup(); return; }
+  case 'resNew': resForm(null); return;
+  case 'resEdit': { const r = (S.settings.research || []).find(x => x.id === id); if (r) resForm(r); return; }
+  case 'resFil': rFil = b.dataset.f; research(); return;
   case 'wk': sel = addDays(sel, +b.dataset.n); renderToday(); return;
   case 'ex': $('#qa').value = b.dataset.x; quickPreview(); $('#qa').focus(); return;
   case 'done': { const t = T(); if (!t) return; t.done = !t.done; if (t.done) buzz(15); break; }
   case 'top': { const t = T(); if (!t) return; if (!t.top && D.tasks.filter(x => x.top).length >= 3) { toast('Three priorities at most. Unstar one first.'); return; } t.top = !t.top; break; }
   case 'del': keep([sel]); D.tasks = D.tasks.filter(t => t.id !== id); toast('Task deleted', true); break;
-  case 'eb': { const x = D.blocks.find(x => x.id === id); if (!x) return; editB = id; $('#bt').value = x.t; $('#bs').value = toVal(x.s); $('#be').value = toVal(x.e); $('#bc').value = x.c; $('#bsave').textContent = 'Save block'; $('#bdel').hidden = $('#bcancel').hidden = false; $('#bt').scrollIntoView({block:'center', behavior:'smooth'}); $('#bt').focus({preventScroll:true}); return; }
+  case 'eb': { const x = D.blocks.find(x => x.id === id); if (!x) return; editB = id; $('#bt').value = x.t; $('#bs').value = toVal(x.s); $('#be').value = toVal(x.e); $('#bc').value = x.c; $('#bsave').textContent = 'Save block'; $('#bdel').hidden = false; $('#bdet').open = true; $('#bt').scrollIntoView({block:'center', behavior:'smooth'}); $('#bt').focus({preventScroll:true}); return; }
   case 'hab': if (D.habits[id]) delete D.habits[id]; else { D.habits[id] = true; buzz(15); } break;
   case 'edith': editH = !editH; habits(); if (editH) $('#newhab').focus(); return;
   case 'delh': keep(['settings']); S.settings.habits = S.settings.habits.filter(h => h.id !== id); doc = 'settings'; toast('Habit removed', true); break;
@@ -724,7 +803,7 @@ function importData(txt) {
  if (v.settings) {
   const old = S.settings, ns = v.settings;
   const habits = [...old.habits]; (ns.habits || []).forEach(h => { if (h && h.id && !habits.some(x => x.id === h.id)) habits.push({id:String(h.id), name:String(h.name)}); });
-  S.settings = {...old, habits, wake:ns.wake ?? old.wake, sleep:ns.sleep ?? old.sleep, ...(ns.list ? {list:ns.list} : {}), ...(ns.series ? {series:ns.series} : {})};
+  S.settings = {...old, habits, wake:ns.wake ?? old.wake, sleep:ns.sleep ?? old.sleep, ...(ns.list ? {list:ns.list} : {}), ...(ns.series ? {series:ns.series} : {}), ...(ns.research ? {research:ns.research} : {})};
   dirty.add('settings');
  }
  $('#pasteData').value = ''; saveLocal(); flush(); renderAll(); toast('Imported ' + n + ' day' + (n === 1 ? '' : 's') + ' of planner data');
@@ -743,7 +822,7 @@ document.addEventListener('focusout', e => {
  e.target.value = ''; day(sel).tasks.push({id:uid(), text:v, done:false, top:true, win:null}); touch('d' + sel); setTimeout(renderToday, 0);
 });
 $('#bc').innerHTML = CATS.map(c => `<option>${c[0]}</option>`).join('');
-const resetB = () => { editB = null; $('#bt').value = ''; $('#bsave').textContent = 'Add block'; $('#bdel').hidden = $('#bcancel').hidden = true; };
+const resetB = () => { editB = null; $('#bt').value = ''; $('#bsave').textContent = 'Add block'; $('#bdel').hidden = true; $('#bdet').open = false; };
 $('#bform').addEventListener('submit', e => {
  e.preventDefault(); const t = $('#bt').value.trim(), s = toMin($('#bs').value), en = toMin($('#be').value), c = $('#bc').value;
  if (!t) { $('#bt').focus(); toast('Give the block a name'); return; }
@@ -755,13 +834,25 @@ $('#bform').addEventListener('submit', e => {
 });
 $('#bdel').onclick = () => { keep([sel]); const D = day(sel); D.blocks = D.blocks.filter(x => x.id !== editB); resetB(); touch('d' + sel); renderToday(); toast('Block deleted', true); };
 $('#bcancel').onclick = resetB;
+$('#rform').addEventListener('submit', e => {
+ e.preventDefault(); const title = $('#rTitle').value.trim(); if (!title) { toast('Give it a title'); $('#rTitle').focus(); return; }
+ const v = {type:$('#rType').value, status:$('#rStatus').value, title, venue:$('#rVenue').value.trim(), due:$('#rDue').value, link:$('#rLink').value.trim(), notes:$('#rNotes').value.trim()};
+ const R = S.settings.research = [...(S.settings.research || [])];
+ if (editR) { const i = R.findIndex(r => r.id === editR); if (i > -1) R[i] = {...R[i], ...v}; } else R.push({id:uid(), created:todayKey(), ...v});
+ $('#rform').hidden = true; touch('settings'); research(); toast(editR ? 'Saved' : 'Added to your research pipeline'); editR = null;
+});
+$('#rCancel').onclick = () => { $('#rform').hidden = true; editR = null; };
+$('#rDel').onclick = () => { if (!editR) return; keep(['settings']); S.settings.research = (S.settings.research || []).filter(r => r.id !== editR); editR = null; $('#rform').hidden = true; touch('settings'); research(); toast('Removed', true); };
 $('#wake').onchange = e => { S.settings.wake = +e.target.value; touch('settings'); renderToday(); };
 $('#sleep').onchange = e => { S.settings.sleep = +e.target.value; touch('settings'); renderToday(); };
 $('#hform').addEventListener('submit', e => { e.preventDefault(); const v = $('#newhab').value.trim(); if (!v) return; S.settings.habits.push({id:uid(), name:v}); $('#newhab').value = ''; touch('settings'); habits(); });
 $('#notes').addEventListener('input', e => { day(sel).notes = e.target.value; touch('d' + sel); });
 [0, 1, 2].forEach(i => $('#g' + i).addEventListener('input', e => { const D = day(sel); D.good = [...(D.good || ['', '', ''])]; D.good[i] = e.target.value; touch('d' + sel); }));
 
-function renderAll() { renderToday(); renderPrayer(); renderSeries(); tasbihUI(); renderList(); if (AN) renderAnime(); if (BK) renderBook(); }
+function renderAll() { renderToday(); research(); renderPrayer(); renderSeries(); tasbihUI(); renderList(); if (AN) renderAnime(); if (BK) renderBook(); }
+
+/* hide images that fail to load instead of showing a broken icon */
+document.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
 
 /* ---------- start ---------- */
 let lastDay = todayKey();
@@ -770,8 +861,10 @@ setInterval(() => {
  if (todayKey() !== lastDay) { if (sel === lastDay) sel = todayKey(); lastDay = todayKey(); PT = AY = HD = AN = BK = AIR = WK = APOD = EVS = NM = null; loadPrayer(); }
  if (page === 'today') { hdr(); salahToday(); tasks(); if (sel === todayKey()) blocks(); }
  if (page === 'deen' && PT) renderPrayer();
+ applyTheme(); if (page === 'today') hdr();
 }, 60000);
 loadLocal();
+applyTheme();
 quickPreview();
 route();
 loadPrayer();

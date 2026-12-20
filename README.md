@@ -1,56 +1,55 @@
-# Daily Planner
+# Daily Planner: setup guide
 
-Your own planner app, built around the five daily prayers. It has four sections:
+Follow these steps in order. The same checklist is in the app under Settings, where you can tick each step off.
 
-- Today: a salah clock that shows your prayer windows on a 24-hour dial, a smart quick-add bar, top three priorities, "Day by salah" (tasks grouped between the prayers), time blocks with prayer times drawn in, salah logging (on time, jamaah, late, missed), focus timer, habits with streaks, and an evening review.
-- Deen: live countdown to the next prayer, verse of the day (Arabic, Sahih International, audio), hadith of the day, a name of Allah each day, two lecture series (Mufti Menk's Stories of the Prophets and Dr. Yasir Qadhi's Seerah), prayer times with a 7-day salah chart, a tasbih counter, a qibla compass, and days until Ramadan, the Eids and other Islamic dates.
-- Explore: NASA's astronomy picture of the day, Wikipedia's featured article, "On this day" and most-read pages, spaceflight news, top Hacker News stories, a daily action anime, a daily book, and your saved list.
-- Settings: sync, prayer location and method, reciter, book topics, an optional NASA key, and backup.
+## What's in the app
 
-Quick add understands plain sentences:
+- Today: salah clock, week strip, quick-add bar, top three priorities, tasks, research pipeline (applications, articles, grants, abstracts), time-block ribbon, salah log, focus timer, habits and evening review.
+- Deen: next-prayer countdown, verse and hadith of the day, a name of Allah each day, lecture series, prayer times with a 7-day chart, tasbih, qibla and Islamic dates.
+- Explore: NASA picture of the day, Wikipedia, spaceflight news, Hacker News, a daily action anime and a daily book.
+- Settings: setup guide, day and night look, sync, prayer location, reciter, book topics and backup.
+- Day and night: on Auto, the whole app turns dark at Maghrib and light at sunrise. The button at the right end of the menu bar switches between Auto, Night and Day.
 
-- `read paper after Asr` adds a task to the Asr window.
-- `call mom before Maghrib` adds it to the window before Maghrib.
-- `Stata analysis 2pm-4pm` adds a time block.
-- `submit abstract tomorrow !` adds a priority for tomorrow.
-- Press `/` on a computer to jump to the quick-add bar.
+## Step 1. Upload the files to GitHub
 
-The app is plain HTML, CSS and JavaScript. No build step and no server of your own.
+If you already have the `planner` repository, skip to "Updating" at the end.
 
-## Updating from an earlier version
+1. Unzip `Daily-Planner.zip` on your computer.
+2. Sign in at github.com. Open the "+" menu at the top right and choose "New repository".
+3. Name it `planner` and choose Public. Leave README, .gitignore and license off, and keep the default hash algorithm (SHA-1). Click "Create repository".
+4. Click "uploading an existing file".
+5. Open the unzipped `daily-planner` folder, select everything inside it (Ctrl+A on Windows, Cmd+A on Mac) and drag it onto the page. Every file goes at the top level. There are no folders.
+6. Click "Commit changes".
 
-Your data is stored in your browser (and in Firebase if you set up sync), not in these files, so updating doesn't touch it.
+## Step 2. Turn on GitHub Pages
 
-1. Open your `planner` repository on GitHub, click "Add file", then "Upload files".
-2. Drag in `index.html`, `app.js`, `sw.js`, `manifest.webmanifest` and `README.md`. GitHub replaces the old files with the same names.
-3. Don't upload `config.js` again if you already added your Firebase settings to it.
-4. Click "Commit changes". After a minute or two, reload the app. If you still see the old version, close the app fully and open it again.
+1. In the repository, open Settings, then Pages in the sidebar.
+2. Under "Build and deployment", set Source to "Deploy from a branch".
+3. Choose the `main` branch and the `/(root)` folder, then click Save.
+4. After a minute or two, your app is at `https://abdulghaniyu.github.io/planner/`.
 
-## 1. Put it online with GitHub Pages (about 5 minutes)
-
-1. Sign in to GitHub and create a new repository named `planner`. Make it Public (GitHub Pages is free for public repositories).
-2. In the new repository, choose "Add file", then "Upload files".
-3. Drag in everything from this folder: `index.html`, `app.js`, `config.js`, `sw.js`, `manifest.webmanifest`, `.nojekyll`, `README.md`, and the four .png icon files. Then click "Commit changes".
-4. Open the repository's Settings, then Pages. Under "Build and deployment", set Source to "Deploy from a branch", choose the `main` branch and the `/ (root)` folder, and click Save.
-5. After a minute or two, your app is at `https://abdulghaniyu.github.io/planner/`.
-
-Your data is never in the repository. The repository holds only the app's code.
-
-## 2. Install it on your devices
+## Step 3. Install it on your phone and computer
 
 - iPhone: open the link in Safari, tap Share, then "Add to Home Screen".
-- Android: open the link in Chrome, tap the three-dot menu, then "Add to Home screen" or "Install app".
-- Windows or Mac: open the link in Chrome or Edge and click the install icon at the right end of the address bar.
+- Android: open the link in Chrome, tap the three-dot menu, then "Add to Home screen".
+- Computer: open the link in Chrome or Edge and click the install icon at the right end of the address bar.
 
-Once it's installed, it opens in its own window and keeps working offline. The daily content needs internet, but anything you've already loaded that day stays available.
+## Step 4. Check your prayer location
 
-## 3. Turn on sync (optional, free)
+In the app, open Settings, then Prayer times. The default is Ann Arbor, MI with the ISNA method. Change it if needed and tap "Save prayer settings".
 
-Without sync, each device saves its own data. To sync your phone and computer, use a free Firebase project (Google). Menu names can shift a little over time.
+## Step 5. Move your data from the Claude planner
+
+1. Open the Claude planner and tap "Copy my data" (the last card on its Today page).
+2. In your new app, open Settings, paste into "Move data from the Claude planner" and tap "Import pasted data".
+
+## Step 6. Turn on sync (optional, free)
+
+Without sync, each device keeps its own data. To sync your phone and computer, use a free Firebase project. Menu names can shift a little over time.
 
 1. Go to https://console.firebase.google.com and create a project (for example "my-planner"). You can turn off Google Analytics.
-2. On the project home page, click the web icon (`</>`) to add a web app. Give it a name and click Register. Firebase shows a `firebaseConfig` block. Copy the values.
-3. In GitHub, open `config.js`, click the pencil icon to edit it, and paste the values between the braces, like this:
+2. On the project home page, click the web icon (`</>`) to add a web app. Give it a name and click Register. Copy the values in the `firebaseConfig` block.
+3. In GitHub, open `config.js`, click the pencil icon, paste the values between the braces like this, and commit:
 
    ```js
    window.FIREBASE_CONFIG = {
@@ -63,10 +62,10 @@ Without sync, each device saves its own data. To sync your phone and computer, u
    };
    ```
 
-   Commit the change. These values are designed to be public. The security rules in step 6 are what protect your data.
-4. In Firebase, open Build, then Authentication, and click "Get started". Under "Sign-in method", enable Google and Email/Password.
-5. Still in Authentication, open Settings, then "Authorized domains", and add `abdulghaniyu.github.io`.
-6. Open Build, then Firestore Database, and click "Create database". Pick a location near you and start in production mode. Then open the Rules tab, replace everything with the rules below, and click Publish:
+   These values are meant to be public. The rules in step 6 protect your data.
+4. In Firebase, open Build, then Authentication, and click "Get started". Under "Sign-in method", turn on Google and Email/Password.
+5. In Authentication, open Settings, then "Authorized domains", and add `abdulghaniyu.github.io`.
+6. Open Build, then Firestore Database, and click "Create database". Pick a location near you and start in production mode. Open the Rules tab, replace everything with this, and click Publish:
 
    ```
    rules_version = '2';
@@ -79,38 +78,44 @@ Without sync, each device saves its own data. To sync your phone and computer, u
    }
    ```
 
-7. Open your app, go to Settings, and sign in with Google or with an email and password. Do the same on your other devices with the same account. Your data then syncs between them.
+7. Open the app, go to Settings and sign in. Do the same on your other devices with the same account.
 
-On an iPhone home-screen app, Google sign-in can fail to open. If that happens, use the email and password option instead.
+On an iPhone home-screen app, Google sign-in sometimes fails to open. If that happens, use the email and password option.
 
-## 4. Move your data from the Claude version
+## Step 7. Connect Google Calendar
 
-1. Open the Claude planner and tap "Copy my data" (the last card on the Today page).
-2. Open your new app, go to Settings, paste into "Move data from the Claude planner", and tap "Import pasted data".
+This comes next. We'll set it up together.
+
+## Updating to a new version
+
+Your data lives in your browser (and in Firebase if you set up sync), not in these files, so updating doesn't touch it.
+
+1. Open your `planner` repository, click "Add file", then "Upload files".
+2. Drag in every file from the new zip except `config.js`, so your Firebase settings stay. GitHub replaces files with the same names.
+3. Click "Commit changes". After a minute or two, close the app fully and open it again.
+
+If you uploaded an earlier version with an `icons` folder, you can delete that folder. The icons now sit at the top level.
+
+## Quick-add examples
+
+- `read paper after Asr` adds a task tagged After Asr.
+- `Stata analysis 2pm-4pm` adds a time block.
+- `submit abstract tomorrow !` adds a priority for tomorrow.
+- On a computer, press `/` to jump to the quick-add bar.
 
 ## Backups
 
-Settings has "Download backup" (saves a .json file) and "Restore from file". Keep a copy now and then, especially if you don't turn on sync.
+Settings has "Download backup" (a .json file) and "Restore from file". Download one now and then, especially if you don't turn on sync.
 
 ## Where the content comes from
 
-- Prayer times and Hijri date: AlAdhan API (api.aladhan.com). The default is Ann Arbor, MI with the ISNA method. Change both in Settings.
-- Quran text, Sahih International translation and recitations: Al-Quran Cloud (api.alquran.cloud).
-- Hadith: fawazahmed0 Hadith API (cdn.jsdelivr.net/gh/fawazahmed0/hadith-api). It covers Bukhari, Muslim, Abu Dawud, Tirmidhi, Nasa'i, Ibn Majah, Malik, Nawawi's 40 and 40 Qudsi. Hadith graded weak or fabricated are skipped.
-- Qibla, names of Allah and Islamic dates: AlAdhan API.
-- Astronomy picture: NASA APOD (api.nasa.gov) with the shared DEMO_KEY, or your own free key from Settings.
-- Featured article, most read and on this day: Wikipedia's feed API.
-- Spaceflight news: Spaceflight News API (api.spaceflightnewsapi.net).
-- Tech: Hacker News API (hacker-news.firebaseio.com).
-- Lecture series: the YouTube buttons open a YouTube search for that episode. The other buttons go to the series page or the podcast.
-- Anime: Jikan (api.jikan.moe), an unofficial MyAnimeList API.
-- Books: Open Library (openlibrary.org).
+- Prayer times, Hijri dates, qibla and names of Allah: AlAdhan API.
+- Quran text, Sahih International translation and recitations: Al-Quran Cloud.
+- Hadith: fawazahmed0 Hadith API. Hadith graded weak or fabricated are skipped.
+- Astronomy picture: NASA APOD (shared DEMO_KEY, or your own free key in Settings).
+- Featured article, most read and on this day: Wikipedia.
+- Spaceflight news: Spaceflight News API. Tech: Hacker News API.
+- Anime: Jikan (MyAnimeList data). Books: Open Library.
+- Lecture series: the YouTube buttons open a YouTube search for that episode.
 
-All of these are free services that need no account or key. If one changes or goes offline, only that card stops loading. Your planner data is unaffected.
-
-## Changing things
-
-- Habits: Today page, "Edit habits".
-- Time-block kinds and colors: the `CATS` list near the top of `app.js`.
-- Lecture series: the `SERIES` list in `app.js`.
-- Book topics: the `SUBJECTS` list in `app.js` uses Open Library subject names.
+If one of these services goes offline, only that card stops loading. Your planner data is unaffected.
