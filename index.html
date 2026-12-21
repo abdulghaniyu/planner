@@ -307,15 +307,15 @@ a.ag{text-decoration:none;color:var(--ink)}
 </section>
 <div class="grid">
 <div class="col">
-<section class="card">
+<section data-card="top" class="card">
  <div class="ch"><h2>Top three priorities</h2><span id="tcount"></span></div>
  <ul class="tl" id="top"></ul>
 </section>
-<section class="card">
+<section data-card="tasks" class="card">
  <div class="ch"><h2>Tasks</h2><span id="tcount2"></span></div>
  <ul class="tl" id="tasklist"></ul>
 </section>
-<section class="card">
+<section data-card="research" class="card">
  <div class="ch"><h2>Research pipeline</h2><button class="btn sm p" data-act="resNew">+ Add</button></div>
  <div class="rsum" id="rsum"></div>
  <div class="rfil" id="rfil"></div>
@@ -331,7 +331,7 @@ a.ag{text-decoration:none;color:var(--ink)}
   <div class="row"><button class="btn p">Save</button><button type="button" class="btn" id="rDel" hidden>Delete</button><button type="button" class="btn" id="rCancel">Cancel</button></div>
  </form>
 </section>
-<section class="card">
+<section data-card="blocks" class="card">
  <div class="ch"><h2>Time blocks</h2><span id="bplanned"></span></div>
  <div class="ribwrap"><div class="ribbon" id="ribbon"></div><div class="rlab" id="rlab"></div></div>
  <div class="calbar" id="calbar"></div>
@@ -351,12 +351,12 @@ a.ag{text-decoration:none;color:var(--ink)}
 </section>
 </div>
 <div class="col">
-<section class="card">
+<section data-card="salah" class="card">
  <div class="ch"><h2>Salah</h2><a href="#deen" style="font-size:14px">Times and qibla</a></div>
  <div class="salah" id="salahT"></div>
  <p class="note">Tap to log: on time, in jamaah, late, missed, then clear.</p>
 </section>
-<section class="card">
+<section data-card="focus" class="card">
  <div class="ch"><h2>Focus timer</h2><span id="ftot"></span></div>
  <div class="fz">
   <div class="clock"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="10"/><circle id="fring" cx="60" cy="60" r="54" fill="none" stroke="var(--teal)" stroke-width="10" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="0"/></svg><b class="mono"><span id="fkind">Focus</span><output id="ftime">25:00</output></b></div>
@@ -367,12 +367,12 @@ a.ag{text-decoration:none;color:var(--ink)}
   </div>
  </div>
 </section>
-<section class="card">
+<section data-card="habits" class="card">
  <div class="ch"><h2>Habits</h2><button class="linkb" data-act="edith" id="edith">Edit habits</button></div>
  <ul class="tl" id="habits"></ul>
  <form class="qa" id="hform" hidden style="margin-top:10px"><div class="in"><input id="newhab" placeholder="New habit" aria-label="New habit" autocomplete="off" style="padding-left:12px;background:var(--soft);min-height:44px;font-size:16px"><button class="btn p" style="min-height:44px">Add</button></div></form>
 </section>
-<section class="card refl">
+<section data-card="evening" class="card refl">
  <div class="ch" style="margin:0"><h2>Evening review</h2><span id="revDate"></span></div>
  <div class="stats" id="stats"></div>
  <p class="sub" style="margin:8px 0 0">How was today?</p>
@@ -623,18 +623,12 @@ audio{width:100%;margin-top:10px}
  </section></div>
 </div></div>
 <div class="tab" id="t-news"><div class="grid">
+ <div class="col" id="newsCards"></div>
  <div class="col">
-  <section class="card"><div class="ch"><h2>Immigration and student visas</h2><button class="linkb" data-act="newsRefresh">Check now</button></div>
-   <p class="note" id="nusStamp" style="margin:-6px 0 8px"></p><div class="topics" id="nusChips"></div><div class="papers" id="nusList"></div>
-   <p class="note">US news on H-1B, OPT and STEM OPT, F-1 and student visas, green cards and the national interest waiver, from GDELT. News is not legal advice; check USCIS or your international center before acting.</p></section>
   <section class="card"><div class="ch"><h2>Official notices</h2><span>USCIS and ICE</span></div>
    <p class="note" id="nfrStamp" style="margin:-6px 0 8px"></p><div class="papers" id="nfrList"></div>
    <p class="note">New rules, proposed rules and notices from the Federal Register. Routine paperwork notices are left out.</p></section>
- </div>
- <div class="col">
-  <section class="card"><div class="ch"><h2>Ghana</h2></div>
-   <p class="note" id="nghStamp" style="margin:-6px 0 8px"></p><div class="topics" id="nghChips"></div><div class="papers" id="nghList"></div>
-   <p class="note">Stories from Ghanaian news sites, from GDELT.</p></section>
+  <p class="note">News comes from Google News through rss2json and updates daily. Add or change alerts in Settings, Customize. News is not legal advice; check USCIS or your international center before acting.</p>
  </div>
 </div></div>
 <div class="tab" id="t-list"><section class="card"><div class="ch"><h2>Saved</h2><span id="listCount"></span></div><div id="mylist"></div></section></div>
@@ -778,8 +772,8 @@ textarea.code{width:100%;min-height:90px;font:13px/1.4 "JetBrains Mono",ui-monos
 .am.a .src a{display:block;font-weight:600;margin-top:3px}
 .am.sys{align-self:center;background:none;color:var(--mute);font-size:13px;text-align:center;padding:4px}
 .am.err{align-self:flex-start;background:#d0493a22;color:var(--ink)}
-.dots::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4) infinite}
-@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.aidots::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:aidots 1.2s steps(4) infinite}
+@keyframes aidots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 .aisugg{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}
 .aisugg button{flex:none;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:99px;font-size:13px;font-weight:700;padding:7px 12px}
 .aiform{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);align-items:flex-end}
@@ -806,6 +800,23 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
  <div class="seg3" id="themeSeg"><button data-act="setTheme" data-t="auto">Auto</button><button data-act="setTheme" data-t="day">Day</button><button data-act="setTheme" data-t="night">Night</button></div>
  <p class="note" style="margin:0">Auto turns night mode on at Maghrib and back to day at sunrise, using your prayer times. You can also switch from the menu bar.</p>
 </section>
+<section class="card set" id="custSet">
+ <h2>Customize</h2>
+ <p class="note" style="margin:0">Change what the app follows and shows, without new code. Changes sync to your other devices.</p>
+ <div id="custBody"></div>
+</section>
+<style>
+.cust{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.cust h3{margin:0;font-size:16px;display:inline}.cust summary{cursor:pointer;padding:4px 0 8px;list-style:revert}.cust[open] summary{padding-bottom:4px}
+.cust .note{margin:0 0 8px}
+.clist{display:grid;gap:6px;margin-bottom:8px}
+.crow{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--soft)}
+.crow div{flex:1;min-width:0}.crow b{display:block;font-size:14px}.crow span{display:block;font-size:12px;color:var(--mute);font-weight:600;overflow-wrap:anywhere}
+.cform{display:grid;gap:6px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cform input,.cform select{min-height:40px;font-size:15px;min-width:0}
+.cform .btn{grid-column:1 / -1;justify-self:start}
+@media(max-width:420px){.cform{grid-template-columns:minmax(0,1fr)}}
+</style>
 <section class="card set" id="aiSet">
  <h2>AI assistant</h2>
  <p class="note" style="margin:0 0 10px" id="aiState">Not set up</p>

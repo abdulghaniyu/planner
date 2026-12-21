@@ -419,7 +419,7 @@ setInterval(() => { if (!F.run) return; F.left = (F.end - Date.now()) / 1000;
  if (F.left <= 0) { F.run = false; F.left = 0; beep(); buzz([200, 100, 200]);
   if (!F.brk) { const k = todayKey(); day(k).focus = (day(k).focus || 0) + F.len; touch('d' + k); toast('Focus session done. ' + F.len + ' minutes added.'); } else toast('Break over');
   renderToday(); } else focusUI(); }, 250);
-function renderToday() { applyTheme(); hdr(); week(); tasks(); research(); blocks(); habits(); salahToday(); review(); focusUI(); }
+function renderToday() { applyHide(); applyTheme(); hdr(); week(); tasks(); research(); blocks(); habits(); salahToday(); review(); focusUI(); }
 
 /* ---------- DEEN ---------- */
 let AY = null, HD = null, QB = null, EVS = null, NM = null;
@@ -554,12 +554,13 @@ function tasbihUI() {
 function loadDeen() { renderSeries(); renderYt(); tasbihUI(); if (!PT) loadPrayer(); else { renderPrayer(); loadQibla(); loadEvents(); } if (!AY) loadAyah(); if (!HD) loadHadith(); if (!NM) loadName(); }
 
 /* ---------- EXPLORE ---------- */
-const PTOPICS = [
+const PTOPICS_DEF = [
  ['dh', 'Digital health in cancer', '("digital health"[ti] OR "digital intervention*"[ti] OR "digital tool*"[ti] OR mHealth[ti] OR "mobile health"[ti] OR "mobile app*"[ti] OR smartphone*[ti] OR telehealth[ti] OR telemedicine[ti] OR telemonitoring[ti] OR eHealth[ti] OR "patient portal*"[ti] OR "remote monitoring"[ti] OR "remote symptom monitoring"[ti] OR "web-based"[ti] OR "virtual care"[ti] OR wearable*[ti]) AND (cancer[tiab] OR oncolog*[tiab])'],
  ['care', 'Oncology care and symptoms', '(symptom*[ti] OR "supportive care"[ti] OR survivor*[ti] OR "patient-reported"[ti] OR nurs*[ti] OR "quality of life"[ti] OR palliative[ti]) AND (cancer[ti] OR oncolog*[ti] OR chemotherapy[ti])'],
  ['eq', 'Cancer disparities and immigrants', '(cancer[ti] OR oncolog*[ti]) AND (disparit*[ti] OR equity[ti] OR inequit*[ti] OR immigrant*[ti] OR "social determinants"[ti] OR rural[ti] OR "digital divide"[ti])'],
  ['glob', 'Global oncology and Africa', '(cancer[ti] OR oncolog*[ti]) AND (Africa*[ti] OR Ghana*[ti] OR "low- and middle-income"[ti] OR LMIC*[ti] OR "low-income"[ti] OR "resource-limited"[ti] OR global[ti])'],
  ['gh', 'Global health', '"global health"[ti] OR ("global health"[tiab] AND (digital[ti] OR equity[ti] OR Africa*[ti]))']];
+const PTOPICS_GET = () => CUST().topics.map(t => [t.id, t.name, t.q]);
 const PREQ = 'preprint[pt] AND (cancer[ti] OR oncolog*[ti]) AND ("digital health"[ti] OR telehealth[ti] OR disparit*[ti] OR symptom*[ti] OR survivor*[ti] OR Africa*[ti] OR equity[ti] OR global[ti])';
 const CALLQ2 = '("call for papers"[ti] OR "call for manuscripts"[ti] OR "call for abstracts"[ti] OR "call for submissions"[ti] OR "call for expressions"[ti] OR "special issue"[ti] OR "special collection"[ti] OR "annual meeting"[ti] OR congress[ti] OR symposium[ti] OR conference[ti] OR summit[ti] OR "meeting abstracts"[ti]) AND (cancer[ti] OR oncolog*[ti] OR "digital health"[ti] OR "global health"[ti] OR informatics[ti] OR nursing[ti] OR telehealth[ti] OR "health equity"[ti] OR disparit*[ti])';
 const PM_NOT = ' NOT ("published erratum"[pt] OR comment[pt] OR "expression of concern"[pt] OR "retracted publication"[pt])';
@@ -596,9 +597,10 @@ const SCHOL = [
  ['glob', 'UICC Technical Fellowships', 'Two weeks to two months of cancer control training abroad; nurses are eligible', 'https://www.uicc.org/what-we-do/capacity-building/fellowships/technical-fellowships', '']];
 const SGRP = [['all', 'All'], ['doc', 'Doctoral'], ['res', 'Research grants'], ['travel', 'Conference travel'], ['glob', 'Global health']];
 let sgrp = 'all';
+const SCHL = () => [...SCHOL, ...CUST().opps.filter(o => o.g === 'schol').map(o => ['all', o.name, o.note || 'Added by you', o.url, ''])];
 function renderSchol() {
  $('#sgrp').innerHTML = SGRP.map(g => `<button data-act="sgrp" data-g="${g[0]}" class="${g[0] === sgrp ? 'on' : ''}">${g[1]}</button>`).join('');
- const SL = SCHOL.map((o, i) => [o, i]).filter(([o]) => sgrp === 'all' || o[0] === sgrp);
+ const SL = SCHL().map((o, i) => [o, i]).filter(([o]) => sgrp === 'all' || o[0] === sgrp);
  $('#schol').innerHTML = cap('schol', SL).map(([o, i]) => `<div class="op"><div><b>${esc(o[1])}</b><span>${esc(o[2])}</span>${o[4] ? `<em class="elig">${esc(o[4])}</em>` : ''}</div><div class="row"><a class="btn sm" href="${esc(o[3])}" target="_blank" rel="noopener">Open</a><button class="btn sm p" data-act="trackSch" data-i="${i}">Track</button></div></div>`).join('') + moreBtn('schol', SL.length);
 }
 /* curated shelves: availability looked up in Open Library, with U-M Library as the fallback */
@@ -627,7 +629,7 @@ function shelfRow(b) {
 }
 const shelfBusy = {};
 async function renderShelf(k) {
- const L = SHELVES[k], el = $('#shelf-' + k); if (!el) return;
+ const L = [...SHELVES[k], ...CUST().books.filter(x => x.s === k).map(x => [x.t, x.a])], el = $('#shelf-' + k); if (!el) return;
  const draw = () => { el.innerHTML = cap(k, L).map(shelfRow).join('') + moreBtn(k, L.length); };
  draw();
  if (shelfBusy[k]) return; shelfBusy[k] = true;
@@ -636,31 +638,6 @@ async function renderShelf(k) {
 }
 
 /* ---------- news for an international student, and Ghana ---------- */
-const NEWS_US = [['all', 'All', '("H-1B" OR "H1B" OR "Optional Practical Training" OR "STEM OPT" OR "F-1 visa" OR "student visa" OR "international students" OR "green card" OR "national interest waiver" OR "EB-2" OR USCIS)'],
- ['h1b', 'H-1B', '("H-1B" OR "H1B")'], ['opt', 'OPT and STEM OPT', '("Optional Practical Training" OR "STEM OPT")'], ['gc', 'Green card and NIW', '("green card" OR "national interest waiver" OR "EB-2" OR "EB-1")'], ['stud', 'Student visas', '("student visa" OR "F-1 visa" OR "international students" OR SEVIS)']];
-const NEWS_GH = [['top', 'Top', 'Ghana'], ['econ', 'Economy', 'Ghana (economy OR cedi OR inflation OR IMF OR budget)'], ['health', 'Health', 'Ghana (health OR hospital OR NHIS OR cancer)'], ['edu', 'Education', 'Ghana (education OR university OR school OR students)'], ['pol', 'Politics', 'Ghana (parliament OR president OR government OR minister)']];
-let nUS = 'all', nGH = 'top';
-const gdQ = []; let gdT = 0;
-function gdelt(q) { return new Promise((res, rej) => { gdQ.push([q, res, rej]); gdPump(); }); }
-async function gdPump() {
- if (gdPump.on) return; gdPump.on = true;
- while (gdQ.length) {
-  const [q, res, rej] = gdQ.shift(), wait = Math.max(0, gdT + 5500 - Date.now()); if (wait) await new Promise(r => setTimeout(r, wait));
-  gdT = Date.now();
-  try { const r = await fetch('https://api.gdeltproject.org/api/v2/doc/doc?format=json&mode=artlist&sort=datedesc&maxrecords=40&timespan=10d&query=' + encodeURIComponent(q + ' sourcelang:english')); const txt = await r.text(); if (!r.ok) throw new Error('HTTP ' + r.status); let j; try { j = JSON.parse(txt); } catch (e) { throw new Error(clip(txt, 80)); } res(j); } catch (e) { rej(e); }
- }
- gdPump.on = false;
-}
-const gdDate = s => { const m = String(s || '').match(/^(\d{4})(\d{2})(\d{2})/); return m ? MON[+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1] : ''; };
-async function newsUpdate(k, q, country, force) {
- if (feedBusy[k] || (!force && !feedDue(k))) return; feedBusy[k] = true;
- try {
-  const j = await gdelt(q + ' sourcecountry:' + country); const seen = new Set();
-  const items = (j.articles || []).filter(x => x.title && x.url && /^https:/.test(x.url)).filter(x => { const t = x.title.toLowerCase().replace(/\W+/g, ' ').trim(); if (seen.has(t)) return false; seen.add(t); return true; })
-   .map(x => ({id:'n' + x.url, t:x.title, au:'', j:x.domain || host(x.url), d:gdDate(x.seendate), url:x.url}));
-  feedMerge(k, items);
- } finally { feedBusy[k] = false; }
-}
 const FR_SKIP = /information collection|currently approved collection|without change|privacy act|sunshine act|meeting|agency forms undergoing/i;
 async function frUpdate(force) {
  const k = 'nfr'; if (feedBusy[k] || (!force && !feedDue(k))) return; feedBusy[k] = true;
@@ -670,27 +647,90 @@ async function frUpdate(force) {
   feedMerge(k, (j.results || []).filter(x => x.title && x.html_url && !FR_SKIP.test(x.title)).map(x => ({id:'f' + x.document_number, t:x.title, au:'', j:(x.type || 'Notice') + ' · ' + ((x.agencies || []).map(a => a.raw_name || a.name).filter(Boolean).slice(-1)[0] || 'Federal Register'), d:x.publication_date || '', url:x.html_url})));
  } finally { feedBusy[k] = false; }
 }
+let nSel = {}, NERR = {};
 function renderNews() {
- const chips = (L, cur, act) => L.map(c => `<button data-act="${act}" data-c="${c[0]}" class="${c[0] === cur ? 'on' : ''}">${esc(c[1])}</button>`).join('');
- $('#nusChips').innerHTML = chips(NEWS_US, nUS, 'nUS'); $('#nghChips').innerHTML = chips(NEWS_GH, nGH, 'nGH');
- const box = (k, el, empty) => { const v = feedList(k); $(el).innerHTML = v.length ? v.slice(0, PSHOW[k] || 5).map(p => paperRow(p)).join('') + (v.length > (PSHOW[k] || 5) ? `<button class="btn sm" data-act="pMore2" data-k="${k}" style="margin-top:8px">Show more (${v.length - (PSHOW[k] || 5)})</button>` : '') : `<p class="${feedBusy[k] ? 'loading' : 'empty'}">${feedBusy[k] ? 'Loading' : empty}</p>`; };
- box('nus:' + nUS, '#nusList', 'No recent stories found. Tap Check now.'); box('nfr', '#nfrList', 'No recent official notices.'); box('ngh:' + nGH, '#nghList', 'No recent stories found. Tap Check now.');
- $('#nusStamp').textContent = feedStamp('nus:' + nUS); $('#nghStamp').textContent = feedStamp('ngh:' + nGH); $('#nfrStamp').textContent = feedStamp('nfr');
+ const A = CUST().news, regs = [...new Set(A.map(a => a.r))];
+ $('#newsCards').innerHTML = regs.map(r => `<section class="card"><div class="ch"><h2>${esc((REGIONS[r] || REGIONS.US)[0])}</h2><button class="linkb" data-act="newsRefresh">Check now</button></div><p class="note" id="nst-${r}" style="margin:-6px 0 8px"></p><div class="topics">${A.filter(a => a.r === r).map(a => `<button data-act="nPick" data-r="${r}" data-id="${esc(a.id)}" class="${(nSel[r] || A.find(x => x.r === r).id) === a.id ? 'on' : ''}">${esc(a.name)}</button>`).join('')}</div><div class="papers" id="nl-${r}"></div></section>`).join('') || '<section class="card"><p class="empty">No news alerts. Add some in Settings, Customize.</p></section>';
+ regs.forEach(r => { const a = A.find(x => x.id === (nSel[r] || A.find(y => y.r === r).id)) || A.find(x => x.r === r), k = alertKey(a), v = feedList(k), el = $('#nl-' + r);
+  el.innerHTML = v.length ? v.slice(0, PSHOW[k] || PER()).map(p => paperRow(p)).join('') + (v.length > (PSHOW[k] || PER()) ? `<button class="btn sm" data-act="pMore2" data-k="${esc(k)}" style="margin-top:8px">Show more (${v.length - (PSHOW[k] || PER())})</button>` : '') : (feedBusy[k] ? '<p class="loading">Loading</p>' : (NERR[a.id] ? `<p class="err">Could not load this right now. <a href="https://news.google.com/search?q=${encodeURIComponent(a.q)}&${(REGIONS[a.r] || REGIONS.US)[1]}" target="_blank" rel="noopener">Open in Google News</a></p>` : '<p class="empty">No stories in the last week.</p>'));
+  $('#nst-' + r).textContent = feedStamp(k); });
+ const v = feedList('nfr'); $('#nfrList').innerHTML = v.length ? v.slice(0, PSHOW.nfr || PER()).map(p => paperRow(p)).join('') + (v.length > (PSHOW.nfr || PER()) ? `<button class="btn sm" data-act="pMore2" data-k="nfr" style="margin-top:8px">Show more (${v.length - (PSHOW.nfr || PER())})</button>` : '') : `<p class="${feedBusy.nfr ? 'loading' : 'empty'}">${feedBusy.nfr ? 'Loading' : 'No recent official notices.'}</p>`;
+ $('#nfrStamp').textContent = feedStamp('nfr');
 }
 async function loadNews(force) {
- const us = NEWS_US.find(c => c[0] === nUS), gh = NEWS_GH.find(c => c[0] === nGH), ku = 'nus:' + nUS, kg = 'ngh:' + nGH;
- const fail = (k, el) => () => { if (!feedList(k).length && tab === 'news') $(el).innerHTML = '<p class="err">Could not load news right now. Try again in a minute.</p>'; };
- const p1 = frUpdate(force).then(renderNews, fail('nfr', '#nfrList'));
- const p2 = newsUpdate(ku, us[2], 'US', force).then(renderNews, fail(ku, '#nusList'));
- const p3 = newsUpdate(kg, gh[2], 'GH', force).then(renderNews, fail(kg, '#nghList'));
- renderNews(); await Promise.all([p1, p2, p3]);
+ const A = CUST().news, regs = [...new Set(A.map(a => a.r))];
+ renderNews();
+ const jobs = [frUpdate(force).then(renderNews, () => { if (!feedList('nfr').length) $('#nfrList').innerHTML = '<p class="err">Could not load official notices right now.</p>'; })];
+ regs.forEach(r => { const a = A.find(x => x.id === (nSel[r] || A.find(y => y.r === r).id)) || A.find(x => x.r === r); NERR[a.id] = false;
+  jobs.push(alertUpdate(a, force).then(renderNews, () => { NERR[a.id] = true; renderNews(); })); });
+ await Promise.all(jobs);
 }
+
+/* ---------- things the user can change in Settings > Customize ---------- */
+const DEF_NEWS = [
+ {id:'h1b', name:'H-1B', q:'"H-1B" visa', r:'US'},
+ {id:'opt', name:'OPT and STEM OPT', q:'"Optional Practical Training" OR "STEM OPT"', r:'US'},
+ {id:'gc', name:'Green card and NIW', q:'"national interest waiver" OR "EB-2" OR "green card" immigrants', r:'US'},
+ {id:'stud', name:'Student visas', q:'"F-1 visa" OR "student visa" OR "international students"', r:'US'},
+ {id:'grad', name:'Graduate school', q:'"graduate students" OR "PhD students" funding OR stipend OR visa', r:'US'},
+ {id:'ghtop', name:'Ghana top stories', q:'Ghana', r:'GH'},
+ {id:'ghecon', name:'Ghana economy', q:'Ghana economy OR cedi OR inflation OR IMF', r:'GH'},
+ {id:'ghhealth', name:'Ghana health', q:'Ghana health OR hospital OR NHIS', r:'GH'},
+ {id:'ghedu', name:'Ghana education', q:'Ghana education OR university OR students', r:'GH'}];
+const REGIONS = {US:['United States', 'hl=en-US&gl=US&ceid=US:en'], GH:['Ghana', 'hl=en-GH&gl=GH&ceid=GH:en'], GB:['United Kingdom', 'hl=en-GB&gl=GB&ceid=GB:en'], WORLD:['World', 'hl=en-US&gl=US&ceid=US:en']};
+const TODAY_CARDS = [['top', 'Top three priorities'], ['tasks', 'Tasks'], ['research', 'Research pipeline'], ['blocks', 'Time blocks'], ['salah', 'Salah'], ['focus', 'Focus timer'], ['habits', 'Habits'], ['evening', 'Evening review']];
+const CUST = () => { const c = S.settings.custom || {}; return {news:c.news || DEF_NEWS, topics:c.topics || PTOPICS_DEF.map(t => ({id:t[0], name:t[1], q:t[2]})), opps:c.opps || [], books:c.books || [], per:c.per || 5, hide:c.hide || {}}; };
+const setCust = patch => { S.settings.custom = {...(S.settings.custom || {}), ...patch}; touch('settings'); };
+const PER = () => CUST().per;
+const gnURL = a => 'https://news.google.com/rss/search?q=' + encodeURIComponent(a.q + ' when:7d') + '&' + (REGIONS[a.r] || REGIONS.US)[1];
+async function rssJSON(url) {
+ const r = await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(url));
+ let j = null; try { j = await r.json(); } catch (e) {}
+ if (!r.ok || !j || j.status !== 'ok') throw new Error((j && j.message) || ('HTTP ' + r.status));
+ return j;
+}
+const deEnt = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
+async function alertUpdate(a, force) {
+ const k = 'gn:' + a.id + ':' + a.q + ':' + a.r; if (feedBusy[k] || (!force && !feedDue(k))) return; feedBusy[k] = true;
+ try {
+  const j = await rssJSON(gnURL(a)), seen = new Set();
+  const items = (j.items || []).map(x => { const t = deEnt(String(x.title || '')), m = t.match(/^(.*)\s+-\s+([^-]+)$/); return {t:m ? m[1] : t, src:m ? m[2].trim() : (x.author || ''), url:x.link, d:x.pubDate}; })
+   .filter(x => x.t && /^https:/.test(x.url || '')).filter(x => { const s = x.t.toLowerCase().replace(/\W+/g, ' ').trim(); if (seen.has(s)) return false; seen.add(s); return true; })
+   .map(x => ({id:'g' + x.url.split('?')[0].slice(-60), t:x.t, au:'', j:x.src, d:x.d ? fromKey(x.d.slice(0, 10)).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}) : '', url:x.url}));
+  feedMerge(k, items);
+ } finally { feedBusy[k] = false; }
+}
+const alertKey = a => 'gn:' + a.id + ':' + a.q + ':' + a.r;
+
+const OPENC = {};
+function renderCustom() {
+ const C = CUST(), el = $('#custBody'); if (!el) return;
+ const regOpt = r => Object.entries(REGIONS).map(([k, v]) => `<option value="${k}" ${k === r ? 'selected' : ''}>${v[0]}</option>`).join('');
+ const sec = (title, help, rows, form) => `<details class="cust" ${OPENC[title] ? 'open' : ''} data-t="${title}"><summary><h3>${title}</h3></summary><p class="note">${help}</p><div class="clist">${rows}</div>${form}</details>`;
+ el.innerHTML =
+  sec('News alerts', 'Like Google Alerts: a few words, with OR and "quotes" if you need them. New stories appear daily in Explore, News.',
+   C.news.map((a, i) => `<div class="crow"><div><b>${esc(a.name)}</b><span>${esc(a.q)} · ${esc((REGIONS[a.r] || REGIONS.US)[0])}</span></div><button class="ic" data-act="cDel" data-l="news" data-i="${i}" aria-label="Remove ${esc(a.name)}">&times;</button></div>`).join(''),
+   `<form class="cform" data-l="news"><input name="name" placeholder="Name, e.g. Ghana cancer care" required><input name="q" placeholder="Search words, e.g. Ghana cancer" required><select name="r" aria-label="Region">${regOpt('US')}</select><button class="btn sm p">Add alert</button></form>`) +
+  sec('Research topics', 'PubMed searches for Explore, Research. Plain words work; PubMed tags like [ti] work too.',
+   C.topics.map((t, i) => `<div class="crow"><div><b>${esc(t.name)}</b><span>${esc(clip(t.q, 90))}</span></div><button class="ic" data-act="cDel" data-l="topics" data-i="${i}" aria-label="Remove ${esc(t.name)}">&times;</button></div>`).join(''),
+   `<form class="cform" data-l="topics"><input name="name" placeholder="Name, e.g. Cancer pain apps" required><input name="q" placeholder="Search words, e.g. cancer pain mobile app" required><button class="btn sm p">Add topic</button></form>`) +
+  sec('My opportunities', 'Your own conferences, journals, scholarships or funders. They appear in Explore, Calls, with a Track button.',
+   C.opps.map((o, i) => `<div class="crow"><div><b>${esc(o.name)}</b><span>${esc({conf:'Conference', jour:'Journal', schol:'Scholarship or fellowship', fund:'Funding'}[o.g] || '')}${o.note ? ' · ' + esc(o.note) : ''}</span></div><button class="ic" data-act="cDel" data-l="opps" data-i="${i}" aria-label="Remove ${esc(o.name)}">&times;</button></div>`).join('') || '<p class="empty">None yet.</p>',
+   `<form class="cform" data-l="opps"><input name="name" placeholder="Name" required><input name="url" type="url" placeholder="Link (https://...)" required><input name="note" placeholder="Short note (optional)"><select name="g" aria-label="Type"><option value="conf">Conference</option><option value="jour">Journal</option><option value="schol">Scholarship or fellowship</option><option value="fund">Funding</option></select><button class="btn sm p">Add</button></form>`) +
+  sec('My books', 'Add books to the Classics or Research methods shelf. The app checks whether each one is free.',
+   C.books.map((b, i) => `<div class="crow"><div><b>${esc(b.t)}</b><span>${esc(b.a)} · ${b.s === 'methods' ? 'Research methods' : 'Classics'}</span></div><button class="ic" data-act="cDel" data-l="books" data-i="${i}" aria-label="Remove ${esc(b.t)}">&times;</button></div>`).join('') || '<p class="empty">None yet.</p>',
+   `<form class="cform" data-l="books"><input name="t" placeholder="Title" required><input name="a" placeholder="Author" required><select name="s" aria-label="Shelf"><option value="classics">Classics</option><option value="methods">Research methods</option></select><button class="btn sm p">Add book</button></form>`) +
+  `<details class="cust" ${OPENC.Layout ? 'open' : ''} data-t="Layout"><summary><h3>Layout</h3></summary><label class="nchk">Items shown before Show more <select id="cPer">${[3, 5, 8, 10].map(n => `<option ${n === C.per ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+   <p class="note" style="margin:10px 0 4px">Cards on Today</p>${TODAY_CARDS.map(([k, n]) => `<label class="nchk"><input type="checkbox" data-hide="${k}" ${C.hide[k] ? '' : 'checked'}> ${n}</label>`).join('')}</details>` +
+  `<div class="row" style="margin-top:6px"><button class="btn sm" data-act="cReset">Reset alerts and topics to the defaults</button></div>`;
+}
+function applyHide() { const H = CUST().hide; $$('#p-today [data-card]').forEach(s => { s.hidden = !!H[s.dataset.card]; }); }
 
 let tab = 'research', ptopic = 'dh', btopic = 'cancer', PAP = {}, CALLS = null, BK = null, BLIST = null;
 function openTab(t) {
  tab = t; $$('#seg button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
  $$('.tab').forEach(x => x.classList.toggle('on', x.id === 't-' + t));
- if (t === 'research') { renderPTopics(); loadPapers(); loadCalls(); }
+ if (t === 'research') { if (!PTOPICS_GET().some(x => x[0] === ptopic) && PTOPICS_GET()[0]) ptopic = PTOPICS_GET()[0][0]; renderPTopics(); loadPapers(); loadCalls(); }
  if (t === 'opps') { renderOpps(); renderSchol(); loadCallNews(); }
  if (t === 'books') { renderBTopics(); if (!BK) loadBooks(); renderShelf('classics'); renderShelf('methods'); }
  if (t === 'news') loadNews();
@@ -706,7 +746,7 @@ async function pubmed(q, days, n) {
   return {id:String(r.uid), t:String(r.title || '').replace(/<[^>]+>/g, '').replace(/&lt;[^&]*&gt;/g, '').replace(/\.$/, ''), au:(r.authors || []).slice(0, 3).map(x => x.name).join(', ') + ((r.authors || []).length > 3 ? ' et al.' : ''), j:r.source || '', d:r.pubdate || r.epubdate || '', oa:!!pmc, pr:pt.includes('Preprint'), rv:pt.includes('Review') || pt.includes('Systematic Review'), url:'https://pubmed.ncbi.nlm.nih.gov/' + r.uid + '/'};
  });
 }
-function renderPTopics() { $('#ptopics').innerHTML = PTOPICS.map(t => `<button data-act="ptopic" data-t="${t[0]}" class="${t[0] === ptopic ? 'on' : ''}">${esc(t[1])}</button>`).join(''); }
+function renderPTopics() { $('#ptopics').innerHTML = PTOPICS_GET().map(t => `<button data-act="ptopic" data-t="${t[0]}" class="${t[0] === ptopic ? 'on' : ''}">${esc(t[1])}</button>`).join(''); }
 /* feed store: daily searches add new items; old ones stay until removed */
 const FEED_CAP = 300;
 let FEED = (() => { try { return JSON.parse(localStorage.getItem('feed.v2')) || null; } catch (e) { return null; } })() || {lists:{}, last:{}, removed:[]};
@@ -721,7 +761,7 @@ function feedMerge(k, items) {
 }
 const feedDue = k => !FEED.last[k] || toKeyDate(new Date(FEED.last[k])) !== todayKey() || Date.now() - FEED.last[k] > 6 * 36e5;
 function toKeyDate(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-const FEEDQ = () => ({...Object.fromEntries(PTOPICS.map(t => [t[0], [t[2], 60, 15]])), pre:[PREQ, 120, 10], calls:[CALLQ2, 60, 15]});
+const FEEDQ = () => ({...Object.fromEntries(PTOPICS_GET().map(t => [t[0], [t[2], 60, 15]])), pre:[PREQ, 120, 10], calls:[CALLQ2, 60, 15]});
 const feedBusy = {};
 async function feedUpdate(k, force) {
  if (feedBusy[k] || (!force && !feedDue(k))) return null;
@@ -742,9 +782,9 @@ const paperRow = (p, saveKind) => {
 };
 function renderPapers(msg) { const v = PAP[ptopic]; $('#pstamp').textContent = feedStamp(ptopic); const nn = (v || []).filter(p => p.added === todayKey()).length;
  if (!v || (!v.length && feedBusy[ptopic])) { $('#papers').innerHTML = '<p class="loading">Loading</p>'; return; }
- $('#papers').innerHTML = (msg ? `<p class="err">${esc(msg)}</p>` : '') + (v.length ? (nn ? `<p class="note" style="margin:0 0 4px">${nn} new today</p>` : '') + v.slice(0, PSHOW[ptopic] || 5).map(p => paperRow(p)).join('') + (v.length > (PSHOW[ptopic] || 5) ? `<button class="btn sm" data-act="pMore" style="margin-top:8px">Show more (${v.length - (PSHOW[ptopic] || 5)})</button>` : '') : '<p class="empty">Nothing found yet.</p>'); }
+ $('#papers').innerHTML = (msg ? `<p class="err">${esc(msg)}</p>` : '') + (v.length ? (nn ? `<p class="note" style="margin:0 0 4px">${nn} new today</p>` : '') + v.slice(0, PSHOW[ptopic] || PER()).map(p => paperRow(p)).join('') + (v.length > (PSHOW[ptopic] || PER()) ? `<button class="btn sm" data-act="pMore" style="margin-top:8px">Show more (${v.length - (PSHOW[ptopic] || PER())})</button>` : '') : '<p class="empty">Nothing found yet.</p>'); }
 const PSHOW = {};
-function renderSideFeed(k, el, empty) { const v = feedList(k); $(el).innerHTML = v.length ? v.slice(0, PSHOW[k] || 5).map(p => paperRow(p)).join('') + (v.length > (PSHOW[k] || 5) ? `<button class="btn sm" data-act="pMore2" data-k="${k}" style="margin-top:8px">Show more (${v.length - (PSHOW[k] || 5)})</button>` : '') : `<p class="empty">${empty}</p>`; }
+function renderSideFeed(k, el, empty) { const v = feedList(k); $(el).innerHTML = v.length ? v.slice(0, PSHOW[k] || PER()).map(p => paperRow(p)).join('') + (v.length > (PSHOW[k] || PER()) ? `<button class="btn sm" data-act="pMore2" data-k="${k}" style="margin-top:8px">Show more (${v.length - (PSHOW[k] || PER())})</button>` : '') : `<p class="empty">${empty}</p>`; }
 async function loadCalls() {
  renderSideFeed('pre', '#callpapers', 'No new preprints in your areas.');
  try { await feedUpdate('pre'); CALLS = feedList('pre'); renderSideFeed('pre', '#callpapers', 'No new preprints in your areas.'); } catch (e) { if (!feedList('pre').length) $('#callpapers').innerHTML = '<p class="err">Could not load preprints right now.</p>'; }
@@ -755,13 +795,14 @@ async function loadCallNews() {
 }
 async function feedAll() { for (const k of Object.keys(FEEDQ())) { try { await feedUpdate(k); } catch (e) {} await new Promise(r => setTimeout(r, 900)); } if (page === 'explore') openTab(tab); }
 const LSHOW = {};
-const moreBtn = (k, total) => total > (LSHOW[k] || 5) ? `<button class="btn sm" data-act="lMore" data-k="${k}" style="margin-top:4px">Show more (${total - (LSHOW[k] || 5)})</button>` : (LSHOW[k] > 5 ? `<button class="btn sm" data-act="lLess" data-k="${k}" style="margin-top:4px">Show less</button>` : '');
-const cap = (k, arr) => arr.slice(0, LSHOW[k] || 5);
+const moreBtn = (k, total) => total > (LSHOW[k] || PER()) ? `<button class="btn sm" data-act="lMore" data-k="${k}" style="margin-top:4px">Show more (${total - (LSHOW[k] || PER())})</button>` : (LSHOW[k] > PER() ? `<button class="btn sm" data-act="lLess" data-k="${k}" style="margin-top:4px">Show less</button>` : '');
+const cap = (k, arr) => arr.slice(0, LSHOW[k] || PER());
+const oppL = g => [...OPPS[g], ...CUST().opps.filter(o => o.g === g).map(o => [o.name, o.note || 'Added by you', o.url, g === 'jour' ? 'article' : g === 'fund' ? 'grant' : 'abstract'])];
 function renderOpps() {
  const row = (o, g, i) => `<div class="op"><div><b>${esc(o[0])}</b><span>${esc(o[1])}</span></div><div class="row"><a class="btn sm" href="${esc(o[2])}" target="_blank" rel="noopener">Open</a><button class="btn sm p" data-act="trackOpp" data-g="${g}" data-i="${i}">Track</button></div></div>`;
- $('#oppConf').innerHTML = cap('conf', OPPS.conf.map((o, i) => row(o, 'conf', i))).join('') + moreBtn('conf', OPPS.conf.length);
- $('#oppJour').innerHTML = cap('jour', OPPS.jour.map((o, i) => row(o, 'jour', i))).join('') + moreBtn('jour', OPPS.jour.length);
- $('#oppFund').innerHTML = OPPS.fund.map((o, i) => row(o, 'fund', i)).join('');
+ $('#oppConf').innerHTML = cap('conf', oppL('conf').map((o, i) => row(o, 'conf', i))).join('') + moreBtn('conf', oppL('conf').length);
+ $('#oppJour').innerHTML = cap('jour', oppL('jour').map((o, i) => row(o, 'jour', i))).join('') + moreBtn('jour', oppL('jour').length);
+ $('#oppFund').innerHTML = oppL('fund').map((o, i) => row(o, 'fund', i)).join('');
 }
 function renderBTopics() { $('#btopics').innerHTML = BTOPICS.map(t => `<button data-act="btopic" data-t="${esc(t[0])}" class="${t[0] === btopic ? 'on' : ''}">${esc(t[1])}</button>`).join(''); }
 const bookAccess = b => b.acc === 'public' ? ['free', 'Free to read', 'https://openlibrary.org' + b.key] : b.acc === 'borrowable' ? ['borrow', 'Free to borrow (Open Library account)', 'https://openlibrary.org' + b.key] : ['lib', 'Not free online: search U-M Library', 'https://search.lib.umich.edu/catalog?query=' + encodeURIComponent(b.title + ' ' + b.authors)];
@@ -850,7 +891,7 @@ addEventListener('resize', () => { if (page === 'explore') stars.start(); });
 async function renderSettings() {
  const s = S.settings;
  $('#sCity').value = s.city; $('#sState').value = s.state; $('#sCountry').value = s.country; $('#sMethod').value = String(s.method); $('#sSchool').value = String(s.school);
- syncUI(); applyTheme(); notifyUI(); aiUI(); $('#sCid').value = S.settings.gClientId || window.GOOGLE_CLIENT_ID || ''; calUI();
+ syncUI(); applyTheme(); notifyUI(); aiUI(); renderCustom(); $('#sCid').value = S.settings.gClientId || window.GOOGLE_CLIENT_ID || ''; calUI();
  let rcs = cget('reciters');
  if (!rcs) { try { const j = await getJSON('https://api.alquran.cloud/v1/edition?format=audio&language=ar&type=versebyverse'); rcs = j.data.map(e => [e.identifier, e.englishName]); cset('reciters', rcs); } catch (e) { rcs = [['ar.alafasy','Mishary Alafasy']]; } }
  $('#sReciter').innerHTML = rcs.map(r => `<option value="${esc(r[0])}" ${r[0] === s.reciter ? 'selected' : ''}>${esc(r[1])}</option>`).join('');
@@ -1146,6 +1187,8 @@ const AI_TOOLS = [
   due:{type:'string', description:'Deadline YYYY-MM-DD'}, venue:{type:'string', description:'Journal, conference, funder or program'}, link:{type:'string'}}, required:['title']}}},
  {type:'function', function:{name:'complete_task', description:'Mark an existing task as done.', parameters:{type:'object', properties:{
   text:{type:'string', description:'Words from the task as it appears in the planner'}, date:{type:'string', description:'YYYY-MM-DD; today if not given'}}, required:['text']}}},
+ {type:'function', function:{name:'add_news_alert', description:'Add a news alert (Google News keywords) shown in Explore, News.', parameters:{type:'object', properties:{name:{type:'string'}, query:{type:'string', description:'Search words; OR and quotes allowed'}, region:{type:'string', enum:['US', 'GH', 'GB', 'WORLD']}}, required:['name', 'query']}}},
+ {type:'function', function:{name:'add_research_topic', description:'Add a PubMed research topic shown in Explore, Research.', parameters:{type:'object', properties:{name:{type:'string'}, query:{type:'string', description:'PubMed search words'}}, required:['name', 'query']}}},
  {type:'function', function:{name:'add_habit', description:'Add a habit to track every day.', parameters:{type:'object', properties:{name:{type:'string'}}, required:['name']}}}];
 const okDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(fromKey(d)) ? d : todayKey();
 const hm = s => { const m = String(s || '').match(/^(\d{1,2}):(\d{2})/); if (!m) return null; const v = +m[1] * 60 + +m[2]; return v >= 0 && v <= 1440 ? v : null; };
@@ -1178,6 +1221,12 @@ function aiRunTools(calls) {
     const tk = D && D.tasks.filter(x => !x.done).find(x => x.text.toLowerCase().includes(q) || q.split(/\s+/).filter(w => w.length > 2).every(w => x.text.toLowerCase().includes(w)));
     if (!tk) { done.push({ok:false, msg:'No open task matching "' + clip(p.text, 60) + '" on ' + niceDay(k) + '.'}); return; }
     grab(k); tk.done = true; touched.add('d' + k); done.push({ok:true, msg:'Marked done: ' + tk.text});
+   } else if (n === 'add_news_alert') {
+    const nm = clip(String(p.name || '').trim(), 40), q = clip(String(p.query || '').trim(), 160); if (!nm || !q) throw 0;
+    S.settings.custom = {...(S.settings.custom || {}), news:[...CUST().news, {id:'u' + uid(), name:nm, q, r:REGIONS[p.region] ? p.region : 'US'}]}; touched.add('settings'); done.push({ok:true, msg:'News alert added: ' + nm + ' (' + q + ')'});
+   } else if (n === 'add_research_topic') {
+    const nm = clip(String(p.name || '').trim(), 40), q = clip(String(p.query || '').trim(), 400); if (!nm || !q) throw 0;
+    S.settings.custom = {...(S.settings.custom || {}), topics:[...CUST().topics, {id:'u' + uid(), name:nm, q}]}; touched.add('settings'); done.push({ok:true, msg:'Research topic added: ' + nm});
    } else if (n === 'add_habit') {
     const nm = clip(String(p.name || '').trim(), 60); if (!nm) throw 0;
     S.settings.habits = [...S.settings.habits, {id:uid(), name:nm}]; touched.add('settings'); done.push({ok:true, msg:'Habit added: ' + nm});
@@ -1197,7 +1246,7 @@ const AI_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
 let CHAT = [], chatLoaded = false, aiMode = 'auto', aiBusy = false;
 const aiSet = () => ({web:true, ...(S.settings.ai || {})});
 const STOP = new Set('a an and are as at be been but by can could did do does for from had has have how i if in into is it its me my of on or our should so than that the their them then there these they this to was we were what when where which who why will with would you your about tell explain show give please latest new recent evidence research study studies paper papers'.split(' '));
-const ACTION_WORDS = /\b(add|create|schedule|put|remind|block|book|track|mark|set|plan|make|new task|todo)\b/i;
+const ACTION_WORDS = /\b(add|create|schedule|put|remind|block|book|track|follow|mark|set|plan|make|new task|todo)\b/i;
 const PLANNER_WORDS = /\b(my|me|i|today|tomorrow|yesterday|week|month|year|task|tasks|block|blocks|schedule|plan|prayer|prayers|salah|habit|habits|mood|deadline|deadlines|due|review|planner|focus|streak|todo|agenda|calendar)\b/i;
 
 function aiSnapshot() {
@@ -1283,7 +1332,7 @@ Rules:
 2. Factual, health, scientific or religious questions: use only the SOURCES provided (tags P1, P2... are PubMed articles, F1, F2... are items from the user's Explore feeds) and any web search results you obtain. Put the tag right after each claim it supports, like [P2], or a markdown link for web pages. Never invent studies, numbers, authors, journals, DOIs, quotes or links. If the sources do not answer the question, say clearly that you could not find evidence for it, then stop.
 3. Say how strong the evidence is when it matters (for example one small study, a review, a preprint not yet peer reviewed).
 4. Be concise and plain: short paragraphs or short lists. No preamble.
-5. You can add things to the planner only with the tools given: add_task, add_time_block, add_research_item, complete_task and add_habit. Use them whenever the user asks you to add, create, schedule, put, remind, block time, track or mark something done, and use today's date from PLANNER DATA to work out dates such as tomorrow or Friday. Never claim you added something without calling the tool. Do not add things the user did not ask for; if they only ask for a suggestion, suggest in words. You cannot delete anything, send messages, share or export data.
+5. You can add things to the planner only with the tools given: add_task, add_time_block, add_research_item, complete_task, add_habit, add_news_alert and add_research_topic. Use them whenever the user asks you to add, create, schedule, put, remind, block time, track or mark something done, and use today's date from PLANNER DATA to work out dates such as tomorrow or Friday. Never claim you added something without calling the tool. Do not add things the user did not ask for; if they only ask for a suggestion, suggest in words. You cannot delete anything, send messages, share or export data.
 6. For personal medical decisions, summarize the evidence and suggest talking with a clinician. For religious rulings, share what the sources say and suggest asking a qualified scholar.`;
 
 async function aiKey() { return SEC.ok() ? SEC.get('aikey') : null; }
@@ -1361,7 +1410,7 @@ function aiRender() {
   if (m.r === 'u') return `<div class="am u">${esc(m.c)}</div>`;
   if (m.r === 'sys') return `<div class="am sys">${esc(m.c)}${m.go ? ` <a href="#${m.go}" data-act="aiClose">Open ${m.go}</a>` : ''}</div>`;
   if (m.r === 'err') return `<div class="am err">${esc(m.c)}</div>`;
-  if (m.busy) return `<div class="am a"><span class="dots">${esc(m.busy)}</span></div>`;
+  if (m.busy) return `<div class="am a"><span class="aidots">${esc(m.busy)}</span></div>`;
   let body = mdLite(m.c);
   (m.src || []).forEach(s => { body = body.split('[' + s.tag + ']').join(`<a href="${esc(httpsOnly(s.url))}" target="_blank" rel="noopener">[${s.tag}]</a>`); });
   const src = [...(m.src || []).map(s => `<a href="${esc(httpsOnly(s.url))}" target="_blank" rel="noopener">[${s.tag}] ${esc(clip(s.t, 110))}</a>`), ...(m.web || []).map(w => `<a href="${esc(httpsOnly(w.url))}" target="_blank" rel="noopener">${esc(clip(w.t, 110))}</a>`)];
@@ -1542,8 +1591,8 @@ document.addEventListener('click', async e => {
   case 'ptopic': ptopic = b.dataset.t; renderPTopics(); PAP[ptopic] = feedList(ptopic); renderPapers(); loadPapers(); return;
   case 'paperRefresh': toast('Checking for new papers'); loadPapers(true); return;
   case 'callRefresh': toast('Checking for new calls'); feedUpdate('calls', true).then(() => loadCallNews()).catch(() => toast('Could not check right now')); return;
-  case 'pMore': PSHOW[ptopic] = (PSHOW[ptopic] || 5) + 5; renderPapers(); return;
-  case 'pMore2': { const k = b.dataset.k; PSHOW[k] = (PSHOW[k] || 5) + 5; if (k.startsWith('n')) renderNews(); else renderSideFeed(k, k === 'pre' ? '#callpapers' : '#callnews', ''); return; }
+  case 'pMore': PSHOW[ptopic] = (PSHOW[ptopic] || PER()) + PER(); renderPapers(); return;
+  case 'pMore2': { const k = b.dataset.k; PSHOW[k] = (PSHOW[k] || PER()) + PER(); if (k.startsWith('n')) renderNews(); else renderSideFeed(k, k === 'pre' ? '#callpapers' : '#callnews', ''); return; }
   case 'feedDel': {
    FEED.removed = [id, ...FEED.removed.filter(x => x !== id)].slice(0, 3000);
    Object.keys(FEED.lists).forEach(k => FEED.lists[k] = FEED.lists[k].filter(x => x.id !== id)); feedSave();
@@ -1555,7 +1604,7 @@ document.addEventListener('click', async e => {
    if (ix > -1) L.splice(ix, 1); else L.unshift({id:'p' + p.id, kind:'paper', title:p.t, sub:p.j, img:'', url:p.url, done:false});
    touch('settings'); if (tab === 'research') { renderPapers(); renderSideFeed('pre', '#callpapers', ''); } else renderSideFeed('calls', '#callnews', ''); toast(ix > -1 ? 'Removed from Saved' : 'Saved'); return; }
   case 'trackOpp': {
-   const o = OPPS[b.dataset.g][+b.dataset.i]; resForm(null);
+   const o = oppL(b.dataset.g)[+b.dataset.i]; resForm(null);
    $('#rType').value = o[3]; $('#rStatus').value = 'Idea'; $('#rTitle').value = o[0]; $('#rVenue').value = o[0]; $('#rLink').value = o[2];
    location.hash = '#today'; setTimeout(() => { $('#rform').hidden = false; $('#rDue').focus(); $('#rform').scrollIntoView({block:'center'}); }, 150);
    toast('Add the deadline, then Save'); return; }
@@ -1574,13 +1623,14 @@ document.addEventListener('click', async e => {
   case 'rNext': rAnchor = rShift(rp, rAnchor, 1); if (rAnchor > todayKey()) rAnchor = todayKey(); renderReview(); return;
   case 'rLast': rAnchor = rShift(rp, todayKey(), -1); renderReview(); window.scrollTo({top:0, behavior:'smooth'}); return;
   case 'rCopy': { const txt = reviewText(); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Summary copied')).catch(() => { download(txt, 'review-' + rRange(rp, rAnchor).key + '.txt', 'text/plain'); toast('Summary saved as a file'); }); return; }
-  case 'nUS': nUS = b.dataset.c; renderNews(); loadNews(); return;
-  case 'nGH': nGH = b.dataset.c; renderNews(); loadNews(); return;
+  case 'nPick': nSel[b.dataset.r] = id; renderNews(); loadNews(); return;
   case 'newsRefresh': toast('Checking for news'); loadNews(true); return;
-  case 'sgrp': sgrp = b.dataset.g; LSHOW.schol = 5; renderSchol(); return;
-  case 'lMore': case 'lLess': { const k = b.dataset.k; LSHOW[k] = a === 'lLess' ? 5 : (LSHOW[k] || 5) + 5; if (k === 'conf' || k === 'jour') renderOpps(); else if (k === 'schol') renderSchol(); else renderShelf(k); return; }
+  case 'cDel': { const l = b.dataset.l, C = CUST(), arr = [...C[l]]; const [x] = arr.splice(+b.dataset.i, 1); setCust({[l]:arr}); renderCustom(); toast('Removed ' + (x.name || x.t || '')); return; }
+  case 'cReset': setCust({news:null, topics:null}); renderCustom(); toast('Alerts and topics reset'); return;
+  case 'sgrp': sgrp = b.dataset.g; LSHOW.schol = PER(); renderSchol(); return;
+  case 'lMore': case 'lLess': { const k = b.dataset.k; LSHOW[k] = a === 'lLess' ? PER() : (LSHOW[k] || PER()) + PER(); if (k === 'conf' || k === 'jour') renderOpps(); else if (k === 'schol') renderSchol(); else renderShelf(k); return; }
   case 'trackSch': {
-   const o = SCHOL[+b.dataset.i], t = o[1], v = o[1].split(' ')[0], l = o[3], ty = o[0] === 'res' ? 'grant' : 'application', due = '';
+   const o = SCHL()[+b.dataset.i], t = o[1], v = o[1].split(' ')[0], l = o[3], ty = o[0] === 'res' ? 'grant' : 'application', due = '';
    resForm(null); $('#rType').value = ty; $('#rStatus').value = 'Idea'; $('#rTitle').value = t; $('#rVenue').value = v; $('#rLink').value = l; if (due) $('#rDue').value = due;
    location.hash = '#today'; setTimeout(() => { $('#rform').hidden = false; $('#rDue').focus(); $('#rform').scrollIntoView({block:'center'}); }, 150);
    toast(due ? 'Check the details, then Save' : 'Add the deadline, then Save'); return; }
@@ -1644,6 +1694,21 @@ $('#aiIn').addEventListener('input', e => { e.target.style.height = ''; e.target
 $('.aimode').addEventListener('click', e => { const b = e.target.closest('[data-am]'); if (!b) return; aiMode = b.dataset.am; $$('.aimode button').forEach(x => x.classList.toggle('on', x === b)); });
 $('#aiWeb').addEventListener('change', e => { S.settings.ai = {...aiSet(), web:e.target.checked}; touch('settings'); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('ai-open')) aiClose(); });
+$('#custBody').addEventListener('submit', e => {
+ const f = e.target.closest('.cform'); if (!f) return; e.preventDefault();
+ const v = Object.fromEntries(new FormData(f).entries()), l = f.dataset.l, C = CUST();
+ Object.keys(v).forEach(k => v[k] = String(v[k]).trim());
+ if (l === 'news') setCust({news:[...C.news, {id:'u' + uid(), name:clip(v.name, 40), q:clip(v.q, 160), r:REGIONS[v.r] ? v.r : 'US'}]});
+ if (l === 'topics') setCust({topics:[...C.topics, {id:'u' + uid(), name:clip(v.name, 40), q:clip(v.q, 400)}]});
+ if (l === 'opps') { if (!/^https:\/\//.test(v.url)) { toast('Use a link that starts with https://'); return; } setCust({opps:[...C.opps, {name:clip(v.name, 80), url:v.url, note:clip(v.note, 100), g:v.g}]}); }
+ if (l === 'books') setCust({books:[...C.books, {t:clip(v.t, 120), a:clip(v.a, 80), s:v.s === 'methods' ? 'methods' : 'classics'}]});
+ renderCustom(); toast('Added');
+});
+$('#custBody').addEventListener('toggle', e => { const d = e.target.closest && e.target.closest('details.cust'); if (d) OPENC[d.dataset.t] = d.open; }, true);
+$('#custBody').addEventListener('change', e => {
+ if (e.target.id === 'cPer') { setCust({per:+e.target.value}); toast('Shows ' + e.target.value + ' at a time'); return; }
+ const h = e.target.dataset.hide; if (h) { setCust({hide:{...CUST().hide, [h]:!e.target.checked}}); applyHide(); }
+});
 $('#rseg').addEventListener('click', e => { const b = e.target.closest('[data-rp]'); if (!b) return; rp = b.dataset.rp; rAnchor = todayKey(); renderReview(); });
 ['blocks', 'tasks', 'prayer', 'deadlines', 'review'].forEach(k => $('#n_' + k).addEventListener('change', e => setNotify({[k]:e.target.checked})));
 $('#nLead').addEventListener('change', e => setNotify({lead:+e.target.value}));
