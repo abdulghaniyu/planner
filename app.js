@@ -390,16 +390,16 @@ function blocks() {
  const fillBtn = g => { const s = Math.ceil(g.s / 5) * 5, e = Math.min(g.e, s + 90); const nmF = fillName(); return e - s >= 15 ? `<button class="fill" data-act="bFill" data-t="${esc(nmF)}" data-s="${s}" data-e="${e}">+ ${esc(clip(nmF, 28))}, ${fmtT(s)} to ${fmtT(e)}</button>` : ''; };
  /* timeline rows */
  const rows = [...items.map(b => ({m:b.s, k:'b', b})), ...prs.map(p => ({m:p.m, k:'p', p})), ...gaps.map(g => ({m:g.s, k:'g', g}))].sort((p, q) => p.m - q.m || (p.k === 'g' ? 1 : -1));
- $('#agenda').innerHTML = items.length || gaps.length ? '<div class="tl">' + rows.map(r => {
-  if (r.k === 'p') { const past = isT && nm > r.p.m; return `<div class="tr tp ${past ? 'past' : ''}" style="--c:${WC[winOfPrayer(r.p.n.toLowerCase())]}"><time>${fmtT(r.p.m)}</time><i></i><div><b>${r.p.n}</b>${!past && r.p.m - nm < 90 && isT ? `<span>in ${dur(r.p.m - nm)}</span>` : ''}</div></div>`; }
-  if (r.k === 'g') return `<div class="tr tg"><time>${fmtT(r.g.s)}</time><i></i><div><b>Free · ${dur(r.g.e - r.g.s)}</b><span>until ${fmtT(r.g.e)}</span>${fillBtn(r.g)}</div></div>`;
+ $('#agenda').innerHTML = items.length || gaps.length ? '<div class="btl">' + rows.map(r => {
+  if (r.k === 'p') { const past = isT && nm > r.p.m; return `<div class="brw bpr ${past ? 'past' : ''}" style="--c:${WC[winOfPrayer(r.p.n.toLowerCase())]}"><time>${fmtT(r.p.m)}</time><i></i><div><b>${r.p.n}</b>${!past && r.p.m - nm < 90 && isT ? `<span>in ${dur(r.p.m - nm)}</span>` : ''}</div></div>`; }
+  if (r.k === 'g') return `<div class="brw bgp"><time>${fmtT(r.g.s)}</time><i></i><div><b>Free · ${dur(r.g.e - r.g.s)}</b><span>until ${fmtT(r.g.e)}</span>${fillBtn(r.g)}</div></div>`;
   const b = r.b, cal = b.kind === 'cal', c = catOf(b);
   let st = '', note = cal ? b.cal + (b.loc ? ', ' + b.loc : '') : b.c, prog = '';
   if (isT) { if (nm >= b.e) st = 'past'; else if (nm >= b.s) { st = 'cur'; note += ' · ' + dur(b.e - nm) + ' left'; prog = `<u><s style="width:${(nm - b.s) / (b.e - b.s) * 100}%"></s></u>`; } else note += ' · in ' + dur(b.s - nm); }
   const pin = prs.filter(p => p.m > b.s && p.m < b.e).map(p => `<em class="chip pr">${p.n} at ${fmtT(p.m)}</em>`).join('');
   const cl = clash[b.id] ? `<em class="chip cl">Overlaps ${esc(clip(clash[b.id][0], 24))}</em>` : '';
-  const inner = `<time>${fmtT(b.s)}<small>${dur(b.e - b.s)}</small></time><i></i><div class="tc"><b>${esc(b.t)}${cal ? '<span class="gc">Calendar</span>' : ''}</b><span>${esc(note)}${st === 'past' ? ' · done' : ''}</span>${prog}${pin || cl ? `<p class="chips">${pin}${cl}</p>` : ''}</div>`;
-  return cal ? `<a class="tr ag ${st}" href="${esc(httpsOnly(b.url))}" target="_blank" rel="noopener" style="--c:${esc(c)}">${inner}</a>` : `<button class="tr ag ${st}" data-act="eb" data-id="${b.id}" style="--c:${c}">${inner}</button>`;
+  const inner = `<time>${fmtT(b.s)}<small>${dur(b.e - b.s)}</small></time><i></i><div class="bcn"><b>${esc(b.t)}${cal ? '<span class="gc">Calendar</span>' : ''}</b><span>${esc(note)}${st === 'past' ? ' · done' : ''}</span>${prog}${pin || cl ? `<p class="chips">${pin}${cl}</p>` : ''}</div>`;
+  return cal ? `<a class="brw ag ${st}" href="${esc(httpsOnly(b.url))}" target="_blank" rel="noopener" style="--c:${esc(c)}">${inner}</a>` : `<button class="brw ag ${st}" data-act="eb" data-id="${b.id}" style="--c:${c}">${inner}</button>`;
  }).join('') + '</div>' : '<p class="empty">No blocks yet. Type a time in the bar above, like "write 9-11am", or add one below.</p>';
  /* the now card */
  const nb = $('#bnow');
