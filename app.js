@@ -154,7 +154,7 @@ function syncUI(msg, cls) {
 }
 
 /* ---------- routing ---------- */
-const PAGES = ['today','deen','explore','review','settings'];
+const PAGES = ['today','deen','explore','review','ask','settings'];
 let page = 'today';
 function route() {
  let p = location.hash.slice(1); if (p === 'discover') p = 'explore'; if (!PAGES.includes(p)) p = 'today';
@@ -168,6 +168,9 @@ function route() {
  if (p === 'explore') { openTab(tab); stars.start(); } else stars.stop();
  if (p === 'settings') renderSettings();
  if (p === 'review') renderReview();
+ document.body.classList.toggle('page-ask', p === 'ask');
+ if (p === 'ask') { aiClose(); $('#askHome').appendChild($('#aiChat')); aiLoadChat(); aiRender(); }
+ else if (!document.body.classList.contains('ai-open') && $('#aiChat').parentElement && $('#aiChat').parentElement.id === 'askHome') document.body.appendChild($('#aiChat'));
 }
 addEventListener('hashchange', route);
 
@@ -757,7 +760,7 @@ addEventListener('resize', () => { if (page === 'explore') stars.start(); });
 async function renderSettings() {
  const s = S.settings;
  $('#sCity').value = s.city; $('#sState').value = s.state; $('#sCountry').value = s.country; $('#sMethod').value = String(s.method); $('#sSchool').value = String(s.school);
- syncUI(); applyTheme(); notifyUI(); $('#sCid').value = S.settings.gClientId || window.GOOGLE_CLIENT_ID || ''; calUI();
+ syncUI(); applyTheme(); notifyUI(); aiUI(); $('#sCid').value = S.settings.gClientId || window.GOOGLE_CLIENT_ID || ''; calUI();
  let rcs = cget('reciters');
  if (!rcs) { try { const j = await getJSON('https://api.alquran.cloud/v1/edition?format=audio&language=ar&type=versebyverse'); rcs = j.data.map(e => [e.identifier, e.englishName]); cset('reciters', rcs); } catch (e) { rcs = [['ar.alafasy','Mishary Alafasy']]; } }
  $('#sReciter').innerHTML = rcs.map(r => `<option value="${esc(r[0])}" ${r[0] === s.reciter ? 'selected' : ''}>${esc(r[1])}</option>`).join('');
@@ -1009,6 +1012,227 @@ function reviewText() {
  return L.join('\n');
 }
 
+/* ---------- AI assistant (Groq) ---------- */
+/* Secrets (API key, chat history) are encrypted with a device key that cannot be read out of the browser.
+   They never enter S, so they are never synced, backed up or exported. */
+const SEC = (() => {
+ let keyP = null;
+ const idb = () => new Promise((res, rej) => { const r = indexedDB.open('planner-sec', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+ function ck() {
+  if (keyP) return keyP;
+  keyP = (async () => {
+   const db = await idb();
+   const got = await new Promise((res, rej) => { const t = db.transaction('k').objectStore('k').get('main'); t.onsuccess = () => res(t.result); t.onerror = () => rej(t.error); });
+   if (got) return got;
+   const k = await crypto.subtle.generateKey({name:'AES-GCM', length:256}, false, ['encrypt', 'decrypt']);
+   await new Promise((res, rej) => { const t = db.transaction('k', 'readwrite'); t.objectStore('k').put(k, 'main'); t.oncomplete = res; t.onerror = () => rej(t.error); });
+   return k;
+  })();
+  keyP.catch(() => { keyP = null; });
+  return keyP;
+ }
+ const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
+ const unb = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+ const ok = () => !!(window.crypto && crypto.subtle && window.indexedDB);
+ async function put(name, val) { const k = await ck(), iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, k, new TextEncoder().encode(JSON.stringify(val))); localStorage.setItem('sec.' + name, b64(iv) + '.' + b64(ct)); }
+ async function get(name) { const s = localStorage.getItem('sec.' + name); if (!s) return null; try { const [iv, ct] = s.split('.'); const k = await ck(); const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:unb(iv)}, k, unb(ct)); return JSON.parse(new TextDecoder().decode(pt)); } catch (e) { return null; } }
+ const del = name => { try { localStorage.removeItem('sec.' + name); } catch (e) {} };
+ const has = name => { try { return !!localStorage.getItem('sec.' + name); } catch (e) { return false; } };
+ return {put, get, del, has, ok};
+})();
+
+const AI_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const AI_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
+let CHAT = [], chatLoaded = false, aiMode = 'auto', aiBusy = false;
+const aiSet = () => ({web:true, ...(S.settings.ai || {})});
+const STOP = new Set('a an and are as at be been but by can could did do does for from had has have how i if in into is it its me my of on or our should so than that the their them then there these they this to was we were what when where which who why will with would you your about tell explain show give please latest new recent evidence research study studies paper papers'.split(' '));
+const PLANNER_WORDS = /\b(my|me|i|today|tomorrow|yesterday|week|month|year|task|tasks|block|blocks|schedule|plan|prayer|prayers|salah|habit|habits|mood|deadline|deadlines|due|review|planner|focus|streak|todo|agenda|calendar)\b/i;
+
+function aiSnapshot() {
+ const t = todayKey(), now = new Date(), L = [];
+ const line = s => L.push(s);
+ const fmtDay = k => fromKey(k).toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
+ line('Now: ' + now.toLocaleString('en-US', {weekday:'long', year:'numeric', month:'long', day:'numeric', hour:'numeric', minute:'2-digit'}) + '. Location for prayer times: ' + [S.settings.city, S.settings.state, S.settings.country].filter(Boolean).join(', ') + '.');
+ let theme = 'auto'; try { theme = localStorage.getItem('theme') || 'auto'; } catch (e) {}
+ line('App theme setting: ' + theme + ' (showing ' + (document.documentElement.dataset.theme || 'day') + ').' + ' Wake ' + fmtT(S.settings.wake * 60) + ', sleep ' + fmtT(S.settings.sleep * 60) + '.');
+ if (PT) line('Prayer times today: ' + PRAYERS.map(n => n + ' ' + (ptMin(n) != null ? fmtT(ptMin(n)) : '?')).join(', ') + (ptMin('Sunrise') != null ? ', Sunrise ' + fmtT(ptMin('Sunrise')) : '') + '.');
+ const dayLine = (k, full) => {
+  const D = S.days[k]; if (!D) return fmtDay(k) + ': nothing recorded.';
+  const T = D.tasks || [], out = [];
+  out.push(fmtDay(k) + ': ' + T.filter(x => x.done).length + ' of ' + T.length + ' tasks done');
+  const sal = PRAYERS.map(n => n + ' ' + (STATUS_TXT[stat(D, n)] || 'not logged')).join(', ');
+  out.push('Salah: ' + sal);
+  if (D.mood != null && MOODS[D.mood]) out.push('Mood: ' + MOODS[D.mood][0]);
+  if (D.focus) out.push('Focus: ' + dur(D.focus));
+  if (D.closed) out.push('day closed');
+  let s = out.join('. ') + '.';
+  if (full) {
+   if (T.length) s += '\n  Tasks: ' + T.map(x => (x.done ? '[done] ' : '[open] ') + clip(x.text, 80) + (x.top ? ' (top priority)' : '') + (x.win ? ' (' + x.win + ')' : '')).join('; ');
+   const B = (D.blocks || []).slice().sort((p, q) => p.s - q.s);
+   if (B.length) s += '\n  Time blocks: ' + B.map(b => fmtT(b.s) + ' to ' + fmtT(b.e) + ' ' + clip(b.t, 50) + ' [' + (b.c || '') + ']').join('; ');
+   const HB = S.settings.habits.map(h => h.name + (D.habits && D.habits[h.id] ? ' done' : ' not done')); if (HB.length) s += '\n  Habits: ' + HB.join('; ');
+   if (D.notes) s += '\n  Notes: ' + clip(D.notes, 300);
+   const G = (D.good || []).filter(Boolean); if (G.length) s += '\n  Good things: ' + G.map(g => clip(g, 80)).join('; ');
+   if (D.tasbih) s += '\n  Tasbih: ' + D.tasbih;
+  }
+  return s;
+ };
+ line('', '');
+ line('TODAY\n' + dayLine(t, true));
+ const ev = (typeof GCAL !== 'undefined' && GCAL.ev && GCAL.ev[t]) || [];
+ if (ev.length) line('  Google Calendar today: ' + ev.slice(0, 10).map(e => (e.allDay ? 'all day' : fmtT(e.s) + ' to ' + fmtT(e.e)) + ' ' + clip(e.t, 50)).join('; '));
+ line('\nNEXT 7 DAYS');
+ for (let i = 1; i <= 7; i++) { const k = addDays(t, i), D = S.days[k]; if (D && ((D.tasks || []).length || (D.blocks || []).length)) line(fmtDay(k) + ': ' + [(D.tasks || []).filter(x => !x.done).map(x => clip(x.text, 60)).join('; '), (D.blocks || []).map(b => fmtT(b.s) + ' ' + clip(b.t, 40)).join('; ')].filter(Boolean).join(' | ')); }
+ line('\nLAST 14 DAYS');
+ for (let i = 1; i <= 14; i++) { const k = addDays(t, -i); if (S.days[k]) line(dayLine(k, i <= 2)); }
+ const sumLine = (p, k) => { const r = rRange(p, k), z = rStats(r); return r.label + ': tasks ' + z.done + '/' + z.tasks + ', top priorities ' + z.topDone + '/' + z.top + ', prayers on time or jamaah ' + pct(z.ontime + z.jamaah, z.days * 5) + '% (' + z.jamaah + ' jamaah, ' + (z.missed || 0) + ' missed), focus ' + dur(z.focus) + ', planned ' + dur(z.blockMin) + ', habits kept ' + pct(S.settings.habits.reduce((n, h) => n + (z.hab[h.id] || 0), 0), S.settings.habits.length * z.days) + '%, days with entries ' + z.active + '/' + z.days + (Object.keys(z.blocks).length ? ', time by category ' + Object.entries(z.blocks).sort((a, b) => b[1] - a[1]).map(([c, m]) => c + ' ' + dur(m)).join(', ') : '') + (z.moodN ? ', moods ' + MOODS.map((m, i) => m[0] + ' ' + z.moods[i]).join(' ') : '') + '.'; };
+ line('\nSUMMARIES');
+ line('This week (' + sumLine('week', t) + ')'); line('Last week (' + sumLine('week', addDays(t, -7)) + ')');
+ line('This month (' + sumLine('month', t) + ')'); line('This year (' + sumLine('year', t) + ')');
+ const habStreak = id => { let k = t, n = 0; if (!(S.days[k] && S.days[k].habits && S.days[k].habits[id])) k = addDays(k, -1); while (n < 1000 && S.days[k] && S.days[k].habits && S.days[k].habits[id]) { n++; k = addDays(k, -1); } return n; };
+ if (S.settings.habits.length) line('Habit streaks: ' + S.settings.habits.map(h => h.name + ' ' + habStreak(h.id) + ' days').join('; '));
+ const R = (S.settings.research || []).slice().sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1);
+ if (R.length) { line('\nRESEARCH PIPELINE'); R.slice(0, 20).forEach(r => line('- ' + clip(r.title, 90) + ' | ' + ((RTYPES.find(x => x[0] === r.type) || [, 'Other'])[1]) + ' | ' + (r.status || '') + (r.due ? ' | due ' + r.due : '') + (r.venue ? ' | ' + clip(r.venue, 40) : ''))); }
+ const RV = S.settings.reviews || {}, rk = [rRange('week', t).key, rRange('week', addDays(t, -7)).key, rRange('month', t).key, rRange('year', t).key];
+ const refl = rk.filter(k => RV[k]).map(k => k + ': ' + ['a', 'b', 'c'].map(q => RV[k][q] ? clip(RV[k][q], 200) : '').filter(Boolean).join(' / '));
+ if (refl.length) { line('\nREVIEW REFLECTIONS'); refl.forEach(s => line('- ' + s)); }
+ const SV = S.settings.list || []; if (SV.length) line('\nSAVED IN EXPLORE: ' + SV.slice(0, 12).map(x => clip(x.title, 70) + (x.done ? ' (finished)' : '')).join('; '));
+ line('\nSERIES PROGRESS: ' + SERIES.map(s => s.title + ' episode ' + ((S.settings.series || {})[s.id] || 0) + ' of ' + s.eps).join('; '));
+ return L.join('\n').slice(0, 9000);
+}
+function aiKeywords(q) { return q.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w)).slice(0, 8); }
+function feedMatches(q) {
+ const kw = aiKeywords(q); if (!kw.length) return [];
+ const all = []; Object.values(FEED.lists || {}).forEach(v => v.forEach(p => all.push(p)));
+ (S.settings.list || []).forEach(x => all.push({t:x.title, j:x.sub, url:x.url, id:x.id}));
+ const seen = new Set();
+ return all.map(p => ({p, s:kw.reduce((n, w) => n + (String(p.t).toLowerCase().includes(w) ? 1 : 0), 0)})).filter(x => x.s >= Math.min(2, kw.length) && !seen.has(x.p.id) && seen.add(x.p.id)).sort((a, b) => b.s - a.s).slice(0, 5).map(x => x.p);
+}
+async function pubmedEvidence(q) {
+ const kw = aiKeywords(q); if (!kw.length) return [];
+ const term = s => EU + 'esearch.fcgi?db=pubmed&retmode=json&sort=relevance&retmax=5&term=' + encodeURIComponent(s);
+ let j = await getJSON(term('(' + kw.join(' ') + ') AND hasabstract'));
+ let ids = (j.esearchresult && j.esearchresult.idlist) || [];
+ if (!ids.length && kw.length > 1) { j = await getJSON(term('(' + kw.join(' OR ') + ') AND hasabstract')); ids = (j.esearchresult && j.esearchresult.idlist) || []; }
+ if (!ids.length) return [];
+ const r = await fetch(EU + 'efetch.fcgi?db=pubmed&retmode=xml&id=' + ids.join(',')); if (!r.ok) return [];
+ const x = new DOMParser().parseFromString(await r.text(), 'text/xml');
+ return [...x.querySelectorAll('PubmedArticle')].map(a => {
+  const g = s => (a.querySelector(s) || {}).textContent || '';
+  const pmid = g('MedlineCitation > PMID'), au = [...a.querySelectorAll('AuthorList > Author')].slice(0, 3).map(n => ((n.querySelector('LastName') || {}).textContent || '') + ' ' + ((n.querySelector('Initials') || {}).textContent || '')).join(', ');
+  const ab = [...a.querySelectorAll('Abstract > AbstractText')].map(n => (n.getAttribute('Label') ? n.getAttribute('Label') + ': ' : '') + n.textContent).join(' ');
+  const yr = g('JournalIssue PubDate Year') || (g('JournalIssue PubDate MedlineDate').match(/\d{4}/) || [''])[0];
+  return {t:g('ArticleTitle').replace(/\.$/, ''), au, j:g('Journal > Title'), y:yr, ab:clip(ab, 900), url:'https://pubmed.ncbi.nlm.nih.gov/' + pmid + '/'};
+ }).filter(p => p.t);
+}
+const AI_SYS = `You are the assistant inside the user's personal daily planner app. Today's date and the user's data are in PLANNER DATA.
+Rules:
+1. Questions about the user's own activities (tasks, time blocks, prayers, habits, moods, notes, research pipeline, reviews, saved items, settings): answer only from PLANNER DATA. If something is not there, say it is not recorded in the planner. Do not guess.
+2. Factual, health, scientific or religious questions: use only the SOURCES provided (tags P1, P2... are PubMed articles, F1, F2... are items from the user's Explore feeds) and any web search results you obtain. Put the tag right after each claim it supports, like [P2], or a markdown link for web pages. Never invent studies, numbers, authors, journals, DOIs, quotes or links. If the sources do not answer the question, say clearly that you could not find evidence for it, then stop.
+3. Say how strong the evidence is when it matters (for example one small study, a review, a preprint not yet peer reviewed).
+4. Be concise and plain: short paragraphs or short lists. No preamble.
+5. You cannot change the planner, send messages, share or export anything. If asked, say the user can do it in the app and briefly say where.
+6. For personal medical decisions, summarize the evidence and suggest talking with a clinician. For religious rulings, share what the sources say and suggest asking a qualified scholar.`;
+
+async function aiKey() { return SEC.ok() ? SEC.get('aikey') : null; }
+async function aiCall(body, key) {
+ const r = await fetch(AI_URL, {method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + key}, body:JSON.stringify(body)});
+ let j = null; try { j = await r.json(); } catch (e) {}
+ if (!r.ok) { const e = new Error((j && j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+ return j;
+}
+function webLinks(msg) {
+ const out = [], seen = new Set();
+ const walk = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(walk); if (typeof o.url === 'string' && /^https:\/\//.test(o.url) && !seen.has(o.url)) { seen.add(o.url); out.push({t:o.title || host(o.url), url:o.url}); } Object.values(o).forEach(walk); };
+ walk(msg && msg.executed_tools); return out.slice(0, 8);
+}
+async function aiAsk(q) {
+ if (aiBusy) return; const key = await aiKey();
+ CHAT.push({r:'u', c:q}); aiRender();
+ if (!key) { CHAT.push({r:'sys', c:'Add your free Groq key in Settings, AI assistant, to start asking.', go:'settings'}); aiRender(); aiSaveChat(); return; }
+ aiBusy = true; const status = {r:'a', c:'', busy:'Reading your planner'}; CHAT.push(status); aiRender();
+ try {
+  const mode = aiMode === 'auto' ? (PLANNER_WORDS.test(q) && !/\b(evidence|study|studies|research shows|according to|what is|why does|how does|risk|effect|treatment|cancer|health|disease|symptom|hadith|quran|verse)\b/i.test(q) ? 'planner' : 'evidence') : aiMode;
+  let sources = [], srcText = '';
+  if (mode === 'evidence') {
+   status.busy = 'Searching PubMed and your feeds'; aiRender();
+   const F = feedMatches(q); let P = []; try { P = await pubmedEvidence(q); } catch (e) {}
+   sources = [...P.map((p, i) => ({tag:'P' + (i + 1), ...p})), ...F.map((p, i) => ({tag:'F' + (i + 1), t:p.t, j:p.j || '', y:p.d || '', au:p.au || '', url:p.url, ab:''}))];
+   srcText = sources.length ? sources.map(s => '[' + s.tag + '] ' + s.t + '. ' + [s.au, s.j, s.y].filter(Boolean).join('. ') + '. ' + s.url + (s.ab ? '\nAbstract: ' + s.ab : '')).join('\n\n') : 'No PubMed articles or feed items matched this question.';
+  }
+  const hist = CHAT.filter(m => (m.r === 'u' || m.r === 'a') && m !== status && m.c).slice(-7, -1).map(m => ({role:m.r === 'u' ? 'user' : 'assistant', content:clip(m.c, 700)}));
+  const user = 'PLANNER DATA:\n' + aiSnapshot() + (mode === 'evidence' ? '\n\nSOURCES:\n' + srcText : '') + '\n\nQUESTION: ' + q;
+  const web = mode === 'evidence' && aiSet().web;
+  status.busy = web ? 'Thinking and searching the web' : 'Thinking'; aiRender();
+  const base = {messages:[{role:'system', content:AI_SYS}, ...hist, {role:'user', content:user}], temperature:0.2, max_completion_tokens:1400};
+  const tries = [
+   {...base, model:AI_MODELS[0], reasoning_effort:'low', ...(web ? {tools:[{type:'browser_search'}], tool_choice:'auto'} : {})},
+   {...base, model:AI_MODELS[0]},
+   {...base, model:AI_MODELS[1]}];
+  let j = null, lastErr = null, usedWeb = web;
+  for (let i = 0; i < tries.length; i++) {
+   try { j = await aiCall(tries[i], key); usedWeb = !!tries[i].tools; break; }
+   catch (e) { lastErr = e; if (e.status === 401 || e.status === 403) break; if (e.status === 429 && i === 0) { tries.splice(1, 1); } }
+  }
+  if (!j) throw lastErr || new Error('No answer');
+  const msg = (j.choices && j.choices[0] && j.choices[0].message) || {};
+  let text = (msg.content || '').trim() || 'I could not produce an answer. Please try again.';
+  const used = sources.filter(s => text.includes('[' + s.tag + ']'));
+  Object.assign(status, {c:text, busy:null, src:used.map(s => ({tag:s.tag, t:s.t, url:s.url})), web:usedWeb ? webLinks(msg) : [], note:web && !usedWeb ? 'Web search was not available for this answer.' : ''});
+ } catch (e) {
+  CHAT.splice(CHAT.indexOf(status), 1);
+  const s = e.status, m = s === 401 ? 'Groq did not accept the key. Check it in Settings, AI assistant.' : s === 429 ? 'The free daily or per-minute limit is used up. Wait a minute, or try again tomorrow.' : s === 413 ? 'That question needed too much data for the free limit. Try a narrower question or switch to My planner.' : /Failed to fetch|NetworkError|Load failed/i.test(String(e.message)) ? 'Could not reach Groq. Check your connection.' : 'Something went wrong: ' + clip(e.message, 160);
+  CHAT.push({r:'err', c:m});
+ }
+ aiBusy = false; aiRender(); aiSaveChat();
+}
+function mdLite(s) {
+ const lines = esc(s).split('\n'); let html = '', list = null;
+ const inline = t => t.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>')
+  .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+ const close = () => { if (list) { html += '</' + list + '>'; list = null; } };
+ lines.forEach(l => {
+  const b = l.match(/^\s*[-*•]\s+(.*)/), n = l.match(/^\s*\d+[.)]\s+(.*)/), hd = l.match(/^\s*#{1,4}\s+(.*)/);
+  if (b || n) { const tg = b ? 'ul' : 'ol'; if (list !== tg) { close(); html += '<' + tg + '>'; list = tg; } html += '<li>' + inline((b || n)[1]) + '</li>'; }
+  else if (!l.trim()) close();
+  else { close(); html += '<p>' + (hd ? '<b>' + inline(hd[1]) + '</b>' : inline(l)) + '</p>'; }
+ });
+ close(); return html;
+}
+function aiRender() {
+ const log = $('#aiLog'); if (!log) return;
+ if (!CHAT.length) log.innerHTML = '<div class="am sys">Ask about your day, week or deadlines, or ask an evidence question. Answers cite PubMed, your Explore feeds or web pages, and say so when nothing supports an answer.</div>';
+ else log.innerHTML = CHAT.map(m => {
+  if (m.r === 'u') return `<div class="am u">${esc(m.c)}</div>`;
+  if (m.r === 'sys') return `<div class="am sys">${esc(m.c)}${m.go ? ` <a href="#${m.go}" data-act="aiClose">Open ${m.go}</a>` : ''}</div>`;
+  if (m.r === 'err') return `<div class="am err">${esc(m.c)}</div>`;
+  if (m.busy) return `<div class="am a"><span class="dots">${esc(m.busy)}</span></div>`;
+  let body = mdLite(m.c);
+  (m.src || []).forEach(s => { body = body.split('[' + s.tag + ']').join(`<a href="${esc(httpsOnly(s.url))}" target="_blank" rel="noopener">[${s.tag}]</a>`); });
+  const src = [...(m.src || []).map(s => `<a href="${esc(httpsOnly(s.url))}" target="_blank" rel="noopener">[${s.tag}] ${esc(clip(s.t, 110))}</a>`), ...(m.web || []).map(w => `<a href="${esc(httpsOnly(w.url))}" target="_blank" rel="noopener">${esc(clip(w.t, 110))}</a>`)];
+  return `<div class="am a">${body}${src.length ? `<div class="src">Sources${src.join('')}</div>` : ''}${m.note ? `<div class="src">${esc(m.note)}</div>` : ''}</div>`;
+ }).join('');
+ log.scrollTop = log.scrollHeight;
+ $('#aiSend').disabled = aiBusy;
+ const sg = ['How did my week go?', "What's due in the next two weeks?", 'Plan tomorrow around prayer times', 'Which habits am I keeping best?', 'Evidence on mobile health apps for cancer symptom management'];
+ $('#aiSugg').innerHTML = CHAT.length > 2 ? '' : sg.map(s => `<button data-act="aiSug">${esc(s)}</button>`).join('');
+ $('#aiNote').textContent = SEC.has('aikey') ? 'Uses Groq (free tier). Answers can still be wrong: check the sources.' : 'Not set up. Add a free Groq key in Settings, AI assistant.';
+}
+async function aiLoadChat() { if (chatLoaded) return; chatLoaded = true; if (SEC.ok()) { const c = await SEC.get('chat'); if (Array.isArray(c)) CHAT = c.filter(m => !m.busy); } aiRender(); }
+function aiSaveChat() { if (!SEC.ok()) return; CHAT = CHAT.filter(m => !m.busy).slice(-40); SEC.put('chat', CHAT).catch(() => {}); }
+function aiOpen() {
+ if (page === 'ask') { $('#aiIn').focus(); return; }
+ $('#aiPanel').appendChild($('#aiChat')); $('#aiSheet').hidden = false; document.body.classList.add('ai-open');
+ aiLoadChat(); aiRender(); setTimeout(() => $('#aiIn').focus(), 50);
+}
+function aiClose() { $('#aiSheet').hidden = true; document.body.classList.remove('ai-open'); if (page === 'ask') $('#askHome').appendChild($('#aiChat')); }
+function aiUI() {
+ const has = SEC.has('aikey');
+ $('#aiState').textContent = !SEC.ok() ? 'This browser cannot store the key safely. Open the planner over https, from the Home Screen or a normal browser tab.' : has ? 'Ready. Your key is saved and encrypted on this device.' : 'Not set up. Add a free Groq key to start.';
+ $('#aiDelB').hidden = !has; $('#aiKey').placeholder = has ? 'Saved. Paste a new key to replace it' : 'gsk_...';
+ $('#aiWeb').checked = aiSet().web;
+}
+
 /* ---------- reminders and notifications ---------- */
 const NDEF = {on:false, blocks:true, lead:10, tasks:true, prayer:true, deadlines:true, review:true};
 const NS = () => ({...NDEF, ...(S.settings.notify || {})});
@@ -1179,6 +1403,16 @@ document.addEventListener('click', async e => {
    $('#rType').value = o[3]; $('#rStatus').value = 'Idea'; $('#rTitle').value = o[0]; $('#rVenue').value = o[0]; $('#rLink').value = o[2];
    location.hash = '#today'; setTimeout(() => { $('#rform').hidden = false; $('#rDue').focus(); $('#rform').scrollIntoView({block:'center'}); }, 150);
    toast('Add the deadline, then Save'); return; }
+  case 'aiOpen': aiOpen(); return;
+  case 'aiClose': aiClose(); return;
+  case 'aiSug': aiAsk(b.textContent); return;
+  case 'aiSaveKey': {
+   const v = $('#aiKey').value.trim(); if (!v) { toast('Paste your Groq key first'); return; }
+   if (!/^gsk_[A-Za-z0-9]{20,}$/.test(v)) { toast('That does not look like a Groq key. It starts with gsk_'); return; }
+   if (!SEC.ok()) { toast('This browser cannot store the key safely'); return; }
+   SEC.put('aikey', v).then(() => { $('#aiKey').value = ''; aiUI(); aiRender(); toast('Key saved and encrypted on this device'); }).catch(() => toast('Could not save the key on this device')); return; }
+  case 'aiDelKey': SEC.del('aikey'); aiUI(); aiRender(); toast('Key removed from this device'); return;
+  case 'aiClear': CHAT = []; SEC.del('chat'); aiRender(); toast('Chat history cleared'); return;
   case 'rPrev': rAnchor = rShift(rp, rAnchor, -1); renderReview(); return;
   case 'rNext': rAnchor = rShift(rp, rAnchor, 1); if (rAnchor > todayKey()) rAnchor = todayKey(); renderReview(); return;
   case 'rLast': rAnchor = rShift(rp, todayKey(), -1); renderReview(); window.scrollTo({top:0, behavior:'smooth'}); return;
@@ -1243,6 +1477,12 @@ $('#importFile').addEventListener('change', e => { const f = e.target.files[0]; 
 $('#sCid').addEventListener('change', e => { S.settings.gClientId = e.target.value.trim(); touch('settings'); toast('Client ID saved'); });
 $('#sReciter').addEventListener('change', e => { S.settings.reciter = e.target.value; touch('settings'); AY = null; toast('Reciter saved'); });
 $('#qaform').addEventListener('submit', e => { e.preventDefault(); quickAdd(); });
+$('#aiForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#aiIn').value.trim(); if (!v || aiBusy) return; $('#aiIn').value = ''; $('#aiIn').style.height = ''; aiAsk(v); });
+$('#aiIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); $('#aiForm').requestSubmit(); } });
+$('#aiIn').addEventListener('input', e => { e.target.style.height = ''; e.target.style.height = Math.min(140, e.target.scrollHeight) + 'px'; });
+$('.aimode').addEventListener('click', e => { const b = e.target.closest('[data-am]'); if (!b) return; aiMode = b.dataset.am; $$('.aimode button').forEach(x => x.classList.toggle('on', x === b)); });
+$('#aiWeb').addEventListener('change', e => { S.settings.ai = {...aiSet(), web:e.target.checked}; touch('settings'); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('ai-open')) aiClose(); });
 $('#rseg').addEventListener('click', e => { const b = e.target.closest('[data-rp]'); if (!b) return; rp = b.dataset.rp; rAnchor = todayKey(); renderReview(); });
 ['blocks', 'tasks', 'prayer', 'deadlines', 'review'].forEach(k => $('#n_' + k).addEventListener('change', e => setNotify({[k]:e.target.checked})));
 $('#nLead').addEventListener('change', e => setNotify({lead:+e.target.value}));
