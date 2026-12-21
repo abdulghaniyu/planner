@@ -89,6 +89,11 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 40px}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .pill{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--soft);font-weight:700;font-size:14px}
 .pill.on{background:var(--tealbg);color:#fff;border-color:var(--tealbg)}
+.modal{position:fixed;inset:0;z-index:90;background:rgba(10,12,20,.55);display:flex;align-items:center;justify-content:center;padding:20px}.mbox{background:var(--card);color:var(--ink);border-radius:20px;padding:20px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.35)}.mbox p{margin:0 0 14px;line-height:1.45}.mbox .row{justify-content:flex-end;gap:8px}
+.mic{min-width:44px;padding:0 10px;display:grid;place-items:center;color:var(--ink)}
+.mic.on{background:#e5484d;color:#fff;border-color:#e5484d;animation:micp 1.4s infinite}
+@keyframes micp{0%{box-shadow:0 0 0 0 #e5484d88}70%{box-shadow:0 0 0 10px #e5484d00}100%{box-shadow:0 0 0 0 #e5484d00}}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
 </style>
 </head><body>
 
@@ -266,6 +271,33 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 40px}
 .calbar .btn{min-height:32px}
 .ribbon .rb.cal{background:repeating-linear-gradient(135deg,var(--c) 0 5px,color-mix(in srgb,var(--c) 70%,#fff) 5px 10px);opacity:.9}
 a.ag{text-decoration:none;color:var(--ink)}
+.bnow{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;padding:14px;border-radius:18px;margin-bottom:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--teal) 14%,var(--card)),color-mix(in srgb,var(--acc) 10%,var(--card)));border:1px solid color-mix(in srgb,var(--teal) 25%,var(--line))}
+.bnow .ring{width:64px;height:64px}.bnow circle{transition:stroke-dashoffset .6s}
+.bnow small{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+.bnow b{display:block;font-size:18px;line-height:1.25;overflow-wrap:anywhere}.bnow span{display:block;font-size:13px;color:var(--mute);font-weight:700;margin-top:2px}.bnow .then{color:var(--ink);opacity:.8}
+.fill{margin-top:8px;border:1px dashed color-mix(in srgb,var(--teal) 60%,transparent);background:color-mix(in srgb,var(--teal) 8%,transparent);color:var(--teal);border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;font-weight:800;text-align:left;cursor:pointer;max-width:100%}
+.tl{position:relative;display:grid;gap:2px}
+.tl::before{content:"";position:absolute;left:69px;top:10px;bottom:10px;width:2px;background:var(--line);border-radius:2px}
+.tr{display:grid;grid-template-columns:58px 22px minmax(0,1fr);gap:0 0;align-items:start;border:0;background:none;text-align:left;padding:8px 6px 8px 0;border-radius:14px;width:100%;color:var(--ink);font:inherit;position:relative}
+.tr>time{font-weight:800;font-size:13px;line-height:1.25;text-align:right;padding-right:8px;padding-top:1px}.tr>time small{display:block;font-size:11px;color:var(--mute);font-weight:700}
+.tr>i{width:12px;height:12px;border-radius:50%;background:var(--c,var(--mute));justify-self:center;margin-top:4px;box-shadow:0 0 0 3px var(--card);position:relative;z-index:1}
+.tr b{display:block;font-size:15px;overflow-wrap:anywhere}.tr span{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.tc{border-left:3px solid var(--c);padding:2px 0 2px 10px;border-radius:2px}
+.tr.ag:hover .tc{background:var(--soft)}
+.tr.past{opacity:.5}.tr.past>i{background:var(--mute)}
+.tr.cur>i{width:16px;height:16px;margin-top:2px;box-shadow:0 0 0 3px var(--card),0 0 0 6px color-mix(in srgb,var(--c) 35%,transparent);animation:pulse 2s infinite}
+.tr.cur .tc{background:color-mix(in srgb,var(--c) 10%,var(--card));border-radius:10px;padding:8px 10px}
+@keyframes pulse{50%{box-shadow:0 0 0 3px var(--card),0 0 0 9px color-mix(in srgb,var(--c) 15%,transparent)}}
+@media(prefers-reduced-motion:reduce){.tr.cur>i{animation:none}}
+.tr u{display:block;height:5px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden;text-decoration:none}.tr u s{display:block;height:100%;background:var(--c)}
+.tp{padding-top:2px;padding-bottom:2px}.tp>i{width:10px;height:10px;border-radius:3px;transform:rotate(45deg);margin-top:5px}.tp b{font-size:13px;color:var(--c)}.tp time{color:var(--c)}
+.tg>i{background:var(--card);border:2px dashed var(--line);width:10px;height:10px}
+.tg b{font-size:13px;color:var(--teal)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}.chip{font-style:normal;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px}
+.chip.pr{background:color-mix(in srgb,var(--teal) 14%,transparent);color:var(--teal)}.chip.cl{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+a.tr{text-decoration:none}
+.tr.ag.cur,.tr.ag:hover{background:none;box-shadow:none}
+
 .ag .gc{display:inline-block;font-size:10px;font-weight:800;color:#fff;background:var(--c);border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:2px}
 .bdet{margin-top:10px}.bdet summary{list-style:none;cursor:pointer;display:inline-flex}.bdet summary::-webkit-details-marker{display:none}
 .bdet[open] summary{display:none}
@@ -333,6 +365,7 @@ a.ag{text-decoration:none;color:var(--ink)}
 </section>
 <section data-card="blocks" class="card">
  <div class="ch"><h2>Time blocks</h2><span id="bplanned"></span></div>
+ <div class="bnow" id="bnow" hidden></div>
  <div class="ribwrap"><div class="ribbon" id="ribbon"></div><div class="rlab" id="rlab"></div></div>
  <div class="calbar" id="calbar"></div>
  <div class="agenda" id="agenda"></div>
@@ -432,6 +465,21 @@ audio{width:100%;margin-top:10px}
 .ytcover i{width:64px;height:64px;border-radius:50%;background:#ff3b30;display:grid;place-items:center;box-shadow:0 6px 20px #0006}
 .ytcover i::before{content:"";margin-left:5px;border-style:solid;border-width:12px 0 12px 20px;border-color:transparent transparent transparent #fff}
 .ytadd{display:flex;gap:8px;margin-top:10px}.ytadd input{flex:1;min-height:40px;font-size:15px}
+.watch .ytbox{box-shadow:0 10px 30px #0003}
+.yth{background-size:cover;background-position:center;place-content:end start!important;justify-items:start!important;text-align:left!important;padding:16px!important}
+.yth i{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%)}
+.ytmeta{display:grid;gap:4px}.ytmeta em{font-style:normal;font-size:12px;font-weight:700;letter-spacing:.02em;opacity:.9;text-transform:uppercase}.ytmeta b{font-size:16px;line-height:1.3}
+.ylist{display:grid;gap:4px;margin-top:10px}
+.yv{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center;text-align:left;border:0;background:none;color:inherit;padding:6px;border-radius:12px;font:inherit;cursor:pointer}
+.yv:hover,.yv:focus-visible{background:var(--soft)}
+.yth2{aspect-ratio:16/9;border-radius:10px;background-size:cover;background-position:center;background-color:#0b0f14;position:relative}
+.yth2::after{content:"";position:absolute;right:6px;bottom:6px;width:22px;height:22px;border-radius:50%;background:#000a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 7l9 5-9 5z' fill='white'/%3E%3C/svg%3E") center/14px no-repeat}
+.yvt{display:grid;gap:4px;min-width:0}.yvt b{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.yvt small{color:var(--mute);font-size:12px;font-weight:600}
+.newb{font-style:normal;background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;margin-left:4px}
+.ytaddw{margin-top:10px}.ytaddw summary{cursor:pointer;font-weight:700;color:var(--teal);padding:6px 0}
+.ytadd{flex-wrap:wrap}.ytadd input,.ytadd select{flex:1 1 180px;min-height:40px;font-size:15px}
+@media(max-width:420px){.yv{grid-template-columns:112px 1fr}}
+
 .ytrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 .tasbih{display:grid;justify-items:center;gap:10px;text-align:center}
 .tbtn{width:200px;height:200px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#3f97a0,var(--tealbg));color:#fff;display:grid;place-content:center;box-shadow:0 10px 30px #1f6f7866,inset 0 -6px 0 #0002;position:relative;transition:transform .08s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -473,16 +521,24 @@ audio{width:100%;margin-top:10px}
  <div class="ch"><h2>Name of Allah for today</h2><span id="nameNum"></span></div>
  <div id="name99"><p class="loading">Loading</p></div>
 </section>
-<section class="card">
- <div class="ch"><h2>Watch</h2><span>Lectures and preaching</span></div>
+<section class="card watch">
+ <div class="ch"><h2>Watch</h2><button class="linkb" data-act="ytRefresh">Refresh</button></div>
+ <p class="note" id="ytStamp" style="margin:-6px 0 8px"></p>
  <div class="topics" id="ytchips"></div>
  <div class="ytbox" id="ytbox"></div>
- <form class="ytadd" id="ytadd"><input id="ytUrl" placeholder="Paste a YouTube video, playlist or channel link" aria-label="YouTube link" autocomplete="off"><button class="btn sm">Add</button></form>
- <p class="note" style="margin:6px 0 0">Channels play their newest uploads first. If a video says "Watch on YouTube", its owner has turned off playing in other apps.</p>
+ <div class="ylist" id="ytlist"></div>
+ <details class="ytaddw"><summary>Add a preacher or channel</summary>
+ <form class="ytadd" id="ytadd"><input id="ytUrl" placeholder="YouTube channel ID, channel, playlist or video link" aria-label="YouTube link" autocomplete="off"><input id="ytName" placeholder="Name, for example Afa Ajura" aria-label="Name" autocomplete="off"><select id="ytLang" aria-label="Language"><option value="dag">Dagbani</option><option value="en">English</option><option value="other">Other</option></select><button class="btn sm p">Add</button></form>
+ <p class="note" style="margin:6px 0 0">For a channel: open it on YouTube, tap the channel name, then Share and Copy channel ID, and paste that here. New uploads load once a day.</p></details>
 </section>
 <section class="card">
  <div class="ch"><h2>Lecture series</h2><span>One episode a day</span></div>
  <div class="series" id="series"></div>
+</section>
+<section class="card">
+ <div class="ch"><h2>Books to read along</h2><span>Seerah, hadith, heart</span></div>
+ <div class="books" id="deenBooks"></div>
+ <p class="note">Badges show where to read: free online, free to borrow on Open Library, or the U-M Library.</p>
 </section>
 </div>
 <div class="col">
@@ -737,7 +793,7 @@ textarea.code{width:100%;min-height:90px;font:13px/1.4 "JetBrains Mono",ui-monos
  <div class="aihead"><b>Ask</b><div class="aimode" role="group" aria-label="Where to look"><button data-am="auto" class="on">Auto</button><button data-am="planner">My planner</button><button data-am="evidence">Evidence</button></div><button class="ic" data-act="aiClose" id="aiCloseB" aria-label="Close">&times;</button></div>
  <div class="ailog" id="aiLog" aria-live="polite"></div>
  <div class="aisugg" id="aiSugg"></div>
- <form class="aiform" id="aiForm"><textarea id="aiIn" rows="1" placeholder="Ask a question" aria-label="Ask a question"></textarea><button class="btn p" id="aiSend" aria-label="Send">&#10148;</button></form>
+ <form class="aiform" id="aiForm"><textarea id="aiIn" rows="1" placeholder="Ask a question" aria-label="Ask a question"></textarea><button type="button" class="btn mic" id="aiMic" aria-label="Speak your question" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="btn p" id="aiSend" aria-label="Send">&#10148;</button></form>
  <p class="ainote" id="aiNote"></p>
 </div></div></div>
 <style>

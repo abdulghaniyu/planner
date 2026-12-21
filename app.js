@@ -66,7 +66,7 @@ const blank = () => ({tasks:[], blocks:[], habits:{}, salah:{}, mood:null, notes
 const day = k => S.days[k] || (S.days[k] = blank());
 const stat = (D, n) => { const v = D && D.salah ? D.salah[n] : null; return v === true ? 'ontime' : v || null; };
 const LS = 'dailyplanner.v1';
-function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+function saveLocal() { if (typeof WIPING !== 'undefined' && WIPING) return; try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
 function loadLocal() { try { const v = JSON.parse(localStorage.getItem(LS)); if (v && v.days) { S.days = v.days; S.settings = {...structuredClone(DEF), ...v.settings}; } } catch (e) {} }
 const cget = k => { try { return JSON.parse(localStorage.getItem('c:' + k)); } catch (e) { return null; } };
 const cset = (k, v) => { try { localStorage.setItem('c:' + k, JSON.stringify(v)); } catch (e) { try { Object.keys(localStorage).filter(x => x.startsWith('c:')).forEach(x => localStorage.removeItem(x)); } catch (x) {} } };
@@ -99,20 +99,23 @@ function applySnap(snap) {
 const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
 async function initSync() {
  const cfg = window.FIREBASE_CONFIG;
- if (!cfg || !cfg.apiKey) { syncUI(); return; }
+ if (!cfg || !cfg.apiKey) { authReady = true; syncUI(); return; }
  try {
   const V = '10.12.2';
-  for (const m of ['app','auth','firestore']) await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-${m}-compat.js`);
+  await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-app-compat.js`);
+  await Promise.all(['auth','firestore'].map(m => loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-${m}-compat.js`)));
   firebase.initializeApp(cfg);
   const fs = firebase.firestore();
   try { await fs.enablePersistence({synchronizeTabs:true}); } catch (e) {}
   firebase.auth().getRedirectResult().then(r => { if (r && saveGTok(r.credential)) toast('Google Calendar connected'); }).catch(e => toast(authMsg(e)));
+  try { await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
   firebase.auth().onAuthStateChanged(u => {
+   if (WIPING) return; authReady = true;
    fuser = u; if (unsub) { unsub(); unsub = null; } col = null; synced = false;
    if (u) startSync(u, fs);
    syncUI();
   });
- } catch (e) { syncUI('Sync could not load. Saving on this device.', 'warn'); }
+ } catch (e) { authReady = true; syncUI('Sync could not load. Saving on this device.', 'warn'); }
 }
 function startSync(u, fs) {
  col = fs.collection('users').doc(u.uid).collection('docs');
@@ -130,27 +133,42 @@ function startSync(u, fs) {
   if (applySnap(snap)) { saveLocal(); renderAll(); }
  }, e => syncUI('Sync error: ' + (e.code || e.message), 'warn'));
 }
-/* Sign out removes everything this app keeps on the device. Data first finishes
-   uploading to the account, so nothing is lost; if it cannot, sign-out stops. */
+/* Sign out removes everything this app keeps on the device. Every step has a time
+   limit, and local data is cleared before the slower steps, so nothing can hang it. */
+let WIPING = false, authReady = false;
+const within = (p, ms) => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, ms))]);
+function ask2(msg, yes, no) {
+ return new Promise(res => {
+  const d = document.createElement('div'); d.className = 'modal';
+  d.innerHTML = `<div class="mbox" role="dialog" aria-modal="true"><p>${msg}</p><div class="row"><button class="btn" data-v="0">${no}</button><button class="btn p" data-v="1">${yes}</button></div></div>`;
+  d.addEventListener('click', ev => { const b = ev.target.closest('button[data-v]'); if (!b) return; d.remove(); res(b.dataset.v === '1'); });
+  document.body.appendChild(d);
+ });
+}
 async function signOutClean(btn) {
- if (btn) btn.disabled = true;
- const fs = firebase.firestore(), tmo = ms => new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms));
+ if (WIPING) return;
+ if (btn) { btn.disabled = true; btn.textContent = 'Saving your changes'; }
+ const fs = firebase.firestore();
+ let ok = false;
  try {
   clearTimeout(tmr);
-  await Promise.race([(async () => { for (let i = 0; i < 3; i++) { while (saving) await new Promise(r => setTimeout(r, 150)); await flush(); } while (saving) await new Promise(r => setTimeout(r, 150)); await fs.waitForPendingWrites(); })(), tmo(10000)]);
-  if (dirty.size) throw new Error('timeout');
- } catch (x) {
-  if (btn) btn.disabled = false;
-  toast('Some changes have not reached your account yet. Connect to the internet, then sign out again.'); return;
+  await Promise.race([(async () => { for (let i = 0; i < 3; i++) { while (saving) await new Promise(r => setTimeout(r, 150)); await flush(); } while (saving) await new Promise(r => setTimeout(r, 150)); await fs.waitForPendingWrites(); ok = !dirty.size; })(), new Promise(r => setTimeout(r, 8000))]);
+ } catch (x) { ok = false; }
+ if (!ok && !(await ask2('Some recent changes have not reached your account yet, usually because the internet is slow or off. If you sign out now, those changes are lost.', 'Sign out anyway', 'Stay signed in'))) {
+  if (btn) { btn.disabled = false; btn.textContent = 'Sign out'; } return;
  }
- toast('Signing out and clearing this device');
+ WIPING = true;
+ const cover = document.createElement('div'); cover.className = 'modal'; cover.innerHTML = '<div class="mbox"><p><b>Signing out</b></p><p class="note">Clearing your planner from this device.</p></div>'; document.body.appendChild(cover);
  try { const t = calToken(); if (t && window.google && google.accounts) google.accounts.oauth2.revoke(t, () => {}); } catch (x) {}
  try { if (unsub) { unsub(); unsub = null; } } catch (x) {}
- try { await firebase.auth().signOut(); } catch (x) {}
- try { await fs.terminate(); await fs.clearPersistence(); } catch (x) {}
- await new Promise(res => { try { const r = indexedDB.deleteDatabase('planner-sec'); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch (x) { res(); } setTimeout(res, 3000); });
+ col = null; synced = false; dirty.clear();
  try { localStorage.clear(); sessionStorage.clear(); } catch (x) {}
- location.replace(location.pathname + '#today'); location.reload();
+ S = {days:{}, settings:structuredClone(DEF)};
+ await within(firebase.auth().signOut(), 4000);
+ await within(fs.terminate().then(() => fs.clearPersistence()), 4000);
+ await within(new Promise(res => { const r = indexedDB.deleteDatabase('planner-sec'); r.onsuccess = r.onerror = r.onblocked = res; }), 2000);
+ try { localStorage.clear(); } catch (x) {}
+ location.replace(location.pathname + '#today'); setTimeout(() => location.reload(), 50);
 }
 function authMsg(e) {
  const c = e && e.code || '';
@@ -163,16 +181,18 @@ function authMsg(e) {
 }
 function syncUI(msg, cls) {
  const on = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && window.firebase);
- $('#syncOff').hidden = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey); $('#syncIn').hidden = !on || !!fuser; $('#syncOut').hidden = !fuser; $('#outNote').hidden = !fuser;
+ const hasCfg = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey);
+ $('#syncOff').hidden = hasCfg; $('#syncIn').hidden = !on || !authReady || !!fuser; $('#syncOut').hidden = !fuser; $('#outNote').hidden = !fuser;
  if (fuser) $('#who').textContent = 'Signed in as ' + (fuser.email || 'Google account');
  let text, c;
  if (msg) { text = msg; c = cls; }
+ else if (hasCfg && !authReady) { text = 'Checking sign-in'; c = ''; }
  else if (!on) { text = 'Saved on this device only'; c = 'warn'; }
  else if (!fuser) { text = 'Sync ready. Sign in to turn it on.'; c = 'warn'; }
  else if (!synced) { text = 'Syncing'; c = ''; }
  else { text = 'Synced across your devices'; c = 'ok'; }
  const el = $('#syncState'); el.className = 'sync ' + (c || ''); el.querySelector('span').textContent = text;
- $('#st').textContent = fuser && synced ? 'Synced' : on && fuser ? 'Syncing' : 'This device';
+ $('#st').textContent = hasCfg && !authReady ? 'Checking' : fuser && synced ? 'Synced' : on && fuser ? 'Syncing' : 'This device';
 }
 
 /* ---------- routing ---------- */
@@ -354,16 +374,44 @@ function blocks() {
  let lab = ''; for (let hr = wake; hr <= sleep; hr += 3) lab += `<span style="left:${X(hr * 60)}%">${hr === 24 ? '12a' : fmtT(hr * 60).replace(':00', '').replace(' ', '')}</span>`;
  if ((sleep - wake) % 3) lab += `<span style="left:100%">${sleep === 24 ? '12a' : fmtT(sleep * 60).replace(' ', '')}</span>`;
  $('#rlab').innerHTML = lab;
- const all = D.blocks.reduce((t, b) => t + (b.e - b.s), 0);
- $('#bplanned').textContent = all ? dur(all) + ' planned' : '';
  const items = [...bs.map(b => ({...b, kind:'block'})), ...timed.map(e => ({...e, kind:'cal'}))].sort((p, q) => p.s - q.s);
- $('#agenda').innerHTML = items.length ? items.map(b => {
-  const cal = b.kind === 'cal', c = cal ? b.color : col(b);
+ const dayS = wake * 60, dayE = sleep * 60, catOf = b => b.kind === 'cal' ? b.color : col(b);
+ /* overlaps between blocks or events */
+ const clash = {}; items.forEach((p, i) => items.slice(i + 1).forEach(q => { if (q.s < p.e && p.s < q.e) { (clash[p.id] = clash[p.id] || []).push(q.t); (clash[q.id] = clash[q.id] || []).push(p.t); } }));
+ /* prayer times inside the day (today only, where the times are exact) */
+ const prs = isT && PT ? PRAYERS.map(n => ({n, m:ptMin(n)})).filter(p => p.m != null && p.m >= dayS && p.m < dayE) : [];
+ /* free gaps, counted from now on today */
+ const gaps = []; let cur = isT ? Math.max(dayS, Math.ceil(nm / 5) * 5) : dayS;
+ items.forEach(b => { if (b.s - cur >= 20) gaps.push({s:cur, e:b.s}); cur = Math.max(cur, b.e); });
+ if (dayE - cur >= 20) gaps.push({s:cur, e:dayE});
+ const planned = D.blocks.reduce((t, b) => t + (b.e - b.s), 0), free = gaps.reduce((t, g) => t + (g.e - g.s), 0), nClash = Object.keys(clash).length;
+ $('#bplanned').textContent = [planned ? dur(planned) + ' planned' : '', free ? dur(free) + ' free' + (isT ? ' left' : '') : '', nClash ? nClash + ' overlap' + (nClash > 1 ? 's' : '') : ''].filter(Boolean).join(' · ');
+ const fillName = () => { const used = new Set(D.blocks.map(b => b.t.toLowerCase())); const t = [...D.tasks].sort((p, q) => (q.top ? 1 : 0) - (p.top ? 1 : 0)).find(t => !t.done && !used.has(t.text.toLowerCase())); return t ? t.text : 'Focus time'; };
+ const fillBtn = g => { const s = Math.ceil(g.s / 5) * 5, e = Math.min(g.e, s + 90); const nmF = fillName(); return e - s >= 15 ? `<button class="fill" data-act="bFill" data-t="${esc(nmF)}" data-s="${s}" data-e="${e}">+ ${esc(clip(nmF, 28))}, ${fmtT(s)} to ${fmtT(e)}</button>` : ''; };
+ /* timeline rows */
+ const rows = [...items.map(b => ({m:b.s, k:'b', b})), ...prs.map(p => ({m:p.m, k:'p', p})), ...gaps.map(g => ({m:g.s, k:'g', g}))].sort((p, q) => p.m - q.m || (p.k === 'g' ? 1 : -1));
+ $('#agenda').innerHTML = items.length || gaps.length ? '<div class="tl">' + rows.map(r => {
+  if (r.k === 'p') { const past = isT && nm > r.p.m; return `<div class="tr tp ${past ? 'past' : ''}" style="--c:${WC[winOfPrayer(r.p.n.toLowerCase())]}"><time>${fmtT(r.p.m)}</time><i></i><div><b>${r.p.n}</b>${!past && r.p.m - nm < 90 && isT ? `<span>in ${dur(r.p.m - nm)}</span>` : ''}</div></div>`; }
+  if (r.k === 'g') return `<div class="tr tg"><time>${fmtT(r.g.s)}</time><i></i><div><b>Free · ${dur(r.g.e - r.g.s)}</b><span>until ${fmtT(r.g.e)}</span>${fillBtn(r.g)}</div></div>`;
+  const b = r.b, cal = b.kind === 'cal', c = catOf(b);
   let st = '', note = cal ? b.cal + (b.loc ? ', ' + b.loc : '') : b.c, prog = '';
-  if (isT) { if (nm >= b.e) { st = 'past'; note += ', done'; } else if (nm >= b.s) { st = 'cur'; note += ', now, ' + dur(b.e - nm) + ' left'; prog = `<u><s style="width:${(nm - b.s) / (b.e - b.s) * 100}%"></s></u>`; } else note += ', in ' + dur(b.s - nm); }
-  const inner = `<time>${fmtT(b.s)}<small>${dur(b.e - b.s)}</small></time><i></i><div><b>${esc(b.t)}${cal ? '<span class="gc">Calendar</span>' : ''}</b><span>${esc(note)}</span>${prog}</div>`;
-  return cal ? `<a class="ag ${st}" href="${esc(httpsOnly(b.url))}" target="_blank" rel="noopener" style="--c:${esc(c)}">${inner}</a>` : `<button class="ag ${st}" data-act="eb" data-id="${b.id}" style="--c:${c}">${inner}</button>`;
- }).join('') : '<p class="empty">No blocks yet. Type a time in the bar above, like "write 9-11am", or add one below.</p>';
+  if (isT) { if (nm >= b.e) st = 'past'; else if (nm >= b.s) { st = 'cur'; note += ' · ' + dur(b.e - nm) + ' left'; prog = `<u><s style="width:${(nm - b.s) / (b.e - b.s) * 100}%"></s></u>`; } else note += ' · in ' + dur(b.s - nm); }
+  const pin = prs.filter(p => p.m > b.s && p.m < b.e).map(p => `<em class="chip pr">${p.n} at ${fmtT(p.m)}</em>`).join('');
+  const cl = clash[b.id] ? `<em class="chip cl">Overlaps ${esc(clip(clash[b.id][0], 24))}</em>` : '';
+  const inner = `<time>${fmtT(b.s)}<small>${dur(b.e - b.s)}</small></time><i></i><div class="tc"><b>${esc(b.t)}${cal ? '<span class="gc">Calendar</span>' : ''}</b><span>${esc(note)}${st === 'past' ? ' · done' : ''}</span>${prog}${pin || cl ? `<p class="chips">${pin}${cl}</p>` : ''}</div>`;
+  return cal ? `<a class="tr ag ${st}" href="${esc(httpsOnly(b.url))}" target="_blank" rel="noopener" style="--c:${esc(c)}">${inner}</a>` : `<button class="tr ag ${st}" data-act="eb" data-id="${b.id}" style="--c:${c}">${inner}</button>`;
+ }).join('') + '</div>' : '<p class="empty">No blocks yet. Type a time in the bar above, like "write 9-11am", or add one below.</p>';
+ /* the now card */
+ const nb = $('#bnow');
+ if (!isT || nm < dayS || nm >= dayE) nb.hidden = true;
+ else {
+  nb.hidden = false;
+  const now = items.find(b => nm >= b.s && nm < b.e), next = items.find(b => b.s > nm), np = prs.find(p => p.m > nm), g = gaps.find(x => x.s <= nm + 5 && x.e > nm);
+  const ring = (f, c) => `<svg viewBox="0 0 64 64" class="ring"><circle cx="32" cy="32" r="27" fill="none" stroke="var(--line)" stroke-width="7"/><circle cx="32" cy="32" r="27" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="${169.6 * (1 - f)}" transform="rotate(-90 32 32)"/></svg>`;
+  const then = next ? `Then ${esc(clip(next.t, 30))} at ${fmtT(next.s)}` : np ? `${np.n} at ${fmtT(np.m)}` : 'Nothing else planned';
+  if (now) nb.innerHTML = `${ring((nm - now.s) / (now.e - now.s), catOf(now))}<div><small>Now</small><b>${esc(now.t)}</b><span>${dur(now.e - nm)} left · ends ${fmtT(now.e)}</span><span class="then">${then}</span></div>`;
+  else nb.innerHTML = `${ring(0, 'var(--teal)')}<div><small>Free now</small><b>${next ? 'Next: ' + esc(clip(next.t, 34)) : 'Open time'}</b><span>${next ? 'in ' + dur(next.s - nm) + ', at ' + fmtT(next.s) : 'until ' + fmtT(dayE)}${np && (!next || np.m < next.s) ? ' · ' + np.n + ' in ' + dur(np.m - nm) : ''}</span>${g ? fillBtn(g) : ''}</div>`;
+ }
  const opt = (a, b, v) => { let o = ''; for (let x = a; x <= b; x++) o += `<option value="${x}" ${x === v ? 'selected' : ''}>${x === 24 ? 'midnight' : fmtT(x * 60)}</option>`; return o; };
  $('#wake').innerHTML = opt(3, 12, wake); $('#sleep').innerHTML = opt(18, 24, sleep);
 }
@@ -573,7 +621,7 @@ function tasbihUI() {
  $('#tphr').textContent = TASBIH[ph][0]; $('#tbn').textContent = c; $('#tsub').textContent = TASBIH[ph][1] + ', of ' + len;
  $('#tring').style.strokeDashoffset = 653.5 * (1 - c / len); $('#tTotal').textContent = (D.tasbih || 0) + ' today';
 }
-function loadDeen() { renderSeries(); renderYt(); tasbihUI(); if (!PT) loadPrayer(); else { renderPrayer(); loadQibla(); loadEvents(); } if (!AY) loadAyah(); if (!HD) loadHadith(); if (!NM) loadName(); }
+function loadDeen() { renderSeries(); renderYt(); ytAll(); renderDeenBooks(); tasbihUI(); if (!PT) loadPrayer(); else { renderPrayer(); loadQibla(); loadEvents(); } if (!AY) loadAyah(); if (!HD) loadHadith(); if (!NM) loadName(); }
 
 /* ---------- EXPLORE ---------- */
 const PTOPICS_DEF = [
@@ -860,20 +908,42 @@ function renderList() {
  $('#mylist').innerHTML = L.length ? L.map(x => `<div class="li ${x.done ? 'done' : ''}">${x.img ? `<img src="${esc(httpsOnly(x.img))}" alt="" loading="lazy">` : ''}<div><b>${esc(x.title)}</b><span>${kind(x.kind)}${x.sub ? ', ' + esc(clip(x.sub, 60)) : ''}</span></div><a class="ic" href="${esc(httpsOnly(x.url))}" target="_blank" rel="noopener" aria-label="Open">&#8599;</a><button class="ic" data-act="listDone" data-id="${esc(x.id)}" aria-label="${x.done ? 'Mark not finished' : 'Mark finished'}">${x.done ? '&#8634;' : '&#10003;'}</button><button class="ic" data-act="listDel" data-id="${esc(x.id)}" aria-label="Remove">&times;</button></div>`).join('') : '<p class="empty">Star papers and save books to keep them here.</p>';
 }
 
-/* ---------- YouTube lectures (Deen) ---------- */
+/* ---------- YouTube lectures (Deen): newest uploads, refreshed daily ---------- */
 const YT_DEFAULT = [
- {id:'muktada', name:'Afa Muktada (Dagbani)', note:'Ustaz Abdul Muthalib, Tamale', kind:'channel', ref:'UCGy5teD6-jlofsSYo2MtqQQ'},
- {id:'islamlog', name:'Islam Log: Tamale scholars (Dagbani)', note:'Afa Saeed, Afa Tanko, Afa Mutala, Doctuur Awal and others', kind:'channel', ref:'UCAuGiK548ZKOEgMTFyk74fw'},
- {id:'menk', name:'Mufti Menk', note:'Newest lectures and reminders', kind:'channel', ref:'UCNB_OaI4524fASt8h0IL8dw'},
- {id:'qadhi', name:'Yasir Qadhi: Seerah', note:'Full Seerah series, 104 parts', kind:'playlist', ref:'PLAEA99D24CA2F9A8F'}];
-let ytSel = null, ytPlaying = false;
-const ytList = () => [...YT_DEFAULT, ...(S.settings.yt || [])];
-function ytEmbed(s) {
- const b = 'https://www.youtube-nocookie.com/embed/', q = 'rel=0&modestbranding=1&playsinline=1&autoplay=1';
- if (s.kind === 'video') return b + encodeURIComponent(s.ref) + '?' + q;
- const list = s.kind === 'channel' ? 'UU' + s.ref.slice(2) : s.ref;
- return b + 'videoseries?list=' + encodeURIComponent(list) + '&' + q;
+ {id:'rahma', name:'Rahma TV Ghana', note:'Tamale scholars: khutbahs, tafsir and talks', lang:'dag', kind:'channel', ref:'UCbgaSFERqf4x1kpbb_UhtJg'},
+ {id:'muktada', name:'Afa Muktada', note:'Ustaz Abdul Muthalib, Tamale', lang:'dag', kind:'channel', ref:'UCGy5teD6-jlofsSYo2MtqQQ'},
+ {id:'islamlog', name:'Islam Log', note:'Afa Saeed, Afa Tanko, Afa Mutala, Doctuur Awal and others', lang:'dag', kind:'channel', ref:'UCAuGiK548ZKOEgMTFyk74fw'},
+ {id:'menk', name:'Mufti Menk', note:'Lectures and reminders', lang:'en', kind:'channel', ref:'UCNB_OaI4524fASt8h0IL8dw'},
+ {id:'hoblos', name:'Mohamed Hoblos', note:'Talks and reminders', lang:'en', kind:'channel', ref:'UCZ7fLy9XPl_7lpnh8e94wDQ'},
+ {id:'qadhi', name:'Yasir Qadhi: Seerah', note:'Full Seerah series', lang:'en', kind:'playlist', ref:'PLAEA99D24CA2F9A8F'}];
+const LANGS = {dag:'Dagbani', en:'English', other:'Other'};
+let ytFilter = 'all', ytNow = null, ytPlaying = false, YTERR = {};
+const ytList = () => [...YT_DEFAULT, ...(S.settings.yt || []).map(x => ({lang:'other', ...x}))];
+const ytFeedUrl = s => s.kind === 'channel' ? 'https://www.youtube.com/feeds/videos.xml?channel_id=' + s.ref : 'https://www.youtube.com/feeds/videos.xml?playlist_id=' + s.ref;
+const ytVid = u => { const m = String(u || '').match(/(?:v=|youtu\.be\/|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : ''; };
+async function ytUpdate(s, force) {
+ const k = 'yt:' + s.id; if (s.kind === 'video' || feedBusy[k] || (!force && !feedDue(k))) return;
+ feedBusy[k] = true;
+ try {
+  const j = await rssJSON(ytFeedUrl(s)); YTERR[s.id] = false;
+  feedMerge(k, (j.items || []).map(x => { const v = ytVid(x.link) || String(x.guid || '').replace('yt:video:', ''); return v ? {id:'y' + v, v, t:deEnt(x.title || ''), au:s.name, src:s.id, d:String(x.pubDate || '').replace(' ', 'T') + 'Z'} : null; }).filter(Boolean));
+ } catch (e) { YTERR[s.id] = true; }
+ finally { feedBusy[k] = false; }
 }
+async function ytAll(force) {
+ const L = ytList(); if (!L.some(s => force || feedDue('yt:' + s.id))) return;
+ renderYt(); await Promise.all(L.map(s => ytUpdate(s, force))); renderYt();
+}
+function ytItems() {
+ const L = ytList(), pick = ytFilter;
+ const srcs = L.filter(s => pick === 'all' || s.id === pick || s.lang === pick);
+ let v = [];
+ srcs.forEach(s => { if (s.kind === 'video') v.push({id:'y' + s.ref, v:s.ref, t:s.name, au:'Saved video', src:s.id, d:''}); else v.push(...feedList('yt:' + s.id)); });
+ const seen = new Set(); v = v.filter(x => !seen.has(x.v) && seen.add(x.v));
+ return v.sort((x, y) => String(y.d).localeCompare(String(x.d)));
+}
+const ytThumb = v => 'https://i.ytimg.com/vi/' + encodeURIComponent(v) + '/hqdefault.jpg';
+const ytWhen = d => { if (!d) return ''; const t = new Date(d); if (isNaN(t)) return ''; const days = (Date.now() - t) / 864e5; return days < 1 ? ago(d) : days < 7 ? Math.floor(days) + 'd ago' : t.toLocaleDateString('en-US', {month:'short', day:'numeric', year:t.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'}); };
 function ytWatchUrl(s) { return s.kind === 'video' ? 'https://www.youtube.com/watch?v=' + s.ref : s.kind === 'channel' ? 'https://www.youtube.com/channel/' + s.ref + '/videos' : 'https://www.youtube.com/playlist?list=' + s.ref; }
 function parseYt(u) {
  u = String(u || '').trim(); let m;
@@ -884,14 +954,50 @@ function parseYt(u) {
  return null;
 }
 function renderYt() {
- const L = ytList(); if (!ytSel || !L.some(s => s.id === ytSel)) ytSel = L[0].id;
- const s = L.find(x => x.id === ytSel);
- $('#ytchips').innerHTML = L.map(x => `<button data-act="ytPick" data-id="${esc(x.id)}" class="${x.id === ytSel ? 'on' : ''}">${esc(x.name)}</button>`).join('');
- const custom = (S.settings.yt || []).some(x => x.id === s.id);
- $('#ytbox').innerHTML = ytPlaying ? `<iframe src="${esc(ytEmbed(s))}" title="${esc(s.name)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
-  : `<button class="ytcover" data-act="ytPlay" aria-label="Play ${esc(s.name)}"><i></i><b>${esc(s.name)}</b><span>${esc(s.note || (s.kind === 'channel' ? 'Newest uploads' : s.kind === 'playlist' ? 'Playlist' : 'Video'))}</span></button>`;
- const extra = document.getElementById('ytrow'); if (extra) extra.remove();
- $('#ytbox').insertAdjacentHTML('afterend', `<div class="ytrow" id="ytrow"><a class="linkb" href="${esc(ytWatchUrl(s))}" target="_blank" rel="noopener">Open on YouTube</a>${custom ? `<button class="linkb" data-act="ytDel" data-id="${esc(s.id)}" style="color:var(--acc)">Remove this source</button>` : ''}</div>`);
+ if (!$('#ytbox')) return;
+ const L = ytList(); if (ytFilter !== 'all' && !LANGS[ytFilter] && !L.some(s => s.id === ytFilter)) ytFilter = 'all';
+ const langs = [...new Set(L.map(s => s.lang))];
+ $('#ytchips').innerHTML = [['all', 'Latest'], ...langs.map(l => [l, LANGS[l] || l]), ...L.map(s => [s.id, s.name])].map(([id, n]) => `<button data-act="ytPick" data-id="${esc(id)}" class="${id === ytFilter ? 'on' : ''}">${esc(n)}</button>`).join('');
+ const V = ytItems(), cur = (ytNow && V.find(x => x.v === ytNow.v)) || ytNow || V[0];
+ const busy = L.some(s => feedBusy['yt:' + s.id]);
+ if (ytPlaying && cur) $('#ytbox').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(cur.v)}?rel=0&modestbranding=1&playsinline=1&autoplay=1" title="${esc(cur.t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+ else if (cur) $('#ytbox').innerHTML = `<button class="ytcover yth" data-act="ytPlay" data-v="${esc(cur.v)}" aria-label="Play ${esc(cur.t)}" style="background-image:linear-gradient(180deg,#0000 30%,#000c),url('${esc(ytThumb(cur.v))}')"><i></i><span class="ytmeta"><em>${esc(cur.au)}${cur.d ? ' · ' + esc(ytWhen(cur.d)) : ''}</em><b>${esc(clip(cur.t, 110))}</b></span></button>`;
+ else $('#ytbox').innerHTML = `<div class="ytcover"><b>${busy ? 'Loading the newest lectures' : 'No videos yet'}</b><span>${busy ? 'One moment' : 'Tap Refresh, or add a channel below.'}</span></div>`;
+ const n = PSHOW.yt || PER(), rest = V.filter(x => !cur || x.v !== cur.v);
+ const sel = L.find(s => s.id === ytFilter), custom = sel && (S.settings.yt || []).some(x => x.id === sel.id);
+ const errs = L.filter(s => YTERR[s.id] && (ytFilter === 'all' || ytFilter === s.id || ytFilter === s.lang));
+ $('#ytlist').innerHTML = rest.slice(0, n).map(x => `<button class="yv" data-act="ytPlay" data-v="${esc(x.v)}"><span class="yth2" style="background-image:url('${esc(ytThumb(x.v))}')"></span><span class="yvt"><b>${esc(clip(x.t, 90))}</b><small>${esc(x.au)}${x.d ? ' · ' + esc(ytWhen(x.d)) : ''}${x.added === todayKey() ? ' <i class="newb">New</i>' : ''}</small></span></button>`).join('')
+  + (rest.length > n ? `<button class="btn sm" data-act="ytMore" style="margin-top:8px">Show more (${rest.length - n})</button>` : '')
+  + (sel ? `<div class="ytrow"><span class="note" style="margin:0">${esc(sel.note || '')}</span><span><a class="linkb" href="${esc(ytWatchUrl(sel))}" target="_blank" rel="noopener">Open on YouTube</a>${custom ? ` <button class="linkb" data-act="ytDel" data-id="${esc(sel.id)}" style="color:var(--acc)">Remove</button>` : ''}</span></div>` : '')
+  + (errs.length ? `<p class="note" style="margin-top:8px">Could not refresh ${esc(errs.map(s => s.name).join(', '))} just now. Showing what was saved.</p>` : '');
+ const ks = L.filter(s => s.kind !== 'video').map(s => FEED.last['yt:' + s.id] || 0), last = Math.max(0, ...ks);
+ $('#ytStamp').textContent = busy ? 'Refreshing' : last ? 'Updated ' + (toKeyDate(new Date(last)) === todayKey() ? 'today' : new Date(last).toLocaleDateString('en-US', {month:'short', day:'numeric'})) + ' at ' + new Date(last).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'}) : '';
+}
+
+/* reading for the lecture series */
+const DEEN_BOOKS = [
+ ['The Sealed Nectar', 'Safiur Rahman Mubarakpuri', '', 'Seerah. Goes with the Yasir Qadhi Seerah'],
+ ['Muhammad: His Life Based on the Earliest Sources', 'Martin Lings', '', 'Seerah'],
+ ['In the Footsteps of the Prophet', 'Tariq Ramadan', '', 'Seerah and its lessons'],
+ ['Stories of the Prophets', 'Ibn Kathir', '', 'Goes with the Mufti Menk series'],
+ ['Riyad as-Salihin', 'Imam an-Nawawi', 'https://sunnah.com/riyadussalihin', 'Hadith. Free on Sunnah.com'],
+ ["Forty Hadith of an-Nawawi", 'Imam an-Nawawi', 'https://sunnah.com/nawawi40', 'Hadith. Free on Sunnah.com'],
+ ['Fortress of the Muslim', "Sa'id bin Ali bin Wahf al-Qahtani", '', 'Daily duas and adhkar'],
+ ['Purification of the Heart', 'Hamza Yusuf', '', 'Character and the heart'],
+ ["Don't Be Sad", 'Aaidh ibn Abdullah al-Qarni', '', 'Hope and patience'],
+ ['Reclaim Your Heart', 'Yasmin Mogahed', '', 'Attachment and the heart'],
+ ['Being Muslim: A Practical Guide', 'Asad Tarsin', '', 'Belief and worship basics'],
+ ['Lost Islamic History', 'Firas Alkhateeb', '', 'Islamic civilization'],
+ ['The Ideal Muslim', 'Muhammad Ali al-Hashimi', '', 'Character from Quran and Sunnah'],
+ ['Secrets of Divine Love', 'A. Helwa', '', 'Spirituality']];
+const dbBusy = {v:false};
+async function renderDeenBooks() {
+ const el = $('#deenBooks'); if (!el) return;
+ const n = LSHOW.dbook || PER(), draw = () => { el.innerHTML = DEEN_BOOKS.slice(0, n).map(shelfRow).join('') + (DEEN_BOOKS.length > n ? `<button class="btn sm" data-act="dbMore" style="margin-top:8px">Show more (${DEEN_BOOKS.length - n})</button>` : ''); };
+ draw();
+ if (dbBusy.v) return; dbBusy.v = true;
+ for (const b of DEEN_BOOKS.slice(0, n)) { if (b[2] || OLC[b[0] + '|' + b[1]]) continue; try { await olLookup(b[0], b[1]); } catch (e) { OLC[b[0] + '|' + b[1]] = {acc:'no_ebook', at:0}; } draw(); }
+ dbBusy.v = false;
 }
 /* starfield for the Explore header */
 const stars = (() => {
@@ -1662,9 +1768,13 @@ document.addEventListener('click', async e => {
    if (!BK) return; const L = S.settings.list; if (L.some(x => x.id === 'b' + BK.key)) return;
    L.unshift({id:'b' + BK.key, kind:'book', title:BK.title, sub:BK.authors, img:`https://covers.openlibrary.org/b/id/${BK.cover}-S.jpg`, url:bookAccess(BK)[2], done:false});
    touch('settings'); renderBook(); toast('Saved'); return; }
-  case 'ytPick': ytSel = id; ytPlaying = false; renderYt(); return;
-  case 'ytPlay': ytPlaying = true; renderYt(); return;
-  case 'ytDel': keep(['settings']); S.settings.yt = (S.settings.yt || []).filter(x => x.id !== id); ytSel = null; ytPlaying = false; touch('settings'); renderYt(); toast('Source removed', true); return;
+  case 'bFill': { const b = e.target.closest('[data-s]'), D = day(sel); keep(['d' + sel]); const t = b.dataset.t || 'Focus time'; D.blocks.push({id:uid(), t, s:+b.dataset.s, e:+b.dataset.e, c:'Research'}); touch('d' + sel); renderToday(); toast('Block added: ' + t, true); return; }
+  case 'ytPick': ytFilter = id; ytNow = null; ytPlaying = false; PSHOW.yt = 0; renderYt(); return;
+  case 'ytPlay': { const v = e.target.closest('[data-v]').dataset.v; ytNow = ytItems().find(x => x.v === v) || ytNow; ytPlaying = true; renderYt(); if (e.target.closest('.yv')) $('#ytbox').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  case 'ytMore': PSHOW.yt = (PSHOW.yt || PER()) + PER(); renderYt(); return;
+  case 'ytRefresh': ytAll(true); return;
+  case 'dbMore': LSHOW.dbook = (LSHOW.dbook || PER()) + PER(); renderDeenBooks(); return;
+  case 'ytDel': keep(['settings']); S.settings.yt = (S.settings.yt || []).filter(x => x.id !== id); ytFilter = 'all'; ytNow = null; ytPlaying = false; touch('settings'); renderYt(); toast('Source removed', true); return;
   case 'listDone': { const x = S.settings.list.find(x => x.id === id); if (x) { x.done = !x.done; touch('settings'); renderList(); } return; }
   case 'listDel': keep(['settings']); S.settings.list = S.settings.list.filter(x => x.id !== id); touch('settings'); renderList(); toast('Removed from Saved', true); return;
   case 'savePray': {
@@ -1712,6 +1822,26 @@ $('#sReciter').addEventListener('change', e => { S.settings.reciter = e.target.v
 $('#qaform').addEventListener('submit', e => { e.preventDefault(); quickAdd(); });
 $('#aiForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#aiIn').value.trim(); if (!v || aiBusy) return; $('#aiIn').value = ''; $('#aiIn').style.height = ''; aiAsk(v); });
 $('#aiIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); $('#aiForm').requestSubmit(); } });
+/* voice dictation for the assistant: the browser's own speech recognition */
+(() => {
+ const SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = $('#aiMic'), box = $('#aiIn');
+ if (!SR || !btn) return;
+ btn.hidden = false;
+ let rec = null, base = '', live = false;
+ const stop = () => { if (rec) { try { rec.stop(); } catch (e) {} } };
+ const ui = on => { live = on; btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on); btn.setAttribute('aria-label', on ? 'Stop dictation' : 'Speak your question'); box.placeholder = on ? 'Listening. Speak now' : 'Ask a question'; };
+ btn.addEventListener('click', () => {
+  if (live) { stop(); return; }
+  rec = new SR(); rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = true;
+  base = box.value ? box.value.replace(/\s*$/, ' ') : '';
+  rec.onresult = ev => { let fin = '', tmp = ''; for (let i = 0; i < ev.results.length; i++) { const t = ev.results[i][0].transcript; if (ev.results[i].isFinal) fin += t; else tmp += t; } box.value = (base + fin + tmp).replace(/\s+/g, ' ').trimStart(); box.dispatchEvent(new Event('input')); };
+  rec.onerror = ev => { ui(false); const m = {'not-allowed':'Microphone is blocked. Allow it for this site in your browser settings.', 'service-not-allowed':'Dictation is not available here. Use the microphone on your keyboard instead.', 'no-speech':'No speech heard. Tap the microphone and try again.', 'network':'Dictation needs an internet connection.', 'audio-capture':'No microphone was found.'}[ev.error]; if (m) toast(m); };
+  rec.onend = () => { ui(false); rec = null; box.focus(); };
+  try { rec.start(); ui(true); } catch (e) { ui(false); toast('Could not start dictation. Try again.'); }
+ });
+ $('#aiForm').addEventListener('submit', stop, true);
+ addEventListener('hashchange', stop);
+})();
 $('#aiIn').addEventListener('input', e => { e.target.style.height = ''; e.target.style.height = Math.min(140, e.target.scrollHeight) + 'px'; });
 $('.aimode').addEventListener('click', e => { const b = e.target.closest('[data-am]'); if (!b) return; aiMode = b.dataset.am; $$('.aimode button').forEach(x => x.classList.toggle('on', x === b)); });
 $('#aiWeb').addEventListener('change', e => { S.settings.ai = {...aiSet(), web:e.target.checked}; touch('settings'); });
@@ -1738,9 +1868,12 @@ $('#ytadd').addEventListener('submit', e => {
  e.preventDefault(); const v = $('#ytUrl').value, p = parseYt(v);
  if (!p) { toast('That is not a YouTube link'); return; }
  if (p.err) { toast('For a channel, open it on YouTube, tap Share, then Copy channel ID, and paste that.'); return; }
- const name = p.kind === 'video' ? 'Saved video' : p.kind === 'playlist' ? 'Saved playlist' : 'Saved channel';
- S.settings.yt = [...(S.settings.yt || []), {id:'u' + uid(), name:name + ' ' + ((S.settings.yt || []).length + 1), kind:p.kind, ref:p.ref}];
- ytSel = S.settings.yt[S.settings.yt.length - 1].id; ytPlaying = false; $('#ytUrl').value = ''; touch('settings'); renderYt(); toast('Added. Tap play to watch.');
+ const nm = $('#ytName').value.trim(), lang = $('#ytLang').value;
+ const name = nm || (p.kind === 'video' ? 'Saved video' : p.kind === 'playlist' ? 'Saved playlist' : 'Saved channel') + ' ' + ((S.settings.yt || []).length + 1);
+ if (ytList().some(s => s.ref === p.ref)) { toast('That source is already in Watch'); return; }
+ const s = {id:'u' + uid(), name, lang, kind:p.kind, ref:p.ref};
+ S.settings.yt = [...(S.settings.yt || []), s];
+ ytFilter = s.id; ytNow = null; ytPlaying = false; $('#ytUrl').value = ''; $('#ytName').value = ''; touch('settings'); renderYt(); ytUpdate(s, true).then(renderYt); toast('Added. Its newest videos will load now and refresh every day.');
 });
 $('#qa').addEventListener('input', quickPreview);
 document.addEventListener('keydown', e => {
