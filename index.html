@@ -94,6 +94,44 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 40px}
 .mic.on{background:#e5484d;color:#fff;border-color:#e5484d;animation:micp 1.4s infinite}
 @keyframes micp{0%{box-shadow:0 0 0 0 #e5484d88}70%{box-shadow:0 0 0 10px #e5484d00}100%{box-shadow:0 0 0 0 #e5484d00}}
 @media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.wstat{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:13px;color:var(--mute);font-weight:600;margin:-2px 0 10px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--teal) 9%,transparent)}
+.wstat b{color:var(--ink)}.wsep{opacity:.5}
+.wdot{width:8px;height:8px;border-radius:50%;background:var(--line)}.wdot.on{background:#e5484d;box-shadow:0 0 0 4px #e5484d33}
+.ytslot{position:absolute;inset:0;background:#000}
+.ytdock{position:absolute;z-index:30;border-radius:14px;overflow:hidden;background:#000}
+.ytdock .dockv{position:absolute;inset:0}.ytdock iframe,.ytdock #ytPlayerEl{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ytdock .dockbar{display:none}
+.ytdock.mini{position:fixed;left:12px;bottom:calc(var(--navh) + 14px + env(safe-area-inset-bottom));width:min(280px,58vw);height:auto;box-shadow:0 12px 34px #0007;z-index:45}
+.ytdock.mini .dockv{position:relative;inset:auto;aspect-ratio:16/9}
+.ytdock.mini .dockbar{display:flex;align-items:center;background:#111;color:#fff}
+.dockbar button{border:0;background:none;color:#fff;font:inherit;font-size:12px;font-weight:700;padding:8px 10px;min-height:36px;text-align:left}
+.dockbar button:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dockbar button:last-child{font-size:20px;line-height:1;padding:4px 12px}
+@media(min-width:900px){.ytdock.mini{bottom:20px}}
+.vmode{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 22px calc(24px + env(safe-area-inset-bottom));text-align:center;color:#fff;background:radial-gradient(circle at 50% 35%,#1f6f78 0%,#121a2b 55%,#0b0c14 100%)}
+.vx{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:#ffffff1a;color:#fff;font-size:26px}
+.vtitle{position:absolute;top:calc(22px + env(safe-area-inset-top));left:0;right:0;margin:0;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:12px;opacity:.7;pointer-events:none}
+.vorb{position:relative;width:min(56vw,230px);aspect-ratio:1;border:0;border-radius:50%;background:none;padding:0;cursor:pointer;margin-bottom:8px}
+.vorb i{position:absolute;inset:0;border-radius:50%;transition:transform .4s}
+.vorb i:nth-child(1){background:radial-gradient(circle at 35% 30%,#7fe0e6,#1f6f78 55%,#0d3a40);box-shadow:0 0 60px #3fc1cc66,inset 0 -10px 30px #0006}
+.vorb i:nth-child(2){inset:-14px;border:2px solid #7fe0e655;opacity:0}
+.vorb i:nth-child(3){inset:-30px;border:2px solid #7fe0e633;opacity:0}
+.vmode[data-st=listen] .vorb i:nth-child(1){animation:vbreath 1.6s ease-in-out infinite}
+.vmode[data-st=listen] .vorb i:nth-child(2){animation:vring 1.6s ease-out infinite}
+.vmode[data-st=listen] .vorb i:nth-child(3){animation:vring 1.6s ease-out .5s infinite}
+.vmode[data-st=think] .vorb i:nth-child(1){background:conic-gradient(from 0deg,#7fe0e6,#ff6a3d,#b4527a,#7fe0e6);animation:vspin 1.4s linear infinite}
+.vmode[data-st=speak] .vorb i:nth-child(1){background:radial-gradient(circle at 35% 30%,#ffb38f,#ff6a3d 55%,#7a2a10);box-shadow:0 0 70px #ff6a3d77;animation:vtalk .5s ease-in-out infinite alternate}
+.vmode[data-st=idle] .vorb i:nth-child(1){filter:grayscale(.7) brightness(.75)}
+@keyframes vbreath{50%{transform:scale(1.06)}}@keyframes vring{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.25)}}
+@keyframes vspin{to{transform:rotate(360deg)}}@keyframes vtalk{from{transform:scale(.97)}to{transform:scale(1.05)}}
+@media(prefers-reduced-motion:reduce){.vorb i{animation:none!important}}
+.vst{margin:0;font-weight:800;font-size:18px}
+.vcap{margin:0;max-width:560px;font-size:16px;line-height:1.45;min-height:1.45em;overflow-wrap:anywhere}
+.vcap.you{opacity:.75;font-style:italic}.vcap.ai{max-height:30vh;overflow:auto}
+.vbtns{display:flex;gap:10px;margin-top:8px}.vbtns .btn{min-width:110px;min-height:46px;background:#ffffff1f;color:#fff;border-color:#ffffff33}.vbtns .btn.p{background:#ff6a3d;border-color:#ff6a3d}
+.vnote{margin:0;font-size:12px;opacity:.6;max-width:420px}
+body.vopen{overflow:hidden}
+.vbtn{color:var(--teal)}
 </style>
 </head><body>
 
@@ -524,6 +562,7 @@ audio{width:100%;margin-top:10px}
 <section class="card watch">
  <div class="ch"><h2>Watch</h2><button class="linkb" data-act="ytRefresh">Refresh</button></div>
  <p class="note" id="ytStamp" style="margin:-6px 0 8px"></p>
+ <div class="wstat" id="wStat"></div>
  <div class="topics" id="ytchips"></div>
  <div class="ytbox" id="ytbox"></div>
  <div class="ylist" id="ytlist"></div>
@@ -788,12 +827,23 @@ textarea.code{width:100%;min-height:90px;font:13px/1.4 "JetBrains Mono",ui-monos
  <div id="askHome"></div>
 </main>
 </section>
+<div class="vmode" id="vMode" hidden data-st="off" role="dialog" aria-modal="true" aria-label="Voice mode">
+ <button class="vx" data-act="vEnd" aria-label="End voice mode">&times;</button>
+ <p class="vtitle">Voice mode</p>
+ <button class="vorb" data-act="vTap" aria-label="Talk or interrupt"><i></i><i></i><i></i></button>
+ <p class="vst" id="vSt" aria-live="polite">Listening</p>
+ <p class="vcap you" id="vYou"></p>
+ <p class="vcap ai" id="vAi"></p>
+ <div class="vbtns"><button class="btn" id="vMute" data-act="vMute">Mute</button><button class="btn p" data-act="vEnd">End</button></div>
+ <p class="vnote">Answers are read aloud and also saved in your chat. Uses your free Groq key: about 100 questions a day.</p>
+</div>
+<div class="ytdock" id="ytDock" hidden><div class="dockv"><div id="ytPlayerEl"></div></div><div class="dockbar"><button data-act="ytExpand" id="dockT" aria-label="Open in Deen"></button><button data-act="ytClose" aria-label="Close video">&times;</button></div></div>
 <button class="aifab" id="aiFab" data-act="aiOpen" aria-label="Ask the assistant"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></button>
 <div class="aisheet" id="aiSheet" hidden><div class="aiback" data-act="aiClose"></div><div class="aipanel" id="aiPanel"><div id="aiChat" class="aichat">
  <div class="aihead"><b>Ask</b><div class="aimode" role="group" aria-label="Where to look"><button data-am="auto" class="on">Auto</button><button data-am="planner">My planner</button><button data-am="evidence">Evidence</button></div><button class="ic" data-act="aiClose" id="aiCloseB" aria-label="Close">&times;</button></div>
  <div class="ailog" id="aiLog" aria-live="polite"></div>
  <div class="aisugg" id="aiSugg"></div>
- <form class="aiform" id="aiForm"><textarea id="aiIn" rows="1" placeholder="Ask a question" aria-label="Ask a question"></textarea><button type="button" class="btn mic" id="aiMic" aria-label="Speak your question" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="btn p" id="aiSend" aria-label="Send">&#10148;</button></form>
+ <form class="aiform" id="aiForm"><textarea id="aiIn" rows="1" placeholder="Ask a question" aria-label="Ask a question"></textarea><button type="button" class="btn mic" id="aiMic" aria-label="Speak your question" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="btn vbtn" data-act="vOpen" aria-label="Voice mode: talk with the assistant" title="Voice mode" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></button><button class="btn p" id="aiSend" aria-label="Send">&#10148;</button></form>
  <p class="ainote" id="aiNote"></p>
 </div></div></div>
 <style>

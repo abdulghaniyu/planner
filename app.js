@@ -205,7 +205,7 @@ function route() {
  $$('.nav a').forEach(a => { const on = a.dataset.p === p; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
  window.scrollTo(0, 0); showToast(false);
  if (p === 'today') renderToday();
- if (p !== 'deen' && ytPlaying) { ytPlaying = false; renderYt(); }
+ requestAnimationFrame(dockPlace);
  if (p === 'deen') loadDeen();
  if (p === 'explore') { openTab(tab); stars.start(); } else stars.stop();
  if (p === 'settings') renderSettings();
@@ -621,7 +621,7 @@ function tasbihUI() {
  $('#tphr').textContent = TASBIH[ph][0]; $('#tbn').textContent = c; $('#tsub').textContent = TASBIH[ph][1] + ', of ' + len;
  $('#tring').style.strokeDashoffset = 653.5 * (1 - c / len); $('#tTotal').textContent = (D.tasbih || 0) + ' today';
 }
-function loadDeen() { renderSeries(); renderYt(); ytAll(); renderDeenBooks(); tasbihUI(); if (!PT) loadPrayer(); else { renderPrayer(); loadQibla(); loadEvents(); } if (!AY) loadAyah(); if (!HD) loadHadith(); if (!NM) loadName(); }
+function loadDeen() { renderSeries(); renderYt(); ytAll(); renderDeenBooks(); ytApi().catch(() => {}); tasbihUI(); if (!PT) loadPrayer(); else { renderPrayer(); loadQibla(); loadEvents(); } if (!AY) loadAyah(); if (!HD) loadHadith(); if (!NM) loadName(); }
 
 /* ---------- EXPLORE ---------- */
 const PTOPICS_DEF = [
@@ -960,7 +960,7 @@ function renderYt() {
  $('#ytchips').innerHTML = [['all', 'Latest'], ...langs.map(l => [l, LANGS[l] || l]), ...L.map(s => [s.id, s.name])].map(([id, n]) => `<button data-act="ytPick" data-id="${esc(id)}" class="${id === ytFilter ? 'on' : ''}">${esc(n)}</button>`).join('');
  const V = ytItems(), cur = (ytNow && V.find(x => x.v === ytNow.v)) || ytNow || V[0];
  const busy = L.some(s => feedBusy['yt:' + s.id]);
- if (ytPlaying && cur) $('#ytbox').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(cur.v)}?rel=0&modestbranding=1&playsinline=1&autoplay=1" title="${esc(cur.t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+ if (ytPlaying && cur) $('#ytbox').innerHTML = '<div class="ytslot"></div>';
  else if (cur) $('#ytbox').innerHTML = `<button class="ytcover yth" data-act="ytPlay" data-v="${esc(cur.v)}" aria-label="Play ${esc(cur.t)}" style="background-image:linear-gradient(180deg,#0000 30%,#000c),url('${esc(ytThumb(cur.v))}')"><i></i><span class="ytmeta"><em>${esc(cur.au)}${cur.d ? ' · ' + esc(ytWhen(cur.d)) : ''}</em><b>${esc(clip(cur.t, 110))}</b></span></button>`;
  else $('#ytbox').innerHTML = `<div class="ytcover"><b>${busy ? 'Loading the newest lectures' : 'No videos yet'}</b><span>${busy ? 'One moment' : 'Tap Refresh, or add a channel below.'}</span></div>`;
  const n = PSHOW.yt || PER(), rest = V.filter(x => !cur || x.v !== cur.v);
@@ -971,8 +971,69 @@ function renderYt() {
   + (sel ? `<div class="ytrow"><span class="note" style="margin:0">${esc(sel.note || '')}</span><span><a class="linkb" href="${esc(ytWatchUrl(sel))}" target="_blank" rel="noopener">Open on YouTube</a>${custom ? ` <button class="linkb" data-act="ytDel" data-id="${esc(sel.id)}" style="color:var(--acc)">Remove</button>` : ''}</span></div>` : '')
   + (errs.length ? `<p class="note" style="margin-top:8px">Could not refresh ${esc(errs.map(s => s.name).join(', '))} just now. Showing what was saved.</p>` : '');
  const ks = L.filter(s => s.kind !== 'video').map(s => FEED.last['yt:' + s.id] || 0), last = Math.max(0, ...ks);
+ wUI(); requestAnimationFrame(dockPlace);
  $('#ytStamp').textContent = busy ? 'Refreshing' : last ? 'Updated ' + (toKeyDate(new Date(last)) === todayKey() ? 'today' : new Date(last).toLocaleDateString('en-US', {month:'short', day:'numeric'})) + ' at ' + new Date(last).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'}) : '';
 }
+
+/* ---------- one player that keeps playing across pages, and counts watch time ---------- */
+const YTP = {player:null, ready:false, apiP:null, v:null, au:'', t:'', t0:0, on:false, fb:false};
+function ytApi() {
+ if (window.YT && YT.Player) return Promise.resolve();
+ if (YTP.apiP) return YTP.apiP;
+ YTP.apiP = new Promise((res, rej) => {
+  const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { if (prev) prev(); res(); };
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => rej(new Error('blocked')); document.head.appendChild(s);
+  setTimeout(() => rej(new Error('timeout')), 12000);
+ });
+ YTP.apiP.catch(() => { YTP.apiP = null; });
+ return YTP.apiP;
+}
+function wAdd(sec) {
+ sec = Math.round(sec); if (sec <= 0 || sec > 4 * 3600) return;
+ const k = todayKey(), D = day(k); D.watch = (D.watch || 0) + sec;
+ const ws = {...(D.wsrc || {})}; ws[YTP.au || 'Other'] = (ws[YTP.au || 'Other'] || 0) + sec; D.wsrc = ws;
+ touch('d' + k); wUI();
+}
+const wStart = () => { if (!YTP.on) { YTP.on = true; YTP.t0 = Date.now(); } wUI(); };
+const wStop = () => { if (YTP.on) { YTP.on = false; wAdd((Date.now() - YTP.t0) / 1000); } wUI(); };
+const wFlush = () => { if (YTP.on) { const n = Date.now(), s = (n - YTP.t0) / 1000; YTP.t0 = n; wAdd(s); } };
+setInterval(wFlush, 30000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) wFlush(); });
+addEventListener('pagehide', wFlush);
+function wSecs(keys) { return keys.reduce((t, k) => t + ((S.days[k] || {}).watch || 0), 0) + (YTP.on && keys.includes(todayKey()) ? (Date.now() - YTP.t0) / 1000 : 0); }
+function wUI() {
+ const el = $('#wStat'); if (!el) return;
+ const t = todayKey(), wk = [...Array(7)].map((_, i) => addDays(t, -i)), m = Math.round(wSecs([t]) / 60), w = Math.round(wSecs(wk) / 60);
+ el.innerHTML = `<span class="wdot ${YTP.on ? 'on' : ''}"></span><b>${dur(m)}</b> watched today<span class="wsep">·</span><b>${dur(w)}</b> in the last 7 days`;
+}
+function dockPlace() {
+ const d = $('#ytDock'); if (!d || d.hidden) return;
+ const box = $('#ytbox');
+ if (page === 'deen' && box && box.offsetParent) { const r = box.getBoundingClientRect(); d.classList.remove('mini'); d.style.cssText = `left:${r.left + scrollX}px;top:${r.top + scrollY}px;width:${r.width}px;height:${r.height}px`; }
+ else { d.classList.add('mini'); d.style.cssText = ''; }
+}
+async function ytOpen(it) {
+ Object.assign(YTP, {v:it.v, au:it.au, t:it.t});
+ const d = $('#ytDock'); d.hidden = false; $('#dockT').textContent = it.t; dockPlace();
+ try {
+  if (YTP.fb) throw new Error('fallback');
+  await ytApi();
+  if (YTP.player && YTP.ready) { wStop(); YTP.player.loadVideoById(it.v); return; }
+  if (!YTP.player) YTP.player = new YT.Player('ytPlayerEl', {host:'https://www.youtube-nocookie.com', videoId:it.v, playerVars:{autoplay:1, playsinline:1, rel:0, modestbranding:1},
+   events:{onReady:e => { YTP.ready = true; try { e.target.playVideo(); } catch (x) {} }, onStateChange:e => { if (e.data === 1) wStart(); else wStop(); }}});
+ } catch (e) {
+  YTP.fb = true;
+  const f = document.createElement('iframe'); f.id = 'ytPlayerEl'; f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(it.v) + '?rel=0&modestbranding=1&playsinline=1&autoplay=1';
+  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
+  $('#ytPlayerEl').replaceWith(f); toast('Playing. Watch time could not be counted for this video.');
+ }
+}
+function ytClose() {
+ wStop(); try { if (YTP.player && YTP.ready) YTP.player.stopVideo(); } catch (e) {}
+ if (YTP.fb) { const f = $('#ytPlayerEl'); if (f) f.src = 'about:blank'; }
+ $('#ytDock').hidden = true; ytPlaying = false; renderYt();
+}
+addEventListener('resize', dockPlace);
 
 /* reading for the lecture series */
 const DEEN_BOOKS = [
@@ -1155,16 +1216,16 @@ function rRange(p, k) {
 function rShift(p, k, n) { const d = fromKey(k); if (p === 'week') return addDays(k, 7 * n); if (p === 'month') return key(new Date(d.getFullYear(), d.getMonth() + n, 1)); return key(new Date(d.getFullYear() + n, 0, 1)); }
 function rDays(r) { const out = [], t = todayKey(); for (let k = r.s; k <= r.e && out.length < 400; k = addDays(k, 1)) out.push({k, past:k <= t}); return out; }
 function rStats(r) {
- const days = rDays(r), z = {days:days.filter(x => x.past).length, tasks:0, done:0, top:0, topDone:0, pray:0, ontime:0, jamaah:0, late:0, missed:0, focus:0, blocks:{}, blockMin:0, hab:{}, moods:[0, 0, 0, 0, 0], moodN:0, moodSum:0, closed:0, tasbih:0, good:[], active:0, perDay:{}};
+ const days = rDays(r), z = {days:days.filter(x => x.past).length, tasks:0, done:0, top:0, topDone:0, pray:0, ontime:0, jamaah:0, late:0, missed:0, focus:0, watch:0, wsrc:{}, blocks:{}, blockMin:0, hab:{}, moods:[0, 0, 0, 0, 0], moodN:0, moodSum:0, closed:0, tasbih:0, good:[], active:0, perDay:{}};
  days.forEach(({k, past}) => {
   const D = S.days[k]; if (!D) return;
-  const any = (D.tasks || []).length || (D.blocks || []).length || Object.keys(D.habits || {}).length || Object.keys(D.salah || {}).length || D.mood != null || D.focus;
+  const any = (D.tasks || []).length || (D.blocks || []).length || Object.keys(D.habits || {}).length || Object.keys(D.salah || {}).length || D.mood != null || D.focus || D.watch;
   if (any) z.active++;
   const dn = (D.tasks || []).filter(t => t.done).length;
   z.tasks += (D.tasks || []).length; z.done += dn; z.perDay[k] = dn;
   (D.tasks || []).forEach(t => { if (t.top) { z.top++; if (t.done) z.topDone++; } });
   PRAYERS.forEach(n => { const s = stat(D, n); if (s) { z.pray++; z[s] = (z[s] || 0) + 1; } });
-  z.focus += D.focus || 0; z.tasbih += D.tasbih || 0; if (D.closed) z.closed++;
+  z.focus += D.focus || 0; z.tasbih += D.tasbih || 0; z.watch += D.watch || 0; Object.entries(D.wsrc || {}).forEach(([n, s]) => { z.wsrc[n] = (z.wsrc[n] || 0) + s; }); if (D.closed) z.closed++;
   (D.blocks || []).forEach(b => { const m = Math.max(0, (b.e || 0) - (b.s || 0)); z.blocks[b.c || 'Other'] = (z.blocks[b.c || 'Other'] || 0) + m; z.blockMin += m; });
   Object.keys(D.habits || {}).forEach(h => { if (D.habits[h]) z.hab[h] = (z.hab[h] || 0) + 1; });
   if (D.mood != null && MOODS[D.mood]) { z.moods[D.mood]++; z.moodN++; z.moodSum += D.mood; }
@@ -1198,6 +1259,7 @@ function renderReview() {
   [pct(z.ontime + z.jamaah, prayPossible) + '%', 'Prayers on time or in jamaah', delta(pct(z.ontime + z.jamaah, prayPossible), pct(zp.ontime + zp.jamaah, zp.days * 5), ' pts')],
   [z.jamaah, 'Prayers in jamaah', delta(z.jamaah, zp.jamaah)],
   [dur(z.focus), 'Focused time', delta(z.focus, zp.focus, 'min')],
+  [dur(z.watch / 60), 'Islamic lectures watched' + (Object.keys(z.wsrc).length ? '<small style="display:block;font-size:12px;color:var(--mute)">Most: ' + esc(Object.entries(z.wsrc).sort((p, q) => q[1] - p[1])[0][0]) + '</small>' : ''), delta(Math.round(z.watch / 60), Math.round(zp.watch / 60), 'min')],
   [dur(z.blockMin), 'Time planned in blocks', delta(z.blockMin, zp.blockMin, 'min')],
   [pct(habDone, habN) + '%', 'Habits kept', delta(pct(habDone, habN), pct(habDoneP, habNP), ' pts')],
   [z.closed, 'Days closed with a review', delta(z.closed, zp.closed)]
@@ -1263,7 +1325,7 @@ function renderReview() {
 function reviewText() {
  const r = rRange(rp, rAnchor), z = rStats(r), RV = (S.settings.reviews || {})[r.key] || {}, L = [];
  L.push('Review: ' + r.label, '');
- L.push('Tasks done: ' + z.done + ' of ' + z.tasks + ' (' + pct(z.done, z.tasks) + '%)', 'Top priorities done: ' + z.topDone + ' of ' + z.top, 'Prayers on time or in jamaah: ' + pct(z.ontime + z.jamaah, z.days * 5) + '% (' + z.jamaah + ' in jamaah)', 'Focused time: ' + dur(z.focus), 'Planned time: ' + dur(z.blockMin));
+ L.push('Tasks done: ' + z.done + ' of ' + z.tasks + ' (' + pct(z.done, z.tasks) + '%)', 'Top priorities done: ' + z.topDone + ' of ' + z.top, 'Prayers on time or in jamaah: ' + pct(z.ontime + z.jamaah, z.days * 5) + '% (' + z.jamaah + ' in jamaah)', 'Focused time: ' + dur(z.focus), 'Islamic lectures watched: ' + dur(z.watch / 60), 'Planned time: ' + dur(z.blockMin));
  Object.entries(z.blocks).sort((p, q) => q[1] - p[1]).forEach(([c, m]) => L.push('  ' + c + ': ' + dur(m)));
  S.settings.habits.forEach(h => L.push('Habit, ' + h.name + ': ' + (z.hab[h.id] || 0) + ' of ' + z.days + ' days'));
  if (z.good.length) { L.push('', 'Good things:'); z.good.slice(-10).forEach(([k, g]) => L.push('  ' + k + ': ' + g)); }
@@ -1475,8 +1537,8 @@ function webLinks(msg) {
  const walk = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(walk); if (typeof o.url === 'string' && /^https:\/\//.test(o.url) && !seen.has(o.url)) { seen.add(o.url); out.push({t:o.title || host(o.url), url:o.url}); } Object.values(o).forEach(walk); };
  walk(msg && msg.executed_tools); return out.slice(0, 8);
 }
-async function aiAsk(q) {
- if (aiBusy) return; const key = await aiKey();
+async function aiAsk(q, opt) {
+ if (aiBusy) return; const VOICE = !!(opt && opt.voice); const key = await aiKey();
  CHAT.push({r:'u', c:q}); aiRender();
  if (!key) { CHAT.push({r:'sys', c:'Add your free Groq key in Settings, AI assistant, to start asking.', go:'settings'}); aiRender(); aiSaveChat(); return; }
  aiBusy = true; const status = {r:'a', c:'', busy:'Reading your planner'}; CHAT.push(status); aiRender();
@@ -1493,7 +1555,7 @@ async function aiAsk(q) {
   const user = 'PLANNER DATA:\n' + aiSnapshot() + (mode === 'evidence' ? '\n\nSOURCES:\n' + srcText : '') + '\n\nQUESTION: ' + q;
   const web = mode === 'evidence' && aiSet().web;
   status.busy = web ? 'Thinking and searching the web' : 'Thinking'; aiRender();
-  const base = {messages:[{role:'system', content:AI_SYS}, ...hist, {role:'user', content:user}], temperature:0.2, max_completion_tokens:1400};
+  const base = {messages:[{role:'system', content:AI_SYS + (VOICE ? '\n\nVOICE MODE: the user is talking to you out loud and will hear your answer read aloud. Answer in two to four short, natural spoken sentences. No lists, tables, headings, markdown, links or source tags in the sentences. Keep the same evidence rules: if sources do not support an answer, say so plainly. If more detail would help, say it is on the screen.' : '')}, ...hist, {role:'user', content:user}], temperature:0.2, max_completion_tokens:1400};
   const tries = [
    {...base, model:AI_MODELS[0], reasoning_effort:'low', ...(web ? {tools:[{type:'browser_search'}], tool_choice:'auto'} : mode === 'planner' ? {tools:AI_TOOLS, tool_choice:'auto'} : {})},
    {...base, model:AI_MODELS[0], ...(mode === 'planner' ? {tools:AI_TOOLS, tool_choice:'auto'} : {})},
@@ -1769,12 +1831,18 @@ document.addEventListener('click', async e => {
    L.unshift({id:'b' + BK.key, kind:'book', title:BK.title, sub:BK.authors, img:`https://covers.openlibrary.org/b/id/${BK.cover}-S.jpg`, url:bookAccess(BK)[2], done:false});
    touch('settings'); renderBook(); toast('Saved'); return; }
   case 'bFill': { const b = e.target.closest('[data-s]'), D = day(sel); keep(['d' + sel]); const t = b.dataset.t || 'Focus time'; D.blocks.push({id:uid(), t, s:+b.dataset.s, e:+b.dataset.e, c:'Research'}); touch('d' + sel); renderToday(); toast('Block added: ' + t, true); return; }
-  case 'ytPick': ytFilter = id; ytNow = null; ytPlaying = false; PSHOW.yt = 0; renderYt(); return;
-  case 'ytPlay': { const v = e.target.closest('[data-v]').dataset.v; ytNow = ytItems().find(x => x.v === v) || ytNow; ytPlaying = true; renderYt(); if (e.target.closest('.yv')) $('#ytbox').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  case 'ytPick': ytFilter = id; if (!ytPlaying) ytNow = null; PSHOW.yt = 0; renderYt(); return;
+  case 'ytPlay': { const v = e.target.closest('[data-v]').dataset.v; ytNow = ytItems().find(x => x.v === v) || ytNow; ytPlaying = true; renderYt(); if (ytNow) ytOpen(ytNow); if (e.target.closest('.yv')) $('#ytbox').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  case 'vOpen': VM.open(); return;
+  case 'vEnd': VM.close(); return;
+  case 'vTap': VM.tap(); return;
+  case 'vMute': VM.mute(); return;
+  case 'ytClose': ytClose(); return;
+  case 'ytExpand': location.hash = '#deen'; return;
   case 'ytMore': PSHOW.yt = (PSHOW.yt || PER()) + PER(); renderYt(); return;
   case 'ytRefresh': ytAll(true); return;
   case 'dbMore': LSHOW.dbook = (LSHOW.dbook || PER()) + PER(); renderDeenBooks(); return;
-  case 'ytDel': keep(['settings']); S.settings.yt = (S.settings.yt || []).filter(x => x.id !== id); ytFilter = 'all'; ytNow = null; ytPlaying = false; touch('settings'); renderYt(); toast('Source removed', true); return;
+  case 'ytDel': keep(['settings']); S.settings.yt = (S.settings.yt || []).filter(x => x.id !== id); ytFilter = 'all'; ytNow = null; touch('settings'); renderYt(); toast('Source removed', true); return;
   case 'listDone': { const x = S.settings.list.find(x => x.id === id); if (x) { x.done = !x.done; touch('settings'); renderList(); } return; }
   case 'listDel': keep(['settings']); S.settings.list = S.settings.list.filter(x => x.id !== id); touch('settings'); renderList(); toast('Removed from Saved', true); return;
   case 'savePray': {
@@ -1822,6 +1890,86 @@ $('#sReciter').addEventListener('change', e => { S.settings.reciter = e.target.v
 $('#qaform').addEventListener('submit', e => { e.preventDefault(); quickAdd(); });
 $('#aiForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#aiIn').value.trim(); if (!v || aiBusy) return; $('#aiIn').value = ''; $('#aiIn').style.height = ''; aiAsk(v); });
 $('#aiIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); $('#aiForm').requestSubmit(); } });
+/* ---------- voice mode: talk with the assistant, it answers out loud ---------- */
+const VM = (() => {
+ const SR = window.SpeechRecognition || window.webkitSpeechRecognition, TTS = window.speechSynthesis;
+ const ok = !!(SR && TTS);
+ let st = 'off', rec = null, muted = false, quiet = 0, voice = null;
+ const el = id => document.getElementById(id);
+ function pickVoice() {
+  const vs = TTS.getVoices(), lang = (navigator.language || 'en-US').slice(0, 2);
+  const en = vs.filter(v => v.lang && v.lang.toLowerCase().startsWith(lang === 'en' ? 'en' : lang));
+  voice = en.find(v => /natural|premium|enhanced|samantha|google us english|aria|jenny/i.test(v.name)) || en.find(v => v.default) || en[0] || vs[0] || null;
+ }
+ if (ok) { pickVoice(); TTS.onvoiceschanged = pickVoice; }
+ function set(s, msg) {
+  st = s; const o = el('vMode'); if (!o) return;
+  o.dataset.st = s;
+  el('vSt').textContent = msg || {listen:'Listening', think:'Thinking', speak:'Speaking. Tap the circle to interrupt', idle:'Paused. Tap the circle to talk'}[s] || '';
+  el('vMute').textContent = muted ? 'Unmute' : 'Mute';
+ }
+ const clean = t => String(t || '').replace(/\[(?:P|F|W)?\d+\]/g, '').replace(/https?:\/\/\S+/g, '').replace(/[#*_`>|]/g, '').replace(/^\s*[-•]\s*/gm, '').split(/\n\s*Sources?:/i)[0].replace(/\s+/g, ' ').replace(/ ([.,!?;:])/g, '$1').trim();
+ function speak(text) {
+  return new Promise(res => {
+   const parts = clean(text).match(/[^.!?]+[.!?]*/g) || [];
+   if (!parts.length) { res(); return; }
+   set('speak'); let i = 0;
+   const next = () => {
+    if (st !== 'speak' || i >= parts.length) { res(); return; }
+    const u = new SpeechSynthesisUtterance(parts[i++].trim()); if (voice) { u.voice = voice; u.lang = voice.lang; }
+    u.rate = 1; u.onend = next; u.onerror = next; TTS.speak(u);
+   };
+   next();
+  });
+ }
+ function listen() {
+  if (st === 'off') return;
+  if (muted) { set('idle', 'Microphone muted. Tap Unmute to talk'); return; }
+  try { rec && rec.abort(); } catch (e) {}
+  rec = new SR(); rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = false;
+  let fin = '';
+  rec.onresult = ev => { let t = ''; fin = ''; for (let i = 0; i < ev.results.length; i++) { if (ev.results[i].isFinal) fin += ev.results[i][0].transcript; else t += ev.results[i][0].transcript; } el('vYou').textContent = (fin + t).trim(); };
+  rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { set('idle', 'Microphone is blocked. Allow it for this site in your browser settings.'); st = 'idle'; } };
+  rec.onend = () => {
+   rec = null; if (st !== 'listen') return;
+   const q = fin.trim();
+   if (!q) { quiet++; if (quiet >= 3) set('idle'); else listen(); return; }
+   quiet = 0; ask(q);
+  };
+  set('listen'); el('vYou').textContent = '';
+  try { rec.start(); } catch (e) { set('idle'); }
+ }
+ async function ask(q) {
+  set('think'); el('vAi').textContent = '';
+  if (aiBusy) { set('idle', 'Still answering the last question'); return; }
+  const n = CHAT.length;
+  await aiAsk(q, {voice:true});
+  if (st === 'off') return;
+  const reply = CHAT.slice(n).reverse().find(m => m.r === 'a' && m.c) || CHAT.slice(n).reverse().find(m => m.r === 'err' || m.r === 'sys');
+  const txt = reply ? reply.c : 'Sorry, I did not get an answer.';
+  el('vAi').textContent = clean(txt);
+  await speak(reply && reply.r === 'a' && reply.done && reply.done.length ? txt + ' ' + reply.done.map(d => d.msg).join('. ') + '.' : txt);
+  if (st === 'speak') listen();
+ }
+ function open() {
+  if (!ok) { toast('Voice mode needs Safari, Chrome or Edge'); return; }
+  aiLoadChat && aiLoadChat();
+  TTS.cancel(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; TTS.speak(u); /* unlocks speech on iPhone, inside the tap */
+  muted = false; quiet = 0; el('vMode').hidden = false; document.body.classList.add('vopen');
+  el('vYou').textContent = ''; el('vAi').textContent = 'Ask about your day, your tasks or an evidence question.';
+  st = 'listen'; listen();
+ }
+ function close() { st = 'off'; try { rec && rec.abort(); } catch (e) {} rec = null; TTS.cancel(); el('vMode').hidden = true; document.body.classList.remove('vopen'); aiRender(); }
+ function tap() {
+  if (st === 'speak') { st = 'listen'; TTS.cancel(); listen(); }
+  else if (st === 'idle') { muted = false; quiet = 0; st = 'listen'; listen(); }
+  else if (st === 'listen') { try { rec && rec.stop(); } catch (e) {} }
+ }
+ function mute() { muted = !muted; if (muted) { try { rec && rec.abort(); } catch (e) {} TTS.cancel(); st = 'idle'; set('idle', 'Microphone muted. Tap Unmute to talk'); } else { quiet = 0; st = 'listen'; listen(); } }
+ return {ok, open, close, tap, mute, get state() { return st; }};
+})();
+if (VM.ok) $$('.vbtn').forEach(b => b.hidden = false);
+
 /* voice dictation for the assistant: the browser's own speech recognition */
 (() => {
  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = $('#aiMic'), box = $('#aiIn');
@@ -1920,7 +2068,7 @@ document.addEventListener('error', e => { if (e.target && e.target.tagName === '
 
 /* ---------- start ---------- */
 let lastDay = todayKey();
-setInterval(() => { if (page === 'deen') countdown(); }, 1000);
+setInterval(() => { if (page === 'deen') { countdown(); dockPlace(); } if (YTP.on && Date.now() % 15000 < 1000) wUI(); }, 1000);
 setInterval(() => {
  if (todayKey() !== lastDay) { if (sel === lastDay) sel = todayKey(); lastDay = todayKey(); PT = AY = HD = BK = BLIST = CALLS = EVS = NM = null; PAP = {}; loadPrayer(); setTimeout(feedAll, 5000); }
  if (page === 'today') { hdr(); salahToday(); tasks(); if (sel === todayKey()) blocks(); }
