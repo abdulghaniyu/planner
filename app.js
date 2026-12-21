@@ -130,6 +130,28 @@ function startSync(u, fs) {
   if (applySnap(snap)) { saveLocal(); renderAll(); }
  }, e => syncUI('Sync error: ' + (e.code || e.message), 'warn'));
 }
+/* Sign out removes everything this app keeps on the device. Data first finishes
+   uploading to the account, so nothing is lost; if it cannot, sign-out stops. */
+async function signOutClean(btn) {
+ if (btn) btn.disabled = true;
+ const fs = firebase.firestore(), tmo = ms => new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms));
+ try {
+  clearTimeout(tmr);
+  await Promise.race([(async () => { for (let i = 0; i < 3; i++) { while (saving) await new Promise(r => setTimeout(r, 150)); await flush(); } while (saving) await new Promise(r => setTimeout(r, 150)); await fs.waitForPendingWrites(); })(), tmo(10000)]);
+  if (dirty.size) throw new Error('timeout');
+ } catch (x) {
+  if (btn) btn.disabled = false;
+  toast('Some changes have not reached your account yet. Connect to the internet, then sign out again.'); return;
+ }
+ toast('Signing out and clearing this device');
+ try { const t = calToken(); if (t && window.google && google.accounts) google.accounts.oauth2.revoke(t, () => {}); } catch (x) {}
+ try { if (unsub) { unsub(); unsub = null; } } catch (x) {}
+ try { await firebase.auth().signOut(); } catch (x) {}
+ try { await fs.terminate(); await fs.clearPersistence(); } catch (x) {}
+ await new Promise(res => { try { const r = indexedDB.deleteDatabase('planner-sec'); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch (x) { res(); } setTimeout(res, 3000); });
+ try { localStorage.clear(); sessionStorage.clear(); } catch (x) {}
+ location.replace(location.pathname + '#today'); location.reload();
+}
 function authMsg(e) {
  const c = e && e.code || '';
  if (/wrong-password|invalid-credential|user-not-found/.test(c)) return 'Email or password is not right.';
@@ -141,7 +163,7 @@ function authMsg(e) {
 }
 function syncUI(msg, cls) {
  const on = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && window.firebase);
- $('#syncOff').hidden = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey); $('#syncIn').hidden = !on || !!fuser; $('#syncOut').hidden = !fuser;
+ $('#syncOff').hidden = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey); $('#syncIn').hidden = !on || !!fuser; $('#syncOut').hidden = !fuser; $('#outNote').hidden = !fuser;
  if (fuser) $('#who').textContent = 'Signed in as ' + (fuser.email || 'Google account');
  let text, c;
  if (msg) { text = msg; c = cls; }
@@ -1659,7 +1681,7 @@ document.addEventListener('click', async e => {
    try { a === 'emIn' ? await firebase.auth().signInWithEmailAndPassword(em, pw) : await firebase.auth().createUserWithEmailAndPassword(em, pw); $('#pw').value = ''; }
    catch (x) { toast(authMsg(x)); } return; }
   case 'emReset': { const em = $('#em').value.trim(); if (!em) { toast('Type your email first'); return; } try { await firebase.auth().sendPasswordResetEmail(em); toast('Reset email sent to ' + em); } catch (x) { toast(authMsg(x)); } return; }
-  case 'signout': await firebase.auth().signOut(); toast('Signed out. Your data stays on this device.'); return;
+  case 'signout': signOutClean(e.target.closest('button')); return;
   case 'export': {
    const blob = new Blob([JSON.stringify(S, null, 1)], {type:'application/json'}), u = URL.createObjectURL(blob), l = document.createElement('a');
    l.href = u; l.download = 'planner-backup-' + todayKey() + '.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); return; }
