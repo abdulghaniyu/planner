@@ -57,7 +57,7 @@ const EVENTS = [['Ramadan begins',1,9],['Eid al-Fitr',1,10],['Day of Arafah',9,1
 const TASBIH = [['سُبْحَانَ ٱللَّٰهِ','SubhanAllah',33],['ٱلْحَمْدُ لِلَّٰهِ','Alhamdulillah',33],['ٱللَّٰهُ أَكْبَرُ','Allahu Akbar',34]];
 const DEF = {habits:[{id:'h1',name:'Read Quran'},{id:'h2',name:'Morning adhkar'},{id:'h3',name:'Read 20 pages'},{id:'h4',name:'Move 30 minutes'}],
  wake:5, sleep:23, city:'Ann Arbor', state:'MI', country:'US', method:2, school:0, reciter:'ar.alafasy', nasaKey:'',
- subjects:['islam','science','astronomy','history','fantasy'], series:{menk:0, qadhi:0}, list:[], research:[], gClientId:''};
+ subjects:['islam','science','astronomy','history','fantasy'], series:{menk:0, qadhi:0}, list:[], research:[], gClientId:'', reviews:{}};
 
 /* ---------- state ---------- */
 let S = {days:{}, settings:structuredClone(DEF)};
@@ -154,7 +154,7 @@ function syncUI(msg, cls) {
 }
 
 /* ---------- routing ---------- */
-const PAGES = ['today','deen','explore','settings'];
+const PAGES = ['today','deen','explore','review','settings'];
 let page = 'today';
 function route() {
  let p = location.hash.slice(1); if (p === 'discover') p = 'explore'; if (!PAGES.includes(p)) p = 'today';
@@ -167,6 +167,7 @@ function route() {
  if (p === 'deen') loadDeen();
  if (p === 'explore') { openTab(tab); stars.start(); } else stars.stop();
  if (p === 'settings') renderSettings();
+ if (p === 'review') renderReview();
 }
 addEventListener('hashchange', route);
 
@@ -873,8 +874,143 @@ function makeIcs(evts) {
  return L.join('\r\n') + '\r\n';
 }
 
+/* ---------- weekly, monthly and yearly review ---------- */
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const RPROMPTS = {
+ week:[['a','What went well this week?'],['b','What did not go as planned, and why?'],['c','What are my top three priorities for next week?']],
+ month:[['a','What were my biggest wins this month?'],['b','What should I start, stop or change?'],['c','What is my main focus for next month?']],
+ year:[['a','What am I most proud of this year?'],['b','What did I learn, and what would I do differently?'],['c','What are my intentions for next year?']]};
+let rp = 'week', rAnchor = todayKey();
+const wkStart = k => addDays(k, -((fromKey(k).getDay() + 6) % 7));
+function rRange(p, k) {
+ const d = fromKey(k);
+ if (p === 'week') { const s = wkStart(k), e = addDays(s, 6), sd = fromKey(s), ed = fromKey(e);
+  return {s, e, key:'w' + s, label:MON[sd.getMonth()] + ' ' + sd.getDate() + ' to ' + (sd.getMonth() === ed.getMonth() ? '' : MON[ed.getMonth()] + ' ') + ed.getDate() + ', ' + ed.getFullYear(), noun:'week'}; }
+ if (p === 'month') { const s = key(new Date(d.getFullYear(), d.getMonth(), 1)), e = key(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+  return {s, e, key:'m' + s.slice(0, 7), label:d.toLocaleDateString('en-US', {month:'long', year:'numeric'}), noun:'month'}; }
+ return {s:d.getFullYear() + '-01-01', e:d.getFullYear() + '-12-31', key:'y' + d.getFullYear(), label:String(d.getFullYear()), noun:'year'};
+}
+function rShift(p, k, n) { const d = fromKey(k); if (p === 'week') return addDays(k, 7 * n); if (p === 'month') return key(new Date(d.getFullYear(), d.getMonth() + n, 1)); return key(new Date(d.getFullYear() + n, 0, 1)); }
+function rDays(r) { const out = [], t = todayKey(); for (let k = r.s; k <= r.e && out.length < 400; k = addDays(k, 1)) out.push({k, past:k <= t}); return out; }
+function rStats(r) {
+ const days = rDays(r), z = {days:days.filter(x => x.past).length, tasks:0, done:0, top:0, topDone:0, pray:0, ontime:0, jamaah:0, late:0, missed:0, focus:0, blocks:{}, blockMin:0, hab:{}, moods:[0, 0, 0, 0, 0], moodN:0, moodSum:0, closed:0, tasbih:0, good:[], active:0, perDay:{}};
+ days.forEach(({k, past}) => {
+  const D = S.days[k]; if (!D) return;
+  const any = (D.tasks || []).length || (D.blocks || []).length || Object.keys(D.habits || {}).length || Object.keys(D.salah || {}).length || D.mood != null || D.focus;
+  if (any) z.active++;
+  const dn = (D.tasks || []).filter(t => t.done).length;
+  z.tasks += (D.tasks || []).length; z.done += dn; z.perDay[k] = dn;
+  (D.tasks || []).forEach(t => { if (t.top) { z.top++; if (t.done) z.topDone++; } });
+  PRAYERS.forEach(n => { const s = stat(D, n); if (s) { z.pray++; z[s] = (z[s] || 0) + 1; } });
+  z.focus += D.focus || 0; z.tasbih += D.tasbih || 0; if (D.closed) z.closed++;
+  (D.blocks || []).forEach(b => { const m = Math.max(0, (b.e || 0) - (b.s || 0)); z.blocks[b.c || 'Other'] = (z.blocks[b.c || 'Other'] || 0) + m; z.blockMin += m; });
+  Object.keys(D.habits || {}).forEach(h => { if (D.habits[h]) z.hab[h] = (z.hab[h] || 0) + 1; });
+  if (D.mood != null && MOODS[D.mood]) { z.moods[D.mood]++; z.moodN++; z.moodSum += D.mood; }
+  (D.good || []).forEach(g => { if (g && g.trim()) z.good.push([k, g.trim()]); });
+ });
+ return z;
+}
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+function delta(cur, prev, unit) {
+ if (prev == null || (!cur && !prev)) return '';
+ const d = cur - prev; if (!d) return '<i>Same as last ' + rRange(rp, rAnchor).noun + '</i>';
+ return `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '-'}${unit === 'min' ? dur(Math.abs(d)) : Math.abs(d) + (unit || '')} vs last ${rRange(rp, rAnchor).noun}</i>`;
+}
+function renderReview() {
+ const r = rRange(rp, rAnchor), z = rStats(r), t = todayKey(), pr = rRange(rp, rShift(rp, rAnchor, -1));
+ const partial = r.e >= t && r.s <= t, span = Math.round((fromKey(t) - fromKey(r.s)) / 864e5);
+ if (partial) { const pe = addDays(pr.s, span); if (pe < pr.e) pr.e = pe; }
+ const zp = rStats(pr);
+ $$('#rseg button').forEach(b => { const on = b.dataset.rp === rp; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+ $('#rLabel').textContent = r.label; $('#rNextB').disabled = r.e >= t;
+ $('#revSub').textContent = z.days ? z.active + ' of ' + z.days + ' days with entries' + (r.e >= t ? ' so far' : '') : 'This ' + r.noun + ' has not started yet.';
+ const RV = S.settings.reviews || {};
+ const prevKey = rRange(rp, rShift(rp, t, -1));
+ $('#rBanner').innerHTML = (r.e >= t && !(RV[prevKey.key] && RV[prevKey.key].a)) && (S.days[prevKey.e] || S.days[prevKey.s]) ? `<div class="rbanner"><span>Your review for last ${r.noun} is not written yet.</span><button class="btn sm p" data-act="rLast">Open it</button></div>` : '';
+ const prayPossible = z.days * 5, habN = S.settings.habits.length * z.days, habDone = S.settings.habits.reduce((n, h) => n + (z.hab[h.id] || 0), 0);
+ const habDoneP = S.settings.habits.reduce((n, h) => n + (zp.hab[h.id] || 0), 0), habNP = S.settings.habits.length * zp.days;
+ $('#rVs').textContent = partial ? 'compared with the same days last ' + r.noun : '';
+ $('#rKpis').innerHTML = [
+  [z.done + '<small style="font-size:14px;color:var(--mute)"> / ' + z.tasks + '</small>', 'Tasks done (' + pct(z.done, z.tasks) + '%)', delta(z.done, zp.done)],
+  [z.topDone + '<small style="font-size:14px;color:var(--mute)"> / ' + z.top + '</small>', 'Top priorities done', delta(z.topDone, zp.topDone)],
+  [pct(z.ontime + z.jamaah, prayPossible) + '%', 'Prayers on time or in jamaah', delta(pct(z.ontime + z.jamaah, prayPossible), pct(zp.ontime + zp.jamaah, zp.days * 5), ' pts')],
+  [z.jamaah, 'Prayers in jamaah', delta(z.jamaah, zp.jamaah)],
+  [dur(z.focus), 'Focused time', delta(z.focus, zp.focus, 'min')],
+  [dur(z.blockMin), 'Time planned in blocks', delta(z.blockMin, zp.blockMin, 'min')],
+  [pct(habDone, habN) + '%', 'Habits kept', delta(pct(habDone, habN), pct(habDoneP, habNP), ' pts')],
+  [z.closed, 'Days closed with a review', delta(z.closed, zp.closed)]
+ ].map(x => `<div class="kpi"><b>${x[0]}</b><span>${x[1]}</span>${x[2] || ''}</div>`).join('');
+ // bars
+ let bars;
+ if (rp === 'year') { bars = MON.map((m, i) => { const pre = r.s.slice(0, 5) + String(i + 1).padStart(2, '0'); return [m[0], Object.entries(z.perDay).filter(([k]) => k.startsWith(pre)).reduce((n, [, v]) => n + v, 0), pre]; }); }
+ else bars = rDays(r).map(({k}) => [rp === 'week' ? 'MTWTFSS'[(fromKey(k).getDay() + 6) % 7] : (fromKey(k).getDate() % 5 === 1 || fromKey(k).getDate() === 1 ? String(fromKey(k).getDate()) : ''), z.perDay[k] || 0, k]);
+ const mx = Math.max(1, ...bars.map(b => b[1]));
+ $('#rBarsT').textContent = 'Tasks done by ' + (rp === 'year' ? 'month' : 'day'); $('#rBarsS').textContent = z.done ? 'Best: ' + Math.max(...bars.map(b => b[1])) : '';
+ $('#rBars').innerHTML = bars.map(b => `<div title="${esc(b[2])}: ${b[1]}"><em class="${b[1] ? '' : 'zero'}" style="height:${b[1] ? Math.max(4, 100 * b[1] / mx) : 2}%"></em><small>${esc(b[0])}</small></div>`).join('');
+ // time by category
+ const cats = Object.entries(z.blocks).sort((p, q) => q[1] - p[1]), cmax = Math.max(1, ...cats.map(c => c[1]));
+ $('#rTimeS').textContent = z.blockMin ? dur(z.blockMin) + ' planned' : '';
+ $('#rTime').innerHTML = cats.length ? cats.map(([c, m]) => { const col = (CATS.find(x => x[0] === c) || ['', '#7d7b8c'])[1]; return `<div><span class="t">${esc(c)}</span><span class="tr"><em style="width:${100 * m / cmax}%;background:${col}"></em></span><b>${dur(m)}</b></div>`; }).join('') : '<p class="empty">No time blocks in this ' + r.noun + '.</p>';
+ // salah per prayer
+ const SC = {ontime:'#1f6f78', jamaah:'#2f8f5b', late:'#d99a1e', missed:'#d0493a'};
+ const per = {}; PRAYERS.forEach(n => per[n] = {ontime:0, jamaah:0, late:0, missed:0});
+ rDays(r).forEach(({k}) => { const D = S.days[k]; if (D) PRAYERS.forEach(n => { const s = stat(D, n); if (s) per[n][s]++; }); });
+ $('#rSalS').textContent = z.pray ? z.pray + ' of ' + prayPossible + ' logged' : '';
+ $('#rSal').innerHTML = PRAYERS.map(n => { const v = per[n]; return `<div><span class="t">${n}</span><span class="tr">${Object.keys(SC).map(s => v[s] ? `<em style="width:${100 * v[s] / Math.max(1, z.days)}%;background:${SC[s]}" title="${s}: ${v[s]}"></em>` : '').join('')}</span><b>${v.ontime + v.jamaah}/${z.days}</b></div>`; }).join('');
+ // mood
+ $('#rMoodL').innerHTML = MOODS.map((m, i) => `<span style="--c:${m[1]}">${m[0]}${z.moods[i] ? ' ' + z.moods[i] : ''}</span>`).join('');
+ $('#rMoodS').textContent = z.moodN ? 'Most often: ' + MOODS[z.moods.indexOf(Math.max(...z.moods))][0] : '';
+ if (rp === 'year') {
+  $('#rMoodT').textContent = 'Year in pixels';
+  const y = +r.s.slice(0, 4); let h = '';
+  for (let m = 0; m < 12; m++) { h += `<span>${MON[m][0]}</span>`; const nd = new Date(y, m + 1, 0).getDate();
+   for (let d = 1; d <= 31; d++) { if (d > nd) { h += '<i class="na"></i>'; continue; } const k = key(new Date(y, m, d)), D = S.days[k], md = D && D.mood != null && MOODS[D.mood];
+    h += `<i title="${k}${md ? ': ' + md[0] : ''}" style="${md ? 'background:' + md[1] : ''}${k === t ? ';outline:1.5px solid var(--acc)' : ''}"></i>`; } }
+  $('#rMood').innerHTML = `<div class="pix">${h}</div>`;
+ } else {
+  $('#rMoodT').textContent = rp === 'week' ? 'Mood this week' : 'Mood calendar';
+  const lead = rp === 'month' ? (fromKey(r.s).getDay() + 6) % 7 : 0;
+  $('#rMood').innerHTML = `<div class="cal7">${'MTWTFSS'.split('').map(c => `<span class="h">${c}</span>`).join('')}${'<span class="d out"></span>'.repeat(lead)}${rDays(r).map(({k}) => { const D = S.days[k], md = D && D.mood != null && MOODS[D.mood], all = D && PRAYERS.every(n => ['ontime', 'jamaah'].includes(stat(D, n)));
+   return `<span class="d ${md ? 'm' : ''} ${k === t ? 'today' : ''}" style="${md ? 'background:' + md[1] : ''}" title="${k}${md ? ': ' + md[0] : ''}${all ? ', all five prayers on time' : ''}">${fromKey(k).getDate()}${all ? '<sup>&#9679;&#9679;&#9679;&#9679;&#9679;</sup>' : ''}</span>`; }).join('')}</div><p class="note" style="margin:8px 0 0">Five dots: all five prayers on time or in jamaah.</p>`;
+ }
+ // habits
+ $('#rHab').innerHTML = S.settings.habits.length ? S.settings.habits.map(h => { const n = z.hab[h.id] || 0; let best = 0, cur = 0; rDays(r).forEach(({k}) => { if (S.days[k] && S.days[k].habits && S.days[k].habits[h.id]) { cur++; best = Math.max(best, cur); } else cur = 0; });
+  return `<div class="hrow"><span class="t">${esc(h.name)}</span><b>${n} of ${z.days} days · ${pct(n, z.days)}%</b><span class="tr"><em style="width:${pct(n, z.days)}%;background:var(--tealbg)"></em></span>${best > 1 ? `<small>Best streak ${best} days</small>` : ''}</div>`; }).join('') : '<p class="empty">No habits yet.</p>';
+ // research
+ const R = S.settings.research || [], inR = d => d && d >= r.s && d <= r.e;
+ const added = R.filter(x => inR(x.created)), logs = R.flatMap(x => (x.log || []).filter(l => inR(l.d)).map(l => ({...l, title:x.title})));
+ const sub = logs.filter(l => l.s === 'Submitted'), acc = logs.filter(l => l.s === 'Accepted'), due = R.filter(x => inR(x.due)).sort((p, q) => p.due < q.due ? -1 : 1);
+ $('#rRes').innerHTML = `<div class="kpis" style="margin-bottom:10px"><div class="kpi"><b>${added.length}</b><span>Added</span></div><div class="kpi"><b>${sub.length}</b><span>Submitted</span></div><div class="kpi"><b>${acc.length}</b><span>Accepted</span></div><div class="kpi"><b>${due.length}</b><span>Deadlines</span></div></div>` +
+  (due.length ? '<ul class="goods">' + due.slice(0, 8).map(x => `<li><small>Due ${esc(x.due)} · ${esc(x.status || '')}</small>${esc(x.title)}</li>`).join('') + '</ul>' : '') +
+  (sub.length || acc.length ? '<ul class="goods" style="margin-top:6px">' + [...acc.map(l => ['Accepted', l]), ...sub.map(l => ['Submitted', l])].slice(0, 8).map(([w, l]) => `<li><small>${w} ${esc(l.d)}</small>${esc(l.title)}</li>`).join('') + '</ul>' : '') +
+  '<p class="note" style="margin:8px 0 0">Submitted and accepted counts start from status changes you save from now on.</p>';
+ // good things
+ const goods = z.good.slice().reverse();
+ $('#rGoodS').textContent = goods.length ? goods.length + ' noted' : '';
+ $('#rGood').innerHTML = goods.length ? goods.slice(0, rp === 'year' ? 24 : 14).map(([k, g]) => `<li><small>${fromKey(k).toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'})}</small>${esc(g)}</li>`).join('') : '<li>Write three good things in the Evening review on the Today page, and they will gather here.</li>';
+ // reflection
+ const cur = RV[r.key] || {};
+ $('#rReflT').textContent = 'Reflect on this ' + r.noun; $('#rSaved').textContent = cur.at ? 'Saved ' + new Date(cur.at).toLocaleDateString('en-US', {month:'short', day:'numeric'}) : '';
+ $('#rRefl').innerHTML = RPROMPTS[rp].map(([id, q]) => `<label for="rq_${id}">${q}</label><textarea id="rq_${id}" data-rk="${r.key}" data-q="${id}">${esc(cur[id] || '')}</textarea>`).join('');
+ $$('#rRefl textarea').forEach(el => el.addEventListener('input', e => {
+  const k = e.target.dataset.rk, q = e.target.dataset.q; S.settings.reviews = {...(S.settings.reviews || {})};
+  S.settings.reviews[k] = {...(S.settings.reviews[k] || {}), [q]:e.target.value, at:Date.now()}; clearTimeout(renderReview.t);
+  renderReview.t = setTimeout(() => { touch('settings'); $('#rSaved').textContent = 'Saved'; }, 600);
+ }));
+}
+function reviewText() {
+ const r = rRange(rp, rAnchor), z = rStats(r), RV = (S.settings.reviews || {})[r.key] || {}, L = [];
+ L.push('Review: ' + r.label, '');
+ L.push('Tasks done: ' + z.done + ' of ' + z.tasks + ' (' + pct(z.done, z.tasks) + '%)', 'Top priorities done: ' + z.topDone + ' of ' + z.top, 'Prayers on time or in jamaah: ' + pct(z.ontime + z.jamaah, z.days * 5) + '% (' + z.jamaah + ' in jamaah)', 'Focused time: ' + dur(z.focus), 'Planned time: ' + dur(z.blockMin));
+ Object.entries(z.blocks).sort((p, q) => q[1] - p[1]).forEach(([c, m]) => L.push('  ' + c + ': ' + dur(m)));
+ S.settings.habits.forEach(h => L.push('Habit, ' + h.name + ': ' + (z.hab[h.id] || 0) + ' of ' + z.days + ' days'));
+ if (z.good.length) { L.push('', 'Good things:'); z.good.slice(-10).forEach(([k, g]) => L.push('  ' + k + ': ' + g)); }
+ RPROMPTS[rp].forEach(([id, q]) => { if (RV[id]) L.push('', q, RV[id]); });
+ return L.join('\n');
+}
+
 /* ---------- reminders and notifications ---------- */
-const NDEF = {on:false, blocks:true, lead:10, tasks:true, prayer:true, deadlines:true};
+const NDEF = {on:false, blocks:true, lead:10, tasks:true, prayer:true, deadlines:true, review:true};
 const NS = () => ({...NDEF, ...(S.settings.notify || {})});
 const notifPerm = () => ('Notification' in window) ? Notification.permission : 'unsupported';
 let NFIRED = (() => { try { return JSON.parse(localStorage.getItem('nfired')) || {}; } catch (e) { return {}; } })();
@@ -907,6 +1043,12 @@ function checkReminders() {
    Object.entries(by).forEach(([w, L]) => { const W = WINS.find(x => x.id === w); if (near(winStart(w), 0)) notify('tw' + w, (w === 'morning' ? 'Morning' : 'After ' + W.name) + ': ' + L.length + ' task' + (L.length > 1 ? 's' : ''), L.slice(0, 4).join(' · '), 'today'); }); }
   if (n.prayer) PRAYERS.forEach(p => { if (near(ptMin(p), 0)) notify('pr' + p, 'Time for ' + p, 'Adhan in ' + (S.settings.city || 'your city') + ' at ' + fmtT(ptMin(p)), 'deen'); });
  }
+ if (n.review && m >= 19 * 60) {
+  const d = fromKey(tk), last = addDays(tk, 1).slice(5, 7) !== tk.slice(5, 7);
+  if (tk.slice(5) === '12-31') notify('rvy' + tk, 'Time for your yearly review', 'Look back on ' + d.getFullYear() + ' and set intentions for next year.', 'review');
+  else if (last) notify('rvm' + tk, 'Time for your monthly review', 'Ten minutes to look back on ' + d.toLocaleDateString('en-US', {month:'long'}) + '.', 'review');
+  if (d.getDay() === 0) notify('rvw' + tk, 'Time for your weekly review', 'Fifteen minutes to look back and plan next week.', 'review');
+ }
  if (n.deadlines && m >= 8 * 60) {
   const R = (S.settings.research || []).filter(r => r.due && rStage(r.status) === 'work');
   const dd = r => Math.round((fromKey(r.due) - fromKey(tk)) / 864e5);
@@ -920,7 +1062,7 @@ function notifyUI() {
  st.textContent = !n.on ? 'Off' : p === 'granted' ? 'On: pop-ups and phone or computer notifications' : p === 'denied' ? 'On: pop-ups only. Notifications are blocked in your browser settings.' : p === 'unsupported' ? (ios && !standalone ? 'On: pop-ups only. Open the app from your Home Screen to allow notifications.' : 'On: pop-ups only.') : 'On: pop-ups only. Tap Allow notifications.';
  $('#nOn').textContent = n.on ? 'Turn off' : 'Turn on'; $('#nAllow').hidden = !n.on || p !== 'default';
  $('#nOpts').hidden = !n.on;
- ['blocks', 'tasks', 'prayer', 'deadlines'].forEach(k => { $('#n_' + k).checked = !!n[k]; }); $('#nLead').value = String(n.lead);
+ ['blocks', 'tasks', 'prayer', 'deadlines', 'review'].forEach(k => { $('#n_' + k).checked = !!n[k]; }); $('#nLead').value = String(n.lead);
 }
 function setNotify(patch) { S.settings.notify = {...NS(), ...patch}; touch('settings'); notifyUI(); }
 
@@ -1037,6 +1179,10 @@ document.addEventListener('click', async e => {
    $('#rType').value = o[3]; $('#rStatus').value = 'Idea'; $('#rTitle').value = o[0]; $('#rVenue').value = o[0]; $('#rLink').value = o[2];
    location.hash = '#today'; setTimeout(() => { $('#rform').hidden = false; $('#rDue').focus(); $('#rform').scrollIntoView({block:'center'}); }, 150);
    toast('Add the deadline, then Save'); return; }
+  case 'rPrev': rAnchor = rShift(rp, rAnchor, -1); renderReview(); return;
+  case 'rNext': rAnchor = rShift(rp, rAnchor, 1); if (rAnchor > todayKey()) rAnchor = todayKey(); renderReview(); return;
+  case 'rLast': rAnchor = rShift(rp, todayKey(), -1); renderReview(); window.scrollTo({top:0, behavior:'smooth'}); return;
+  case 'rCopy': { const txt = reviewText(); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Summary copied')).catch(() => { download(txt, 'review-' + rRange(rp, rAnchor).key + '.txt', 'text/plain'); toast('Summary saved as a file'); }); return; }
   case 'sgrp': sgrp = b.dataset.g; renderSchol(); return;
   case 'trackSch': {
    const o = SCHOL[+b.dataset.i], t = o[1], v = o[1].split(' ')[0], l = o[3], ty = o[0] === 'res' ? 'grant' : 'application', due = '';
@@ -1097,7 +1243,8 @@ $('#importFile').addEventListener('change', e => { const f = e.target.files[0]; 
 $('#sCid').addEventListener('change', e => { S.settings.gClientId = e.target.value.trim(); touch('settings'); toast('Client ID saved'); });
 $('#sReciter').addEventListener('change', e => { S.settings.reciter = e.target.value; touch('settings'); AY = null; toast('Reciter saved'); });
 $('#qaform').addEventListener('submit', e => { e.preventDefault(); quickAdd(); });
-['blocks', 'tasks', 'prayer', 'deadlines'].forEach(k => $('#n_' + k).addEventListener('change', e => setNotify({[k]:e.target.checked})));
+$('#rseg').addEventListener('click', e => { const b = e.target.closest('[data-rp]'); if (!b) return; rp = b.dataset.rp; rAnchor = todayKey(); renderReview(); });
+['blocks', 'tasks', 'prayer', 'deadlines', 'review'].forEach(k => $('#n_' + k).addEventListener('change', e => setNotify({[k]:e.target.checked})));
 $('#nLead').addEventListener('change', e => setNotify({lead:+e.target.value}));
 $('#ytadd').addEventListener('submit', e => {
  e.preventDefault(); const v = $('#ytUrl').value, p = parseYt(v);
@@ -1134,7 +1281,7 @@ $('#rform').addEventListener('submit', e => {
  e.preventDefault(); const title = $('#rTitle').value.trim(); if (!title) { toast('Give it a title'); $('#rTitle').focus(); return; }
  const v = {type:$('#rType').value, status:$('#rStatus').value, title, venue:$('#rVenue').value.trim(), due:$('#rDue').value, link:$('#rLink').value.trim(), notes:$('#rNotes').value.trim()};
  const R = S.settings.research = [...(S.settings.research || [])];
- if (editR) { const i = R.findIndex(r => r.id === editR); if (i > -1) R[i] = {...R[i], ...v}; } else R.push({id:uid(), created:todayKey(), ...v});
+ if (editR) { const i = R.findIndex(r => r.id === editR); if (i > -1) { const log = [...(R[i].log || [])]; if (R[i].status !== v.status) log.push({s:v.status, d:todayKey()}); R[i] = {...R[i], ...v, log}; } } else R.push({id:uid(), created:todayKey(), ...v, log:[{s:v.status, d:todayKey()}]});
  $('#rform').hidden = true; touch('settings'); research(); toast(editR ? 'Saved' : 'Added to your research pipeline'); editR = null;
 });
 $('#rCancel').onclick = () => { $('#rform').hidden = true; editR = null; };
@@ -1145,7 +1292,7 @@ $('#hform').addEventListener('submit', e => { e.preventDefault(); const v = $('#
 $('#notes').addEventListener('input', e => { day(sel).notes = e.target.value; touch('d' + sel); });
 [0, 1, 2].forEach(i => $('#g' + i).addEventListener('input', e => { const D = day(sel); D.good = [...(D.good || ['', '', ''])]; D.good[i] = e.target.value; touch('d' + sel); }));
 
-function renderAll() { renderToday(); research(); renderPrayer(); renderSeries(); tasbihUI(); renderList(); if (BK) renderBook(); }
+function renderAll() { renderToday(); research(); renderPrayer(); renderSeries(); tasbihUI(); renderList(); if (BK) renderBook(); if (page === 'review' && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#rRefl'))) renderReview(); }
 
 /* hide images that fail to load instead of showing a broken icon */
 document.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);

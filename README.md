@@ -194,3 +194,7 @@ If one of these services goes offline, only that card stops loading. Your planne
 ## Federal funding search removed
 
 The daily Grants.gov search was removed because most US federal fellowships need citizenship or a green card. If you already added the workflow, delete it: open .github/workflows/funding.yml in the repo, open the file's menu, choose Delete file, and commit. You can also delete funding.json.
+
+## Review
+
+The Review tab (bar chart icon) summarizes any week, month or year: tasks and top priorities done, prayers on time and in jamaah, focused and planned time by category, habits kept with best streaks, a mood calendar or year in pixels, research added, submitted, accepted and due, and the good things from your evening reviews. Numbers are compared with the same days of the previous period. Each period has three reflection questions that save and sync, and Copy summary gives a text version to share. A reminder can prompt you on Sunday evenings, the last day of each month and December 31.

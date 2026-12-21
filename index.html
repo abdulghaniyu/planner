@@ -35,7 +35,7 @@ input,select,textarea{background:var(--soft);border:1px solid var(--line);border
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:0 8px env(safe-area-inset-bottom)}
-.nav .in{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;max-width:600px}
+.nav .in{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;max-width:640px}
 .nav a,.navt{display:grid;justify-items:center;align-content:center;gap:2px;height:var(--navh);text-decoration:none;color:var(--mute);font-size:12px;font-weight:700;position:relative;border:0;background:none;padding:0}
 .nav a svg,.navt svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nav a.on{color:var(--ink)}.nav a.on svg{stroke:var(--acc)}
@@ -96,6 +96,7 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 40px}
  <a href="#today" data-p="today"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Today</a>
  <a href="#deen" data-p="deen"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Deen</a>
  <a href="#explore" data-p="explore"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Explore</a>
+ <a href="#review" data-p="review"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Review</a>
  <a href="#settings" data-p="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings</a>
 <button class="navt" id="themeBtn" data-act="theme" aria-label="Day or night look"><svg viewBox="0 0 24 24" id="themeIco"></svg><span id="themeTxt">Auto</span></button>
 </div></nav>
@@ -630,6 +631,85 @@ textarea.code{width:100%;min-height:90px;font:13px/1.4 "JetBrains Mono",ui-monos
 .help{display:grid;gap:6px;font-size:14px}
 .help code{font-family:"JetBrains Mono",monospace;background:var(--soft);padding:2px 6px;border-radius:6px;font-size:13px}
 </style>
+<section class="page" id="p-review">
+<style>
+.revb{background:linear-gradient(155deg,#1b2a4a,#2b4c7e 55%,#3e7cb1)}
+.revb .hd{padding-bottom:46px}
+.rseg{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.rnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 14px}
+.rnav b{font-size:18px;text-align:center;flex:1}
+.rnav button{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;font-weight:800}
+.rnav button:disabled{opacity:.35}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--soft);border-radius:16px;padding:12px 14px;min-width:0}
+.kpi b{display:block;font-size:24px;line-height:1.15;letter-spacing:-.01em}
+.kpi span{display:block;font-size:13px;color:var(--mute);font-weight:700;margin-top:2px}
+.kpi i{display:inline-block;font-style:normal;font-size:12px;font-weight:800;margin-top:6px;padding:2px 8px;border-radius:99px;background:var(--card)}
+.kpi i.up{color:#2f8f5b}.kpi i.down{color:#d0493a}
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:8px}
+.bars div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
+.bars em{display:block;width:100%;border-radius:5px 5px 2px 2px;background:var(--tealbg);min-height:2px}
+.bars em.zero{background:var(--line)}
+.bars small{font-size:10px;color:var(--mute);font-weight:700;line-height:1}
+.hb{display:grid;gap:8px}
+.hb div{display:grid;grid-template-columns:88px minmax(0,1fr) 54px;gap:8px;align-items:center;font-size:14px;font-weight:600}
+.hb span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb .tr{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;display:flex}
+.hb .tr em{display:block;height:100%}
+.hb b{text-align:right;font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;font-weight:700;color:var(--mute);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px;vertical-align:-1px}
+.pix{display:grid;grid-template-columns:22px repeat(31,minmax(0,1fr));gap:2px;font-size:9px;font-weight:700;color:var(--mute);align-items:center}
+.pix i{aspect-ratio:1;border-radius:2px;background:var(--soft)}
+.pix i.na{background:transparent}
+.cal7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal7 .h{font-size:11px;color:var(--mute);font-weight:800;text-align:center}
+.cal7 .d{aspect-ratio:1;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-size:13px;font-weight:800;position:relative;color:var(--ink)}
+.cal7 .d.m{color:#fff}
+.cal7 .d.out{background:transparent}
+.cal7 .d.today{outline:2px solid var(--acc);outline-offset:1px}
+.cal7 .d sup{position:absolute;bottom:3px;font-size:8px;letter-spacing:-1px}
+.goods{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.goods li{padding:8px 12px;background:var(--soft);border-radius:12px;font-size:14px;line-height:1.45}
+.goods li small{display:block;color:var(--mute);font-weight:700;font-size:11px}
+.refl label{display:block;font-weight:700;font-size:14px;margin:10px 0 6px}
+.refl textarea{width:100%;min-height:78px;font-size:15px;line-height:1.5;resize:vertical}
+.rbanner .btn{white-space:nowrap;flex:none}.hb div.hrow{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}.hb .hrow .t{white-space:normal}.hb .hrow .tr{grid-column:1 / -1}.hb .hrow small{grid-column:1 / -1;color:var(--mute);font-size:12px;font-weight:700}
+.rbanner{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:var(--soft);margin-bottom:14px;font-weight:700;font-size:14px}
+@media(min-width:900px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.bars{height:150px}}
+</style>
+<header class="band revb"><div class="hd">
+ <div><small>Look back, then plan ahead</small><h1>Review</h1><p id="revSub">Your week, month and year at a glance.</p></div>
+</div></header>
+<main>
+<div class="seg rseg" role="tablist" id="rseg">
+ <button role="tab" data-rp="week" class="on">Week</button>
+ <button role="tab" data-rp="month">Month</button>
+ <button role="tab" data-rp="year">Year</button>
+</div>
+<div class="rnav"><button data-act="rPrev" aria-label="Earlier">&#8249;</button><b id="rLabel"></b><button data-act="rNext" id="rNextB" aria-label="Later">&#8250;</button></div>
+<div id="rBanner"></div>
+<div class="grid">
+ <div class="col">
+  <section class="card"><div class="ch"><h2>By the numbers</h2><span id="rVs"></span></div><div class="kpis" id="rKpis"></div></section>
+  <section class="card"><div class="ch"><h2 id="rBarsT">Tasks done</h2><span id="rBarsS"></span></div><div class="bars" id="rBars"></div></section>
+  <section class="card"><div class="ch"><h2>Where your time went</h2><span id="rTimeS"></span></div><div class="hb" id="rTime"></div></section>
+  <section class="card"><div class="ch"><h2>Salah</h2><span id="rSalS"></span></div><div class="hb" id="rSal"></div>
+   <div class="legend"><span style="--c:#1f6f78">On time</span><span style="--c:#2f8f5b">Jamaah</span><span style="--c:#d99a1e">Late</span><span style="--c:#d0493a">Missed</span></div></section>
+ </div>
+ <div class="col">
+  <section class="card"><div class="ch"><h2 id="rMoodT">Mood</h2><span id="rMoodS"></span></div><div id="rMood"></div>
+   <div class="legend" id="rMoodL"></div></section>
+  <section class="card"><div class="ch"><h2>Habits</h2></div><div class="hb" id="rHab"></div></section>
+  <section class="card"><div class="ch"><h2>Research</h2></div><div id="rRes"></div></section>
+  <section class="card"><div class="ch"><h2>Good things</h2><span id="rGoodS"></span></div><ul class="goods" id="rGood"></ul></section>
+  <section class="card refl"><div class="ch"><h2 id="rReflT">Reflect</h2><span id="rSaved"></span></div><div id="rRefl"></div>
+   <div class="row" style="margin-top:12px"><button class="btn sm" data-act="rCopy">Copy summary</button></div></section>
+ </div>
+</div>
+</main>
+</section>
+
 <section class="page" id="p-settings">
 <main style="padding-top:20px">
 <h1 style="font-size:clamp(28px,5vw,40px);margin:0 0 16px;line-height:1.1">Settings</h1>
@@ -648,6 +728,7 @@ textarea.code{width:100%;min-height:90px;font:13px/1.4 "JetBrains Mono",ui-monos
   <label class="nchk"><input type="checkbox" id="n_blocks"> Time blocks, at the start and <select id="nLead" aria-label="Minutes before"><option value="0">no early</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option></select> before</label>
   <label class="nchk"><input type="checkbox" id="n_tasks"> Tasks tagged with a prayer (After Asr and others), when that time starts</label>
   <label class="nchk"><input type="checkbox" id="n_prayer"> Prayer times</label>
+  <label class="nchk"><input type="checkbox" id="n_review"> Review reminders: Sunday evening, the last day of each month and December 31</label>
   <label class="nchk"><input type="checkbox" id="n_deadlines"> Research deadlines: 7, 3 and 1 day before, and the day it is due</label>
  </div>
  <p class="note" style="margin:10px 0 6px">Reminders pop up while the planner is open. On a phone, a web app cannot schedule alerts for when it is closed, so also add your blocks and deadlines to your phone calendar, whose alarms ring even when the planner is closed.</p>
