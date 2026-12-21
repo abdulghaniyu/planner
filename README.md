@@ -179,6 +179,7 @@ Settings has "Download backup" (a .json file) and "Restore from file". Download 
 - Quran text, Sahih International translation and recitations: Al-Quran Cloud.
 - Hadith: fawazahmed0 Hadith API. Hadith graded weak or fabricated are skipped.
 - Research and preprints: PubMed, through NCBI E-utilities.
+- News: GDELT DOC 2.0 API (US immigration and student news, Ghana news) and the Federal Register API (USCIS and ICE notices).
 - Assistant: Groq API (openai/gpt-oss-120b, falls back to gpt-oss-20b).
 - Books: Open Library. Library search: U-M Library Catalog.
 - Videos: YouTube (privacy-enhanced embeds).
@@ -202,6 +203,6 @@ The Review tab (bar chart icon) summarizes any week, month or year: tasks and to
 
 ## Ask (AI assistant)
 
-Tap the sparkle button at the bottom right, or Ask in the menu. It answers questions about your planner (tasks, time blocks, prayers, habits, moods, notes, research, reviews, Explore saves) and evidence questions using PubMed, your Explore feeds and, if you allow it, Groq's web search. Answers cite their sources, and it is told to say when nothing supports an answer.
+Tap the sparkle button at the bottom right, or Ask in the menu. It answers questions about your planner (tasks, time blocks, prayers, habits, moods, notes, research, reviews, Explore saves) and evidence questions using PubMed, your Explore feeds and, if you allow it, Groq's web search. Answers cite their sources, and it is told to say when nothing supports an answer. Tell it to add tasks, time blocks, research deadlines or habits, or to mark a task done, and it does it in the planner; each change has an Undo button.
 
 Setup: create a free key at https://console.groq.com/keys, then paste it in Settings > AI assistant. The key and chat history are encrypted on each device and are never synced or exported, so add the key on each device you use. It never sees your sign-in, email, calendar token or the key. When you ask, the needed planner details are sent over an encrypted connection to Groq (free tier: about 100 questions a day).

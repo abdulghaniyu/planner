@@ -170,7 +170,7 @@ function route() {
  if (p === 'review') renderReview();
  document.body.classList.toggle('page-ask', p === 'ask');
  if (p === 'ask') { aiClose(); $('#askHome').appendChild($('#aiChat')); aiLoadChat(); aiRender(); }
- else if (!document.body.classList.contains('ai-open') && $('#aiChat').parentElement && $('#aiChat').parentElement.id === 'askHome') document.body.appendChild($('#aiChat'));
+ else if (!document.body.classList.contains('ai-open') && $('#aiChat').parentElement && $('#aiChat').parentElement.id !== 'aiPanel') $('#aiPanel').appendChild($('#aiChat'));
 }
 addEventListener('hashchange', route);
 
@@ -598,15 +598,102 @@ const SGRP = [['all', 'All'], ['doc', 'Doctoral'], ['res', 'Research grants'], [
 let sgrp = 'all';
 function renderSchol() {
  $('#sgrp').innerHTML = SGRP.map(g => `<button data-act="sgrp" data-g="${g[0]}" class="${g[0] === sgrp ? 'on' : ''}">${g[1]}</button>`).join('');
- $('#schol').innerHTML = SCHOL.map((o, i) => [o, i]).filter(([o]) => sgrp === 'all' || o[0] === sgrp).map(([o, i]) => `<div class="op"><div><b>${esc(o[1])}</b><span>${esc(o[2])}</span>${o[4] ? `<em class="elig">${esc(o[4])}</em>` : ''}</div><div class="row"><a class="btn sm" href="${esc(o[3])}" target="_blank" rel="noopener">Open</a><button class="btn sm p" data-act="trackSch" data-i="${i}">Track</button></div></div>`).join('');
+ const SL = SCHOL.map((o, i) => [o, i]).filter(([o]) => sgrp === 'all' || o[0] === sgrp);
+ $('#schol').innerHTML = cap('schol', SL).map(([o, i]) => `<div class="op"><div><b>${esc(o[1])}</b><span>${esc(o[2])}</span>${o[4] ? `<em class="elig">${esc(o[4])}</em>` : ''}</div><div class="row"><a class="btn sm" href="${esc(o[3])}" target="_blank" rel="noopener">Open</a><button class="btn sm p" data-act="trackSch" data-i="${i}">Track</button></div></div>`).join('') + moreBtn('schol', SL.length);
 }
+/* curated shelves: availability looked up in Open Library, with U-M Library as the fallback */
+const SHELVES = {
+ classics:[['The 48 Laws of Power', 'Robert Greene'], ['The 7 Habits of Highly Effective People', 'Stephen R. Covey'], ['How to Win Friends and Influence People', 'Dale Carnegie'], ['Atomic Habits', 'James Clear'], ['Deep Work', 'Cal Newport'], ['Thinking, Fast and Slow', 'Daniel Kahneman'], ["Man's Search for Meaning", 'Viktor E. Frankl'], ['Mindset', 'Carol S. Dweck'], ['Outliers', 'Malcolm Gladwell'], ['Mastery', 'Robert Greene'], ['Essentialism', 'Greg McKeown'], ['Grit', 'Angela Duckworth'], ['The Art of War', 'Sun Tzu'], ['Meditations', 'Marcus Aurelius'], ['Things Fall Apart', 'Chinua Achebe'], ['Long Walk to Freedom', 'Nelson Mandela'], ['The Alchemist', 'Paulo Coelho'], ['Sapiens', 'Yuval Noah Harari'], ['The Muqaddimah', 'Ibn Khaldun'], ['The Sealed Nectar', 'Safiur Rahman Mubarakpuri']],
+ methods:[['JBI Manual for Evidence Synthesis', 'Aromataris and colleagues (JBI)', 'https://synthesismanual.jbi.global', 'Scoping and systematic reviews. Free online'], ['Cochrane Handbook for Systematic Reviews of Interventions', 'Higgins, Thomas and colleagues', 'https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current', 'Systematic reviews. Free online'], ['Systematic Approaches to a Successful Literature Review', 'Andrew Booth, Anthea Sutton, Diana Papaioannou'], ['Research Design: Qualitative, Quantitative, and Mixed Methods Approaches', 'John W. Creswell, J. David Creswell'], ['Designing and Conducting Mixed Methods Research', 'John W. Creswell, Vicki L. Plano Clark'], ['Qualitative Inquiry and Research Design', 'John W. Creswell, Cheryl N. Poth'], ['Thematic Analysis: A Practical Guide', 'Virginia Braun, Victoria Clarke'], ['The Coding Manual for Qualitative Researchers', 'Johnny Saldana'], ['Nursing Research: Generating and Assessing Evidence for Nursing Practice', 'Denise F. Polit, Cheryl Tatano Beck'], ['Methods for Community-Based Participatory Research for Health', 'Barbara A. Israel and colleagues'], ['Multilevel and Longitudinal Modeling Using Stata', 'Sophia Rabe-Hesketh, Anders Skrondal'], ['Applied Longitudinal Data Analysis', 'Judith D. Singer, John B. Willett'], ['Health Behavior: Theory, Research, and Practice', 'Karen Glanz, Barbara K. Rimer, K. Viswanath'], ['Writing Your Journal Article in Twelve Weeks', 'Wendy Laura Belcher'], ['How to Write and Publish a Scientific Paper', 'Barbara Gastel, Robert A. Day']]};
+let OLC = (() => { try { return JSON.parse(localStorage.getItem('olcache')) || {}; } catch (e) { return {}; } })();
+const umLink = (t, au) => 'https://search.lib.umich.edu/catalog?query=' + encodeURIComponent(t + ' ' + String(au || '').split(/,| and /)[0]);
+async function olLookup(t, au) {
+ const k = t + '|' + au; if (OLC[k] && OLC[k].at && Date.now() - OLC[k].at < 30 * 864e5) return OLC[k];
+ const j = await getJSON('https://openlibrary.org/search.json?title=' + encodeURIComponent(t) + '&author=' + encodeURIComponent(String(au).split(/,| and /)[0]) + '&fields=key,ebook_access,cover_i&limit=1');
+ const d = (j.docs || [])[0] || {}; OLC[k] = {key:d.key || '', acc:d.ebook_access || 'no_ebook', cover:d.cover_i || null, at:Date.now()};
+ try { localStorage.setItem('olcache', JSON.stringify(OLC)); } catch (e) {}
+ return OLC[k];
+}
+function shelfRow(b) {
+ const [t, au, free, note] = b, o = OLC[t + '|' + au];
+ let badge, href;
+ if (free) { badge = ['free', 'Free online']; href = free; }
+ else if (o && o.key && o.acc === 'public') { badge = ['free', 'Free to read']; href = 'https://openlibrary.org' + o.key; }
+ else if (o && o.key && o.acc === 'borrowable') { badge = ['borrow', 'Borrow free']; href = 'https://openlibrary.org' + o.key; }
+ else if (o) { badge = ['lib', 'U-M Library']; href = umLink(t, au); }
+ else { badge = ['chk', 'Checking']; href = umLink(t, au); }
+ const cover = o && o.cover ? `<img src="https://covers.openlibrary.org/b/id/${encodeURIComponent(o.cover)}-S.jpg" alt="" loading="lazy">` : '<img alt="">';
+ return `<div class="bi">${cover}<div><b>${esc(t)}</b><span>${esc(au)}${note ? ' · ' + esc(note) : ''}</span>${badge[0] === 'free' || badge[0] === 'borrow' ? (free ? '' : `<a class="linkb" style="font-size:12px" href="${esc(umLink(t, au))}" target="_blank" rel="noopener">Or U-M Library</a>`) : ''}</div><a class="acc ${badge[0]}" style="margin:0;text-decoration:none" href="${esc(href)}" target="_blank" rel="noopener">${badge[1]}</a></div>`;
+}
+const shelfBusy = {};
+async function renderShelf(k) {
+ const L = SHELVES[k], el = $('#shelf-' + k); if (!el) return;
+ const draw = () => { el.innerHTML = cap(k, L).map(shelfRow).join('') + moreBtn(k, L.length); };
+ draw();
+ if (shelfBusy[k]) return; shelfBusy[k] = true;
+ for (const b of cap(k, L)) { if (b[2] || OLC[b[0] + '|' + b[1]]) continue; try { await olLookup(b[0], b[1]); } catch (e) { OLC[b[0] + '|' + b[1]] = {acc:'no_ebook', at:0}; } draw(); }
+ shelfBusy[k] = false;
+}
+
+/* ---------- news for an international student, and Ghana ---------- */
+const NEWS_US = [['all', 'All', '("H-1B" OR "H1B" OR "Optional Practical Training" OR "STEM OPT" OR "F-1 visa" OR "student visa" OR "international students" OR "green card" OR "national interest waiver" OR "EB-2" OR USCIS)'],
+ ['h1b', 'H-1B', '("H-1B" OR "H1B")'], ['opt', 'OPT and STEM OPT', '("Optional Practical Training" OR "STEM OPT")'], ['gc', 'Green card and NIW', '("green card" OR "national interest waiver" OR "EB-2" OR "EB-1")'], ['stud', 'Student visas', '("student visa" OR "F-1 visa" OR "international students" OR SEVIS)']];
+const NEWS_GH = [['top', 'Top', 'Ghana'], ['econ', 'Economy', 'Ghana (economy OR cedi OR inflation OR IMF OR budget)'], ['health', 'Health', 'Ghana (health OR hospital OR NHIS OR cancer)'], ['edu', 'Education', 'Ghana (education OR university OR school OR students)'], ['pol', 'Politics', 'Ghana (parliament OR president OR government OR minister)']];
+let nUS = 'all', nGH = 'top';
+const gdQ = []; let gdT = 0;
+function gdelt(q) { return new Promise((res, rej) => { gdQ.push([q, res, rej]); gdPump(); }); }
+async function gdPump() {
+ if (gdPump.on) return; gdPump.on = true;
+ while (gdQ.length) {
+  const [q, res, rej] = gdQ.shift(), wait = Math.max(0, gdT + 5500 - Date.now()); if (wait) await new Promise(r => setTimeout(r, wait));
+  gdT = Date.now();
+  try { const r = await fetch('https://api.gdeltproject.org/api/v2/doc/doc?format=json&mode=artlist&sort=datedesc&maxrecords=40&timespan=10d&query=' + encodeURIComponent(q + ' sourcelang:english')); const txt = await r.text(); if (!r.ok) throw new Error('HTTP ' + r.status); let j; try { j = JSON.parse(txt); } catch (e) { throw new Error(clip(txt, 80)); } res(j); } catch (e) { rej(e); }
+ }
+ gdPump.on = false;
+}
+const gdDate = s => { const m = String(s || '').match(/^(\d{4})(\d{2})(\d{2})/); return m ? MON[+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1] : ''; };
+async function newsUpdate(k, q, country, force) {
+ if (feedBusy[k] || (!force && !feedDue(k))) return; feedBusy[k] = true;
+ try {
+  const j = await gdelt(q + ' sourcecountry:' + country); const seen = new Set();
+  const items = (j.articles || []).filter(x => x.title && x.url && /^https:/.test(x.url)).filter(x => { const t = x.title.toLowerCase().replace(/\W+/g, ' ').trim(); if (seen.has(t)) return false; seen.add(t); return true; })
+   .map(x => ({id:'n' + x.url, t:x.title, au:'', j:x.domain || host(x.url), d:gdDate(x.seendate), url:x.url}));
+  feedMerge(k, items);
+ } finally { feedBusy[k] = false; }
+}
+const FR_SKIP = /information collection|currently approved collection|without change|privacy act|sunshine act|meeting|agency forms undergoing/i;
+async function frUpdate(force) {
+ const k = 'nfr'; if (feedBusy[k] || (!force && !feedDue(k))) return; feedBusy[k] = true;
+ try {
+  const u = 'https://www.federalregister.gov/api/v1/documents.json?per_page=40&order=newest&fields[]=title&fields[]=type&fields[]=html_url&fields[]=publication_date&fields[]=document_number&fields[]=agencies&conditions[agencies][]=u-s-citizenship-and-immigration-services&conditions[agencies][]=u-s-immigration-and-customs-enforcement';
+  const j = await getJSON(u);
+  feedMerge(k, (j.results || []).filter(x => x.title && x.html_url && !FR_SKIP.test(x.title)).map(x => ({id:'f' + x.document_number, t:x.title, au:'', j:(x.type || 'Notice') + ' · ' + ((x.agencies || []).map(a => a.raw_name || a.name).filter(Boolean).slice(-1)[0] || 'Federal Register'), d:x.publication_date || '', url:x.html_url})));
+ } finally { feedBusy[k] = false; }
+}
+function renderNews() {
+ const chips = (L, cur, act) => L.map(c => `<button data-act="${act}" data-c="${c[0]}" class="${c[0] === cur ? 'on' : ''}">${esc(c[1])}</button>`).join('');
+ $('#nusChips').innerHTML = chips(NEWS_US, nUS, 'nUS'); $('#nghChips').innerHTML = chips(NEWS_GH, nGH, 'nGH');
+ const box = (k, el, empty) => { const v = feedList(k); $(el).innerHTML = v.length ? v.slice(0, PSHOW[k] || 5).map(p => paperRow(p)).join('') + (v.length > (PSHOW[k] || 5) ? `<button class="btn sm" data-act="pMore2" data-k="${k}" style="margin-top:8px">Show more (${v.length - (PSHOW[k] || 5)})</button>` : '') : `<p class="${feedBusy[k] ? 'loading' : 'empty'}">${feedBusy[k] ? 'Loading' : empty}</p>`; };
+ box('nus:' + nUS, '#nusList', 'No recent stories found. Tap Check now.'); box('nfr', '#nfrList', 'No recent official notices.'); box('ngh:' + nGH, '#nghList', 'No recent stories found. Tap Check now.');
+ $('#nusStamp').textContent = feedStamp('nus:' + nUS); $('#nghStamp').textContent = feedStamp('ngh:' + nGH); $('#nfrStamp').textContent = feedStamp('nfr');
+}
+async function loadNews(force) {
+ const us = NEWS_US.find(c => c[0] === nUS), gh = NEWS_GH.find(c => c[0] === nGH), ku = 'nus:' + nUS, kg = 'ngh:' + nGH;
+ const fail = (k, el) => () => { if (!feedList(k).length && tab === 'news') $(el).innerHTML = '<p class="err">Could not load news right now. Try again in a minute.</p>'; };
+ const p1 = frUpdate(force).then(renderNews, fail('nfr', '#nfrList'));
+ const p2 = newsUpdate(ku, us[2], 'US', force).then(renderNews, fail(ku, '#nusList'));
+ const p3 = newsUpdate(kg, gh[2], 'GH', force).then(renderNews, fail(kg, '#nghList'));
+ renderNews(); await Promise.all([p1, p2, p3]);
+}
+
 let tab = 'research', ptopic = 'dh', btopic = 'cancer', PAP = {}, CALLS = null, BK = null, BLIST = null;
 function openTab(t) {
  tab = t; $$('#seg button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
  $$('.tab').forEach(x => x.classList.toggle('on', x.id === 't-' + t));
  if (t === 'research') { renderPTopics(); loadPapers(); loadCalls(); }
  if (t === 'opps') { renderOpps(); renderSchol(); loadCallNews(); }
- if (t === 'books') { renderBTopics(); if (!BK) loadBooks(); }
+ if (t === 'books') { renderBTopics(); if (!BK) loadBooks(); renderShelf('classics'); renderShelf('methods'); }
+ if (t === 'news') loadNews();
  if (t === 'list') renderList();
 }
 const EU = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
@@ -651,13 +738,13 @@ async function loadPapers(force) {
 const paperRow = (p, saveKind) => {
  const saved = S.settings.list.some(x => x.id === 'p' + p.id);
  const isNew = p.added === todayKey();
- return `<div class="pp"><div><a class="t" href="${esc(httpsOnly(p.url))}" target="_blank" rel="noopener">${esc(p.t)}</a><div class="m">${esc(clip(p.au, 70))}${p.j ? ' · ' + esc(p.j) : ''}${p.d ? ' · ' + esc(p.d) : ''}</div><div class="bd">${isNew ? '<span class="bdg nw">New</span>' : ''}${p.oa ? '<span class="bdg oa">Free full text</span>' : ''}${p.rv ? '<span class="bdg">Review</span>' : ''}${p.pr ? '<span class="bdg pr">Preprint, not yet peer reviewed</span>' : ''}</div></div><button class="ic" data-act="savePaper" data-id="${esc(p.id)}" aria-label="${saved ? 'Saved' : 'Save'}" style="color:${saved ? 'var(--acc)' : 'var(--mute)'}">${saved ? '&#9733;' : '&#9734;'}</button><button class="ic xs" data-act="feedDel" data-id="${esc(p.id)}" aria-label="Remove">&times;</button></div>`;
+ return `<div class="pp"><div><a class="t" href="${esc(httpsOnly(p.url))}" target="_blank" rel="noopener">${esc(p.t)}</a><div class="m">${[clip(p.au, 70), p.j, p.d].filter(Boolean).map(esc).join(' · ')}</div><div class="bd">${isNew ? '<span class="bdg nw">New</span>' : ''}${p.oa ? '<span class="bdg oa">Free full text</span>' : ''}${p.rv ? '<span class="bdg">Review</span>' : ''}${p.pr ? '<span class="bdg pr">Preprint, not yet peer reviewed</span>' : ''}</div></div><button class="ic" data-act="savePaper" data-id="${esc(p.id)}" aria-label="${saved ? 'Saved' : 'Save'}" style="color:${saved ? 'var(--acc)' : 'var(--mute)'}">${saved ? '&#9733;' : '&#9734;'}</button><button class="ic xs" data-act="feedDel" data-id="${esc(p.id)}" aria-label="Remove">&times;</button></div>`;
 };
 function renderPapers(msg) { const v = PAP[ptopic]; $('#pstamp').textContent = feedStamp(ptopic); const nn = (v || []).filter(p => p.added === todayKey()).length;
  if (!v || (!v.length && feedBusy[ptopic])) { $('#papers').innerHTML = '<p class="loading">Loading</p>'; return; }
- $('#papers').innerHTML = (msg ? `<p class="err">${esc(msg)}</p>` : '') + (v.length ? (nn ? `<p class="note" style="margin:0 0 4px">${nn} new today</p>` : '') + v.slice(0, PSHOW[ptopic] || 12).map(p => paperRow(p)).join('') + (v.length > (PSHOW[ptopic] || 12) ? `<button class="btn sm" data-act="pMore" style="margin-top:8px">Show more (${v.length - (PSHOW[ptopic] || 12)})</button>` : '') : '<p class="empty">Nothing found yet.</p>'); }
+ $('#papers').innerHTML = (msg ? `<p class="err">${esc(msg)}</p>` : '') + (v.length ? (nn ? `<p class="note" style="margin:0 0 4px">${nn} new today</p>` : '') + v.slice(0, PSHOW[ptopic] || 5).map(p => paperRow(p)).join('') + (v.length > (PSHOW[ptopic] || 5) ? `<button class="btn sm" data-act="pMore" style="margin-top:8px">Show more (${v.length - (PSHOW[ptopic] || 5)})</button>` : '') : '<p class="empty">Nothing found yet.</p>'); }
 const PSHOW = {};
-function renderSideFeed(k, el, empty) { const v = feedList(k); $(el).innerHTML = v.length ? v.slice(0, PSHOW[k] || 8).map(p => paperRow(p)).join('') + (v.length > (PSHOW[k] || 8) ? `<button class="btn sm" data-act="pMore2" data-k="${k}" style="margin-top:8px">Show more (${v.length - (PSHOW[k] || 8)})</button>` : '') : `<p class="empty">${empty}</p>`; }
+function renderSideFeed(k, el, empty) { const v = feedList(k); $(el).innerHTML = v.length ? v.slice(0, PSHOW[k] || 5).map(p => paperRow(p)).join('') + (v.length > (PSHOW[k] || 5) ? `<button class="btn sm" data-act="pMore2" data-k="${k}" style="margin-top:8px">Show more (${v.length - (PSHOW[k] || 5)})</button>` : '') : `<p class="empty">${empty}</p>`; }
 async function loadCalls() {
  renderSideFeed('pre', '#callpapers', 'No new preprints in your areas.');
  try { await feedUpdate('pre'); CALLS = feedList('pre'); renderSideFeed('pre', '#callpapers', 'No new preprints in your areas.'); } catch (e) { if (!feedList('pre').length) $('#callpapers').innerHTML = '<p class="err">Could not load preprints right now.</p>'; }
@@ -667,10 +754,13 @@ async function loadCallNews() {
  try { await feedUpdate('calls'); $('#cstamp').textContent = feedStamp('calls'); renderSideFeed('calls', '#callnews', 'Nothing new this week. That is fine; the search runs again tomorrow.'); } catch (e) { if (!feedList('calls').length) $('#callnews').innerHTML = '<p class="err">Could not check for calls right now.</p>'; }
 }
 async function feedAll() { for (const k of Object.keys(FEEDQ())) { try { await feedUpdate(k); } catch (e) {} await new Promise(r => setTimeout(r, 900)); } if (page === 'explore') openTab(tab); }
+const LSHOW = {};
+const moreBtn = (k, total) => total > (LSHOW[k] || 5) ? `<button class="btn sm" data-act="lMore" data-k="${k}" style="margin-top:4px">Show more (${total - (LSHOW[k] || 5)})</button>` : (LSHOW[k] > 5 ? `<button class="btn sm" data-act="lLess" data-k="${k}" style="margin-top:4px">Show less</button>` : '');
+const cap = (k, arr) => arr.slice(0, LSHOW[k] || 5);
 function renderOpps() {
  const row = (o, g, i) => `<div class="op"><div><b>${esc(o[0])}</b><span>${esc(o[1])}</span></div><div class="row"><a class="btn sm" href="${esc(o[2])}" target="_blank" rel="noopener">Open</a><button class="btn sm p" data-act="trackOpp" data-g="${g}" data-i="${i}">Track</button></div></div>`;
- $('#oppConf').innerHTML = OPPS.conf.map((o, i) => row(o, 'conf', i)).join('');
- $('#oppJour').innerHTML = OPPS.jour.map((o, i) => row(o, 'jour', i)).join('');
+ $('#oppConf').innerHTML = cap('conf', OPPS.conf.map((o, i) => row(o, 'conf', i))).join('') + moreBtn('conf', OPPS.conf.length);
+ $('#oppJour').innerHTML = cap('jour', OPPS.jour.map((o, i) => row(o, 'jour', i))).join('') + moreBtn('jour', OPPS.jour.length);
  $('#oppFund').innerHTML = OPPS.fund.map((o, i) => row(o, 'fund', i)).join('');
 }
 function renderBTopics() { $('#btopics').innerHTML = BTOPICS.map(t => `<button data-act="btopic" data-t="${esc(t[0])}" class="${t[0] === btopic ? 'on' : ''}">${esc(t[1])}</button>`).join(''); }
@@ -1041,11 +1131,73 @@ const SEC = (() => {
  return {put, get, del, has, ok};
 })();
 
+/* planner actions the assistant may take (add only; nothing is deleted or sent anywhere) */
+const AI_TOOLS = [
+ {type:'function', function:{name:'add_task', description:'Add a task to the planner on a given day.', parameters:{type:'object', properties:{
+  text:{type:'string', description:'The task, short and clear'}, date:{type:'string', description:'YYYY-MM-DD; today if not given'},
+  top_priority:{type:'boolean', description:'True only if the user calls it a top priority'},
+  after_prayer:{type:'string', enum:['fajr', 'morning', 'dhuhr', 'asr', 'maghrib', 'isha'], description:'Prayer window the task belongs to, if the user says so'}}, required:['text']}}},
+ {type:'function', function:{name:'add_time_block', description:'Add a time block (scheduled time) on a given day.', parameters:{type:'object', properties:{
+  title:{type:'string'}, date:{type:'string', description:'YYYY-MM-DD; today if not given'}, start:{type:'string', description:'24-hour HH:MM'}, end:{type:'string', description:'24-hour HH:MM'},
+  category:{type:'string', enum:['Research', 'Writing', 'Class', 'Meeting', 'Personal', 'Ibadah', 'Break']}}, required:['title', 'start', 'end']}}},
+ {type:'function', function:{name:'add_research_item', description:'Add an item to the research pipeline (application, article, grant, abstract or other submission).', parameters:{type:'object', properties:{
+  title:{type:'string'}, type:{type:'string', enum:['application', 'article', 'grant', 'abstract', 'other']},
+  status:{type:'string', enum:['Idea', 'Drafting', 'Ready to submit', 'Submitted', 'Under review', 'Revise and resubmit', 'Accepted', 'Declined']},
+  due:{type:'string', description:'Deadline YYYY-MM-DD'}, venue:{type:'string', description:'Journal, conference, funder or program'}, link:{type:'string'}}, required:['title']}}},
+ {type:'function', function:{name:'complete_task', description:'Mark an existing task as done.', parameters:{type:'object', properties:{
+  text:{type:'string', description:'Words from the task as it appears in the planner'}, date:{type:'string', description:'YYYY-MM-DD; today if not given'}}, required:['text']}}},
+ {type:'function', function:{name:'add_habit', description:'Add a habit to track every day.', parameters:{type:'object', properties:{name:{type:'string'}}, required:['name']}}}];
+const okDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(fromKey(d)) ? d : todayKey();
+const hm = s => { const m = String(s || '').match(/^(\d{1,2}):(\d{2})/); if (!m) return null; const v = +m[1] * 60 + +m[2]; return v >= 0 && v <= 1440 ? v : null; };
+const niceDay = k => k === todayKey() ? 'today' : k === addDays(todayKey(), 1) ? 'tomorrow' : fromKey(k).toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
+function aiRunTools(calls) {
+ const snap = {days:{}, settings:JSON.stringify(S.settings)}, done = [], touched = new Set();
+ const grab = k => { if (!(k in snap.days)) snap.days[k] = S.days[k] ? JSON.stringify(S.days[k]) : null; };
+ calls.slice(0, 12).forEach(c => {
+  let p = {}; try { p = JSON.parse(c.function.arguments || '{}'); } catch (e) { done.push({ok:false, msg:'Could not read the request for ' + c.function.name}); return; }
+  const n = c.function.name;
+  try {
+   if (n === 'add_task') {
+    const k = okDate(p.date), text = clip(String(p.text || '').trim(), 200); if (!text) throw 0; grab(k);
+    const win = WINS.some(w => w.id === p.after_prayer) ? p.after_prayer : null;
+    day(k).tasks.push({id:uid(), text, done:false, top:!!p.top_priority, win}); touched.add('d' + k);
+    done.push({ok:true, msg:'Task added for ' + niceDay(k) + ': ' + text + (p.top_priority ? ' (top priority)' : '') + (win ? ' (' + (win === 'morning' ? 'morning' : 'after ' + WINS.find(w => w.id === win).name) + ')' : '')});
+   } else if (n === 'add_time_block') {
+    const k = okDate(p.date), s = hm(p.start), e = hm(p.end), t = clip(String(p.title || '').trim(), 120);
+    if (s == null || e == null || e <= s || !t) { done.push({ok:false, msg:'Could not add the block "' + (t || 'untitled') + '": the times were unclear.'}); return; }
+    grab(k); const cat = CATS.some(x => x[0] === p.category) ? p.category : 'Research';
+    day(k).blocks.push({id:uid(), t, s, e, c:cat}); touched.add('d' + k);
+    done.push({ok:true, msg:'Time block added for ' + niceDay(k) + ': ' + t + ', ' + fmtT(s) + ' to ' + fmtT(e) + ' (' + cat + ')'});
+   } else if (n === 'add_research_item') {
+    const t = clip(String(p.title || '').trim(), 200); if (!t) throw 0;
+    const type = RTYPES.some(x => x[0] === p.type) ? p.type : 'other', status = RSTAT.includes(p.status) ? p.status : 'Idea', due = /^\d{4}-\d{2}-\d{2}$/.test(p.due || '') ? p.due : '';
+    S.settings.research = [...(S.settings.research || []), {id:uid(), created:todayKey(), type, status, title:t, venue:clip(String(p.venue || ''), 120), due, link:httpsOnly(p.link) === '#' ? '' : p.link, notes:'', log:[{s:status, d:todayKey()}]}]; touched.add('settings');
+    done.push({ok:true, msg:'Added to your research pipeline: ' + t + (due ? ', due ' + niceDay(due) : '') + ' (' + status + ')'});
+   } else if (n === 'complete_task') {
+    const k = okDate(p.date), q = String(p.text || '').toLowerCase().trim(), D = S.days[k];
+    const tk = D && D.tasks.filter(x => !x.done).find(x => x.text.toLowerCase().includes(q) || q.split(/\s+/).filter(w => w.length > 2).every(w => x.text.toLowerCase().includes(w)));
+    if (!tk) { done.push({ok:false, msg:'No open task matching "' + clip(p.text, 60) + '" on ' + niceDay(k) + '.'}); return; }
+    grab(k); tk.done = true; touched.add('d' + k); done.push({ok:true, msg:'Marked done: ' + tk.text});
+   } else if (n === 'add_habit') {
+    const nm = clip(String(p.name || '').trim(), 60); if (!nm) throw 0;
+    S.settings.habits = [...S.settings.habits, {id:uid(), name:nm}]; touched.add('settings'); done.push({ok:true, msg:'Habit added: ' + nm});
+   } else done.push({ok:false, msg:'Unknown action ' + n});
+  } catch (e) { done.push({ok:false, msg:'Could not complete ' + n.replace(/_/g, ' ') + '.'}); }
+ });
+ touched.forEach(d => touch(d)); if (touched.size) { renderToday(); research(); habits(); }
+ return {done, snap:touched.size ? snap : null};
+}
+function aiRestore(snap) {
+ Object.entries(snap.days).forEach(([k, v]) => { S.days[k] = v == null ? blank() : JSON.parse(v); touch('d' + k); });
+ S.settings = JSON.parse(snap.settings); touch('settings'); renderToday(); research(); habits();
+}
+
 const AI_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const AI_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
 let CHAT = [], chatLoaded = false, aiMode = 'auto', aiBusy = false;
 const aiSet = () => ({web:true, ...(S.settings.ai || {})});
 const STOP = new Set('a an and are as at be been but by can could did do does for from had has have how i if in into is it its me my of on or our should so than that the their them then there these they this to was we were what when where which who why will with would you your about tell explain show give please latest new recent evidence research study studies paper papers'.split(' '));
+const ACTION_WORDS = /\b(add|create|schedule|put|remind|block|book|track|mark|set|plan|make|new task|todo)\b/i;
 const PLANNER_WORDS = /\b(my|me|i|today|tomorrow|yesterday|week|month|year|task|tasks|block|blocks|schedule|plan|prayer|prayers|salah|habit|habits|mood|deadline|deadlines|due|review|planner|focus|streak|todo|agenda|calendar)\b/i;
 
 function aiSnapshot() {
@@ -1131,7 +1283,7 @@ Rules:
 2. Factual, health, scientific or religious questions: use only the SOURCES provided (tags P1, P2... are PubMed articles, F1, F2... are items from the user's Explore feeds) and any web search results you obtain. Put the tag right after each claim it supports, like [P2], or a markdown link for web pages. Never invent studies, numbers, authors, journals, DOIs, quotes or links. If the sources do not answer the question, say clearly that you could not find evidence for it, then stop.
 3. Say how strong the evidence is when it matters (for example one small study, a review, a preprint not yet peer reviewed).
 4. Be concise and plain: short paragraphs or short lists. No preamble.
-5. You cannot change the planner, send messages, share or export anything. If asked, say the user can do it in the app and briefly say where.
+5. You can add things to the planner only with the tools given: add_task, add_time_block, add_research_item, complete_task and add_habit. Use them whenever the user asks you to add, create, schedule, put, remind, block time, track or mark something done, and use today's date from PLANNER DATA to work out dates such as tomorrow or Friday. Never claim you added something without calling the tool. Do not add things the user did not ask for; if they only ask for a suggestion, suggest in words. You cannot delete anything, send messages, share or export data.
 6. For personal medical decisions, summarize the evidence and suggest talking with a clinician. For religious rulings, share what the sources say and suggest asking a qualified scholar.`;
 
 async function aiKey() { return SEC.ok() ? SEC.get('aikey') : null; }
@@ -1152,7 +1304,7 @@ async function aiAsk(q) {
  if (!key) { CHAT.push({r:'sys', c:'Add your free Groq key in Settings, AI assistant, to start asking.', go:'settings'}); aiRender(); aiSaveChat(); return; }
  aiBusy = true; const status = {r:'a', c:'', busy:'Reading your planner'}; CHAT.push(status); aiRender();
  try {
-  const mode = aiMode === 'auto' ? (PLANNER_WORDS.test(q) && !/\b(evidence|study|studies|research shows|according to|what is|why does|how does|risk|effect|treatment|cancer|health|disease|symptom|hadith|quran|verse)\b/i.test(q) ? 'planner' : 'evidence') : aiMode;
+  const mode = aiMode === 'auto' ? (ACTION_WORDS.test(q) ? 'planner' : PLANNER_WORDS.test(q) && !/\b(evidence|study|studies|research shows|according to|what is|why does|how does|risk|effect|treatment|cancer|health|disease|symptom|hadith|quran|verse)\b/i.test(q) ? 'planner' : 'evidence') : aiMode;
   let sources = [], srcText = '';
   if (mode === 'evidence') {
    status.busy = 'Searching PubMed and your feeds'; aiRender();
@@ -1166,19 +1318,22 @@ async function aiAsk(q) {
   status.busy = web ? 'Thinking and searching the web' : 'Thinking'; aiRender();
   const base = {messages:[{role:'system', content:AI_SYS}, ...hist, {role:'user', content:user}], temperature:0.2, max_completion_tokens:1400};
   const tries = [
-   {...base, model:AI_MODELS[0], reasoning_effort:'low', ...(web ? {tools:[{type:'browser_search'}], tool_choice:'auto'} : {})},
-   {...base, model:AI_MODELS[0]},
-   {...base, model:AI_MODELS[1]}];
+   {...base, model:AI_MODELS[0], reasoning_effort:'low', ...(web ? {tools:[{type:'browser_search'}], tool_choice:'auto'} : mode === 'planner' ? {tools:AI_TOOLS, tool_choice:'auto'} : {})},
+   {...base, model:AI_MODELS[0], ...(mode === 'planner' ? {tools:AI_TOOLS, tool_choice:'auto'} : {})},
+   {...base, model:AI_MODELS[1], ...(mode === 'planner' ? {tools:AI_TOOLS, tool_choice:'auto'} : {})}];
   let j = null, lastErr = null, usedWeb = web;
   for (let i = 0; i < tries.length; i++) {
-   try { j = await aiCall(tries[i], key); usedWeb = !!tries[i].tools; break; }
+   try { j = await aiCall(tries[i], key); usedWeb = !!(tries[i].tools && tries[i].tools[0].type === 'browser_search'); break; }
    catch (e) { lastErr = e; if (e.status === 401 || e.status === 403) break; if (e.status === 429 && i === 0) { tries.splice(1, 1); } }
   }
   if (!j) throw lastErr || new Error('No answer');
   const msg = (j.choices && j.choices[0] && j.choices[0].message) || {};
-  let text = (msg.content || '').trim() || 'I could not produce an answer. Please try again.';
+  const calls = (msg.tool_calls || []).filter(c => c.function && c.function.name);
+  let done = [], undoSnap = null;
+  if (calls.length) { const r = aiRunTools(calls); done = r.done; undoSnap = r.snap; }
+  let text = (msg.content || '').trim() || (done.length ? (done.some(d => d.ok) ? 'Done.' : 'I could not do that.') : 'I could not produce an answer. Please try again.');
   const used = sources.filter(s => text.includes('[' + s.tag + ']'));
-  Object.assign(status, {c:text, busy:null, src:used.map(s => ({tag:s.tag, t:s.t, url:s.url})), web:usedWeb ? webLinks(msg) : [], note:web && !usedWeb ? 'Web search was not available for this answer.' : ''});
+  Object.assign(status, {done, undo:undoSnap, c:text, busy:null, src:used.map(s => ({tag:s.tag, t:s.t, url:s.url})), web:usedWeb ? webLinks(msg) : [], note:web && !usedWeb ? 'Web search was not available for this answer.' : ''});
  } catch (e) {
   CHAT.splice(CHAT.indexOf(status), 1);
   const s = e.status, m = s === 401 ? 'Groq did not accept the key. Check it in Settings, AI assistant.' : s === 429 ? 'The free daily or per-minute limit is used up. Wait a minute, or try again tomorrow.' : s === 413 ? 'That question needed too much data for the free limit. Try a narrower question or switch to My planner.' : /Failed to fetch|NetworkError|Load failed/i.test(String(e.message)) ? 'Could not reach Groq. Check your connection.' : 'Something went wrong: ' + clip(e.message, 160);
@@ -1210,7 +1365,8 @@ function aiRender() {
   let body = mdLite(m.c);
   (m.src || []).forEach(s => { body = body.split('[' + s.tag + ']').join(`<a href="${esc(httpsOnly(s.url))}" target="_blank" rel="noopener">[${s.tag}]</a>`); });
   const src = [...(m.src || []).map(s => `<a href="${esc(httpsOnly(s.url))}" target="_blank" rel="noopener">[${s.tag}] ${esc(clip(s.t, 110))}</a>`), ...(m.web || []).map(w => `<a href="${esc(httpsOnly(w.url))}" target="_blank" rel="noopener">${esc(clip(w.t, 110))}</a>`)];
-  return `<div class="am a">${body}${src.length ? `<div class="src">Sources${src.join('')}</div>` : ''}${m.note ? `<div class="src">${esc(m.note)}</div>` : ''}</div>`;
+  const dn = (m.done || []).length ? `<div class="done">${m.done.map(d => `<div style="${d.ok ? '' : 'color:var(--acc)'}">${esc(d.msg)}</div>`).join('')}</div>${m.undo && !m.undone ? `<button class="btn sm undo" data-act="aiUndo" data-i="${CHAT.indexOf(m)}">Undo</button>` : m.undone ? '<div class="src">Undone.</div>' : ''}` : '';
+  return `<div class="am a">${body}${dn}${src.length ? `<div class="src">Sources${src.join('')}</div>` : ''}${m.note ? `<div class="src">${esc(m.note)}</div>` : ''}</div>`;
  }).join('');
  log.scrollTop = log.scrollHeight;
  $('#aiSend').disabled = aiBusy;
@@ -1219,7 +1375,7 @@ function aiRender() {
  $('#aiNote').textContent = SEC.has('aikey') ? 'Uses Groq (free tier). Answers can still be wrong: check the sources.' : 'Not set up. Add a free Groq key in Settings, AI assistant.';
 }
 async function aiLoadChat() { if (chatLoaded) return; chatLoaded = true; if (SEC.ok()) { const c = await SEC.get('chat'); if (Array.isArray(c)) CHAT = c.filter(m => !m.busy); } aiRender(); }
-function aiSaveChat() { if (!SEC.ok()) return; CHAT = CHAT.filter(m => !m.busy).slice(-40); SEC.put('chat', CHAT).catch(() => {}); }
+function aiSaveChat() { if (!SEC.ok()) return; CHAT = CHAT.filter(m => !m.busy).slice(-40); SEC.put('chat', CHAT.map(m => { const x = {...m}; delete x.undo; return x; })).catch(() => {}); }
 function aiOpen() {
  if (page === 'ask') { $('#aiIn').focus(); return; }
  $('#aiPanel').appendChild($('#aiChat')); $('#aiSheet').hidden = false; document.body.classList.add('ai-open');
@@ -1386,13 +1542,13 @@ document.addEventListener('click', async e => {
   case 'ptopic': ptopic = b.dataset.t; renderPTopics(); PAP[ptopic] = feedList(ptopic); renderPapers(); loadPapers(); return;
   case 'paperRefresh': toast('Checking for new papers'); loadPapers(true); return;
   case 'callRefresh': toast('Checking for new calls'); feedUpdate('calls', true).then(() => loadCallNews()).catch(() => toast('Could not check right now')); return;
-  case 'pMore': PSHOW[ptopic] = (PSHOW[ptopic] || 12) + 12; renderPapers(); return;
-  case 'pMore2': { const k = b.dataset.k; PSHOW[k] = (PSHOW[k] || 8) + 8; renderSideFeed(k, k === 'pre' ? '#callpapers' : '#callnews', ''); return; }
+  case 'pMore': PSHOW[ptopic] = (PSHOW[ptopic] || 5) + 5; renderPapers(); return;
+  case 'pMore2': { const k = b.dataset.k; PSHOW[k] = (PSHOW[k] || 5) + 5; if (k.startsWith('n')) renderNews(); else renderSideFeed(k, k === 'pre' ? '#callpapers' : '#callnews', ''); return; }
   case 'feedDel': {
    FEED.removed = [id, ...FEED.removed.filter(x => x !== id)].slice(0, 3000);
    Object.keys(FEED.lists).forEach(k => FEED.lists[k] = FEED.lists[k].filter(x => x.id !== id)); feedSave();
    PAP[ptopic] = feedList(ptopic); if (tab === 'research') { renderPapers(); renderSideFeed('pre', '#callpapers', 'No new preprints in your areas.'); } else renderSideFeed('calls', '#callnews', 'Nothing new this week.');
-   toast('Removed. It will not come back.'); return; }
+   if (tab === 'news') renderNews(); toast('Removed. It will not come back.'); return; }
   case 'savePaper': {
    const p = Object.values(FEED.lists).flat().find(x => x.id === id); if (!p) return;
    const L = S.settings.list, ix = L.findIndex(x => x.id === 'p' + p.id);
@@ -1412,12 +1568,17 @@ document.addEventListener('click', async e => {
    if (!SEC.ok()) { toast('This browser cannot store the key safely'); return; }
    SEC.put('aikey', v).then(() => { $('#aiKey').value = ''; aiUI(); aiRender(); toast('Key saved and encrypted on this device'); }).catch(() => toast('Could not save the key on this device')); return; }
   case 'aiDelKey': SEC.del('aikey'); aiUI(); aiRender(); toast('Key removed from this device'); return;
+  case 'aiUndo': { const m = CHAT[+b.dataset.i]; if (!m || !m.undo) return; aiRestore(m.undo); m.undone = true; m.undo = null; aiRender(); aiSaveChat(); toast('Undone'); return; }
   case 'aiClear': CHAT = []; SEC.del('chat'); aiRender(); toast('Chat history cleared'); return;
   case 'rPrev': rAnchor = rShift(rp, rAnchor, -1); renderReview(); return;
   case 'rNext': rAnchor = rShift(rp, rAnchor, 1); if (rAnchor > todayKey()) rAnchor = todayKey(); renderReview(); return;
   case 'rLast': rAnchor = rShift(rp, todayKey(), -1); renderReview(); window.scrollTo({top:0, behavior:'smooth'}); return;
   case 'rCopy': { const txt = reviewText(); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Summary copied')).catch(() => { download(txt, 'review-' + rRange(rp, rAnchor).key + '.txt', 'text/plain'); toast('Summary saved as a file'); }); return; }
-  case 'sgrp': sgrp = b.dataset.g; renderSchol(); return;
+  case 'nUS': nUS = b.dataset.c; renderNews(); loadNews(); return;
+  case 'nGH': nGH = b.dataset.c; renderNews(); loadNews(); return;
+  case 'newsRefresh': toast('Checking for news'); loadNews(true); return;
+  case 'sgrp': sgrp = b.dataset.g; LSHOW.schol = 5; renderSchol(); return;
+  case 'lMore': case 'lLess': { const k = b.dataset.k; LSHOW[k] = a === 'lLess' ? 5 : (LSHOW[k] || 5) + 5; if (k === 'conf' || k === 'jour') renderOpps(); else if (k === 'schol') renderSchol(); else renderShelf(k); return; }
   case 'trackSch': {
    const o = SCHOL[+b.dataset.i], t = o[1], v = o[1].split(' ')[0], l = o[3], ty = o[0] === 'res' ? 'grant' : 'application', due = '';
    resForm(null); $('#rType').value = ty; $('#rStatus').value = 'Idea'; $('#rTitle').value = t; $('#rVenue').value = v; $('#rLink').value = l; if (due) $('#rDue').value = due;
