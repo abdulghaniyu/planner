@@ -11,6 +11,16 @@
   if (v.length < 200000) last.set(this, {v, out:d.get.call(this)}); else last.delete(this);
  }});
 })();
+(function steadyText() {
+ const t = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+ if (t && t.set) Object.defineProperty(Node.prototype, 'textContent', {configurable:true, enumerable:t.enumerable, get() { return t.get.call(this); }, set(v) {
+  v = v == null ? '' : String(v); const c = this.childNodes;
+  if (this.nodeType === 1 && ((v === '' && c.length === 0) || (c.length === 1 && c[0].nodeType === 3 && c[0].data === v))) return;
+  t.set.call(this, v);
+ }});
+ const h = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'hidden');
+ if (h && h.set) Object.defineProperty(HTMLElement.prototype, 'hidden', {configurable:true, enumerable:h.enumerable, get() { return h.get.call(this); }, set(v) { if (!!v === this.hasAttribute('hidden')) return; h.set.call(this, v); }});
+})();
 var FUNREADY = false;
 /* =========================================================
    Daily Planner v2
@@ -85,7 +95,7 @@ const cset = (k, v) => { try { localStorage.setItem('c:' + k, JSON.stringify(v))
 async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 
 /* ---------- sync (optional Firebase) ---------- */
-const dirty = new Set(), inflight = new Set(); let saving = false, tmr = null, col = null, fuser = null, unsub = null, synced = false;
+const dirty = new Set(), inflight = new Set(); let SYNCERR = '', LASTSYNC = 0, saving = false, tmr = null, col = null, fuser = null, unsub = null, synced = false;
 function pdSave() { try { localStorage.setItem('pdirty', JSON.stringify([...new Set([...dirty, ...(typeof inflight !== 'undefined' ? inflight : [])])])); } catch (e) {} }
 function touch(id) { dirty.add(id); pdSave(); clearTimeout(tmr); tmr = setTimeout(flush, 700); saveLocal(); }
 function docData(id) { return id === 'settings' ? {type:'settings', ...S.settings} : {type:'day', key:id.slice(1), ...day(id.slice(1))}; }
@@ -103,7 +113,14 @@ async function flush() {
    if (fs.batch) { const bt = fs.batch(); part.forEach(id => bt.set(col.doc(id), JSON.parse(JSON.stringify(docData(id))))); await bt.commit(); }
    else for (const id of part) await col.doc(id).set(JSON.parse(JSON.stringify(docData(id))));
   }
- } catch (e) { ids.forEach(id => dirty.add(id)); syncUI('Could not save to the cloud, retrying', 'warn'); setTimeout(flush, 5000); }
+  SYNCERR = ''; LASTSYNC = Date.now();
+ } catch (e) {
+  const fs = firebase.firestore(), bad = [];
+  for (const id of ids) { try { await col.doc(id).set(JSON.parse(JSON.stringify(docData(id)))); } catch (x) { bad.push([id, x]); } }
+  bad.forEach(([id]) => dirty.add(id));
+  if (bad.length) { const x = bad[0][1]; SYNCERR = (x && (x.code || x.message)) || 'error'; syncUI(bad.length === ids.length ? 'Could not save to your account, retrying (' + SYNCERR + ')' : 'Most changes saved; ' + bad.length + ' part' + (bad.length > 1 ? 's' : '') + ' could not be saved (' + SYNCERR + ')', 'warn'); setTimeout(flush, 8000); }
+  else { SYNCERR = ''; LASTSYNC = Date.now(); syncUI(); }
+ }
  finally { ids.forEach(id => inflight.delete(id)); saving = false; pdSave(); if (dirty.size) { clearTimeout(tmr); tmr = setTimeout(flush, 300); } }
 }
 const guarded = id => dirty.has(id) || inflight.has(id);
@@ -150,6 +167,7 @@ function startSync(u, fs) {
    applySnap(snap);
    Object.keys(local.days).forEach(k => { if (!had.has('d' + k) && JSON.stringify(local.days[k]) !== JSON.stringify(blank())) { S.days[k] = local.days[k]; dirty.add('d' + k); } });
    if (!had.has('settings')) { S.settings = local.settings; dirty.add('settings'); }
+   try { const un = JSON.parse(localStorage.getItem('planner.unsent') || 'null'); if (un && un.uid === u.uid && un.docs) { Object.entries(un.docs).forEach(([id, v]) => { const o = {...v}; delete o.type; if (id === 'settings') S.settings = {...structuredClone(DEF), ...o}; else if (id[0] === 'd') { delete o.key; S.days[id.slice(1)] = {...blank(), ...o}; } dirty.add(id); }); localStorage.removeItem('planner.unsent'); pdSave(); setTimeout(() => toast('Changes kept from your last sign-out were sent to your account'), 1500); } } catch (x) {}
    synced = true; saveLocal(); renderAll(); syncUI(); flush(); return;
   }
   if (applySnap(snap)) { saveLocal(); renderAll(); }
@@ -157,7 +175,7 @@ function startSync(u, fs) {
 }
 /* Sign out removes everything this app keeps on the device. Every step has a time
    limit, and local data is cleared before the slower steps, so nothing can hang it. */
-let WIPING = false, authReady = false;
+let WIPING = false, authReady = false, UNSENT = {};
 const within = (p, ms) => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, ms))]);
 function ask2(msg, yes, no) {
  return new Promise(res => {
@@ -176,14 +194,17 @@ async function signOutClean(btn) {
   clearTimeout(tmr);
   await Promise.race([(async () => { for (let i = 0; i < 3; i++) { while (saving) await new Promise(r => setTimeout(r, 150)); await flush(); } while (saving) await new Promise(r => setTimeout(r, 150)); await fs.waitForPendingWrites(); ok = !dirty.size; })(), new Promise(r => setTimeout(r, 8000))]);
  } catch (x) { ok = false; }
- if (!ok && !(await ask2('Some recent changes have not reached your account yet, usually because the internet is slow or off. If you sign out now, those changes are lost.', 'Sign out anyway', 'Stay signed in'))) {
+ const unsentIds = [...new Set([...dirty, ...inflight])], unsentUid = fuser && fuser.uid;
+ if (!ok && !(await ask2('Some recent changes have not reached your account yet, usually because the internet is slow or off. They stay on this device and are sent to your account the next time you sign in here. Sign out now?', 'Sign out', 'Stay signed in'))) {
   if (btn) { btn.disabled = false; btn.textContent = 'Sign out'; } return;
  }
  WIPING = true;
  const cover = document.createElement('div'); cover.className = 'modal'; cover.innerHTML = '<div class="mbox"><p><b>Signing out</b></p><p class="note">Clearing your planner from this device.</p></div>'; document.body.appendChild(cover);
  try { const t = calToken(); if (t && window.google && google.accounts) google.accounts.oauth2.revoke(t, () => {}); } catch (x) {}
  try { if (unsub) { unsub(); unsub = null; } } catch (x) {}
- col = null; synced = false; dirty.clear();
+ col = null; synced = false;
+ UNSENT = {}; if (!ok) unsentIds.forEach(id => { try { UNSENT[id] = JSON.parse(JSON.stringify(docData(id))); } catch (x) {} });
+ dirty.clear();
  try { localStorage.clear(); sessionStorage.clear(); } catch (x) {}
  S = {days:{}, settings:structuredClone(DEF)};
  await within(firebase.auth().signOut(), 4000);
@@ -192,6 +213,7 @@ async function signOutClean(btn) {
   try { if (IDB.db) (await IDB.db).close(); } catch (x) {}
   await within(new Promise(res => { const r = indexedDB.deleteDatabase('plannerBooks'); r.onsuccess = r.onerror = r.onblocked = res; }), 2000);
  try { localStorage.clear(); } catch (x) {}
+ try { if (!ok && unsentUid && unsentIds.length) localStorage.setItem('planner.unsent', JSON.stringify({uid:unsentUid, at:Date.now(), docs:UNSENT})); } catch (x) {}
  location.replace(location.pathname + '#today'); setTimeout(() => location.reload(), 50);
 }
 function authMsg(e) {
@@ -3260,7 +3282,7 @@ function sideProg() {
 }
 function newAll() { if (!NEWREADY) return; newToday(); if (page === 'library') renderLibrary(); if (page === 'money') renderMoney(); if (page === 'people') renderPeople(); if (page === 'studies' && typeof V28 !== 'undefined' && V28) renderStudies(); }
 function moreSheet() {
- const L = [['library', 'Library', 'Your bookshelf and reader', IC.book], ['circles', 'Community', 'Your people, direct chats and groups', IC.chat], ['money', 'Money', 'Spending, bills and savings', IC.money], ['review', 'Review', 'Your week, month and year', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['ask', 'Ask', 'Your planner assistant', '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/>'], ['settings', 'Settings', 'Sync, calendar, look and more', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']];
+ const L = [['library', 'Library', 'Your bookshelf and reader', IC.book], ['circles', 'Community', 'Your people, direct chats and groups', IC.chat], ['money', 'Money', 'Spending, bills and savings', IC.money], ['review', 'Review', 'Your week, month and year', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['ask', 'Ask', 'Your planner assistant', '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/>'], ['settings', 'Settings and About', 'Sync, calendar, look, app version and who made it', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']];
  sheet('More', `<div class="morel">${L.map(l => `<a href="#${l[0] === 'circles' ? 'people' : l[0]}" data-x="close" class="${page === l[0] || (l[0] === 'circles' && page === 'people') ? 'on' : ''}"><svg viewBox="0 0 24 24" class="i">${l[3]}</svg><span><b>${l[1]}</b><small>${l[2]}</small></span></a>`).join('')}<button type="button" data-act="theme" data-x="close" class="mtheme"><svg viewBox="0 0 24 24" class="i">${IC.moon}</svg><span><b>Day or night look</b><small>Now: ${esc(typeof themeMode === 'function' ? themeMode() : 'auto')}. Tap to switch</small></span></button></div>`, 'more');
 }
 
@@ -4507,5 +4529,36 @@ var _cu28 = circUI;
 circUI = function () { _cu28(); if (!V29) return; dmLinkCheck(); if (page === 'people') renderPeople(); };
 V29 = true;
 if (page === 'people') renderPeople();
+
+
+/* ===================== v30: About, sync status ===================== */
+var APPV = {n:'30', date:'2026-12-23'};
+var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
+var CHANGES = [['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+function renderAbout() {
+ const el = $('#aboutBox'); if (!el) return;
+ const a = {...ABOUT_DEF, ...(S.settings.about || {})};
+ const waiting = new Set([...dirty, ...inflight]).size;
+ const st = !window.FIREBASE_CONFIG || !window.FIREBASE_CONFIG.apiKey ? 'Saved on this device only (sync is not set up).' : !fuser ? 'Saved on this device. Sign in to keep it in your account.' : waiting ? waiting + ' change' + (waiting > 1 ? 's' : '') + ' waiting to reach your account' + (SYNCERR ? ' (' + SYNCERR + ')' : '') + '.' : 'All changes are saved in your account' + (LASTSYNC ? ', last at ' + fmtT(new Date(LASTSYNC).getHours() * 60 + new Date(LASTSYNC).getMinutes()) : '') + '.';
+ el.innerHTML = `<div class="abhead"><img src="icon-192.png" alt=""><div><b>Daily Planner</b><span>Version ${APPV.n} · updated ${esc(fromKey(APPV.date).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}))}</span></div></div>
+  <dl class="abdl"><dt>Developed by</dt><dd>${esc(a.by)}</dd><dt>Made for</dt><dd>${esc(a.forWho)}</dd>${a.contact ? `<dt>Contact</dt><dd>${/^[^\s@]+@[^\s@]+$/.test(a.contact) ? `<a href="mailto:${esc(a.contact)}">${esc(a.contact)}</a>` : esc(a.contact)}</dd>` : ''}<dt>Your data</dt><dd class="${waiting && fuser ? 'warnt' : ''}">${esc(st)}</dd></dl>
+  <details class="abch"><summary>What's new</summary>${CHANGES.map(c => `<p><b>Version ${c[0]}</b> ${esc(c[1])}</p>`).join('')}</details>
+  <button class="btn sm" data-x="aboutEdit">Edit these details</button>`;
+}
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-x=aboutEdit]'); if (!b) return;
+ const a = {...ABOUT_DEF, ...(S.settings.about || {})};
+ sheet('About this app', `<form id="aboutF" class="xform"><label class="xlab">Developed by<input name="by" value="${esc(a.by)}" maxlength="80" required></label><label class="xlab">Made for<textarea name="forWho" rows="3" maxlength="200">${esc(a.forWho)}</textarea></label><label class="xlab">Contact (email or website)<input name="contact" value="${esc(a.contact)}" maxlength="120"></label><p class="note" style="margin:0">The version number changes by itself with each update.</p><button class="btn p wide">Save</button></form>`);
+});
+document.addEventListener('submit', e => {
+ if (e.target.id !== 'aboutF') return; e.preventDefault();
+ const f = e.target; S.settings.about = {by:f.elements.by.value.trim(), forWho:f.elements.forWho.value.trim(), contact:f.elements.contact.value.trim()};
+ touch('settings'); closeSheet(); renderAbout(); toast('Saved');
+});
+setInterval(() => { if (page === 'settings') renderAbout(); }, 3000);
+if (S.settings.about && /, BSN, RN$/.test(S.settings.about.by || '')) { S.settings.about.by = S.settings.about.by.replace(/, BSN, RN$/, ''); touch('settings'); }
+var _rs29 = renderSettings;
+renderSettings = function () { _rs29(); renderAbout(); };
+if (page === 'settings') renderAbout();
 
 })();

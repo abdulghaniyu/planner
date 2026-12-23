@@ -302,7 +302,7 @@ body.vopen{overflow:hidden}
  <a href="#money" data-p="money" class="side"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M6 10v4M18 10v4"/></svg>Money</a>
  <a href="#review" data-p="review" class="side"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Review</a>
  <a href="#ask" data-p="ask" class="side"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Ask</a>
- <a href="#settings" data-p="settings" class="side"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings</a>
+ <a href="#settings" data-p="settings" class="side"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings and About</a>
  <button class="navmore" data-x="more" aria-label="More sections: Library, Community, Money, Review, Ask, Settings"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</button>
  <div class="sprog" id="sprog"></div>
 <button class="navt" id="themeBtn" data-act="theme" aria-label="Day or night look"><svg viewBox="0 0 24 24" id="themeIco"></svg><span id="themeTxt">Auto</span></button>
@@ -1506,6 +1506,15 @@ body.au main{padding-bottom:90px}
 .sendb .i{width:22px;height:22px}.sendb.wa .i{color:#1faa53}.sendb.mail .i{color:#3b6fd8}
 .av.big{width:64px;height:64px;font-size:22px}
 </style>
+<style>
+/* v30: About */
+.abhead{display:flex;gap:12px;align-items:center;margin-bottom:10px}.abhead img{width:52px;height:52px;border-radius:14px}
+.abhead b{display:block;font-size:18px}.abhead span{font-size:13px;color:var(--mute);font-weight:600}
+.abdl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0 0 10px;font-size:14px}
+.abdl dt{color:var(--mute);font-weight:700}.abdl dd{margin:0;min-width:0;overflow-wrap:anywhere}.abdl .warnt{color:var(--acc);font-weight:700}
+@media(max-width:420px){.abdl{grid-template-columns:1fr}.abdl dd{margin-bottom:6px}}
+.abch{margin:0 0 12px}.abch summary{cursor:pointer;font-weight:700;color:var(--teal)}.abch p{margin:6px 0;font-size:13px}
+</style>
 <!-- ================= LIBRARY ================= -->
 <section class="page" id="p-library">
 <header class="band libb"><svg class="bandart" viewBox="0 0 200 120" aria-hidden="true"><path d="M10 110h180M20 110V30h14v80M36 110V20h12v90M50 110V40h16v70M70 110V24l14-2 6 88M96 110V34h12v76M112 110V18h18v92M134 110V44h12v66M150 110V28l16 4-4 78"/></svg><div class="hd" style="padding-bottom:46px">
@@ -1819,7 +1828,7 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 
 <section class="page" id="p-settings">
 <main style="padding-top:20px">
-<h1 style="font-size:clamp(28px,5vw,40px);margin:0 0 16px;line-height:1.1">Settings</h1>
+<h1 style="font-size:clamp(28px,5vw,40px);margin:0 0 16px;line-height:1.1">Settings and About</h1>
 <div class="grid">
 <div class="col">
 <section class="card set">
@@ -1934,6 +1943,10 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
  <p class="sub" style="margin:8px 0 0">Move data from the Claude planner</p>
  <textarea class="code" id="pasteData" placeholder="Paste the data you copied from the Claude version here" aria-label="Pasted data"></textarea>
  <button class="btn" data-act="importPaste">Import pasted data</button>
+</section>
+<section class="card" id="aboutCard">
+ <h2>About</h2>
+ <div id="aboutBox"></div>
 </section>
 <section class="card">
  <h2>Sources</h2>
