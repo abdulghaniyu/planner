@@ -252,23 +252,76 @@ function parseTime(h, m, ap, fallbackAp) {
  if (!ap && h >= 1 && h <= 6) h += 12;
  return h * 60 + m;
 }
+/* ---------- tasks with a date and time ---------- */
+const TDUR = 30;
+const WSTART = {fajr:['Fajr', 330], morning:['Sunrise', 480], dhuhr:['Dhuhr', 750], asr:['Asr', 930], maghrib:['Maghrib', 1050], isha:['Isha', 1170]};
+const winStart = w => { const x = WSTART[w]; if (!x) return 0; const m = ptMin(x[0]); return (m != null ? m : x[1]) + (w === 'morning' ? 30 : 15); };
+function busyOn(k, skip) {
+ const D = day(k), B = [];
+ D.blocks.forEach(x => B.push([x.s, x.e]));
+ (GCAL.ev[k] || []).forEach(e => { if (!e.allDay) B.push([e.s, e.e]); });
+ D.tasks.forEach(t => { if (t.id !== skip && t.at != null && !t.done) B.push([t.at, t.at + (t.dur || TDUR)]); });
+ if (PT) PRAYERS.forEach(n => { const m = ptMin(n); if (m != null) B.push([m, m + 15]); });
+ return B.sort((p, q) => p[0] - q[0]);
+}
+/* first free slot of `dur` minutes on day k, from `from` on, avoiding blocks, events, other tasks and prayer times */
+function findSlot(k, dur, from, skip) {
+ const {wake, sleep} = S.settings, end = sleep * 60;
+ let s = Math.max(wake * 60, from || 0);
+ if (k === todayKey()) s = Math.max(s, Math.ceil((nowMin() + 5) / 15) * 15);
+ s = Math.ceil(s / 5) * 5;
+ for (const [x, y] of busyOn(k, skip)) { if (y <= s) continue; if (x >= s + dur) break; s = Math.ceil(y / 5) * 5; }
+ if (s + dur <= end) return s;
+ return Math.max(wake * 60, Math.min(end - dur, Math.max(0, from || 0)));
+}
+function newTask(k, text, o) {
+ o = o || {}; const dur = o.dur || TDUR;
+ const at = o.at != null ? o.at : findSlot(k, dur, o.win ? winStart(o.win) : 0);
+ const t = {id:uid(), text, done:false, top:!!o.top, win:o.win || null, at, dur};
+ day(k).tasks.push(t); gPush(t, k); return t;
+}
+const tTime = t => t.at == null ? 'Set time' : fmtT(t.at) + ' · ' + dur(t.dur || TDUR);
+/* move one task to another day, keeping its time if that time is free there */
+function moveTask(fromK, id, toK, at) {
+ const F = day(fromK), i = F.tasks.findIndex(t => t.id === id); if (i < 0 || fromK === toK) return null;
+ const t = F.tasks.splice(i, 1)[0], d = t.dur || TDUR;
+ if (at == null) at = t.at != null ? findSlot(toK, d, t.at, t.id) : findSlot(toK, d, t.win ? winStart(t.win) : 0, t.id);
+ Object.assign(t, {at, dur:d, done:false, top:t.top && day(toK).tasks.filter(x => x.top).length < 3, roll:toK > fromK ? (t.roll || 0) + 1 : t.roll || 0});
+ day(toK).tasks.push(t); touch('d' + fromK); touch('d' + toK); gPush(t, toK); return t;
+}
+/* every open task on today or later gets a time, the first time it is shown */
+function ensureTimes(k) {
+ if (k < todayKey()) return;
+ const D = day(k); let ch = false;
+ [...D.tasks].sort((p, q) => (q.top ? 1 : 0) - (p.top ? 1 : 0)).forEach(t => { if (t.at == null && !t.done) { t.dur = t.dur || TDUR; t.at = findSlot(k, t.dur, t.win ? winStart(t.win) : 0, t.id); gPush(t, k); ch = true; } });
+ if (ch) touch('d' + k);
+}
+const WDAYS = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 function parseQuick(txt) {
  let t = ' ' + txt + ' ';
  const out = {top:false, win:null, day:sel, block:null, chips:[]};
  if (/(^|\s)!(\s|$)|\bpriority\b|\burgent\b/i.test(t)) { out.top = true; t = t.replace(/(^|\s)!(?=\s|$)|\bpriority\b|\burgent\b/ig, ' '); }
- if (/\btomorrow\b/i.test(t)) { out.day = addDays(todayKey(), 1); t = t.replace(/\btomorrow\b/i, ' '); }
+ if (/\b(tomorrow|tmrw|tom)\b/i.test(t)) { out.day = addDays(todayKey(), 1); t = t.replace(/\b(tomorrow|tmrw|tom)\b/i, ' '); }
  else if (/\btoday\b/i.test(t)) { out.day = todayKey(); t = t.replace(/\btoday\b/i, ' '); }
+ else { let m2;
+  if ((m2 = t.match(/\bin\s+(\d{1,2})\s+days?\b/i))) { out.day = addDays(todayKey(), +m2[1]); t = t.replace(m2[0], ' '); }
+  else if ((m2 = t.match(/\bnext\s+week\b/i))) { const d = fromKey(todayKey()).getDay(); out.day = addDays(todayKey(), ((8 - d) % 7) || 7); t = t.replace(m2[0], ' '); }
+  else if ((m2 = t.match(/\b(?:on\s+|next\s+)?(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)(?:day|nesday|sday|urday)?\b/i))) { const w = WDAYS.findIndex(x => x.startsWith(m2[1].toLowerCase().slice(0, 3))), d = fromKey(todayKey()).getDay(); out.day = addDays(todayKey(), ((w - d + 7) % 7) || 7); t = t.replace(m2[0], ' '); } }
+ { const dm = t.match(/\bfor\s+(\d{1,3})\s*(m|min|mins|minutes|h|hr|hrs|hours?)\b/i); if (dm) { const v = +dm[1] * (/^h/i.test(dm[2]) ? 60 : 1); if (v >= 5 && v <= 600) out.dur = v; t = t.replace(dm[0], ' '); } }
  const pm = t.match(/\b(after|before|at|by)\s+(fajr|sunrise|dhuhr|zuhr|asr|maghrib|isha)\b/i);
  if (pm) { const p = pm[2].toLowerCase(), rel = pm[1].toLowerCase(); out.win = rel === 'before' || rel === 'by' ? winBefore(p) : winOfPrayer(p); t = t.replace(pm[0], ' '); }
  const rm = t.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:-|to|until|\u2013)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i);
  if (rm) { const e = parseTime(rm[4], rm[5], rm[6]); let s = parseTime(rm[1], rm[2], rm[3], rm[3] ? null : rm[6]); if (s >= e && !rm[3]) s -= 720; if (e > s && s >= 0) out.block = {s, e}; t = t.replace(rm[0], ' '); }
  else { const sm = t.match(/\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b|\bat\s+(\d{1,2}):(\d{2})\b/i);
-  if (sm) { const s = sm[4] ? parseTime(sm[4], sm[5], null) : parseTime(sm[1], sm[2], sm[3]); out.block = {s, e:Math.min(1439, s + 60)}; t = t.replace(sm[0], ' '); } }
+  if (sm) { out.at = sm[4] ? parseTime(sm[4], sm[5], null) : parseTime(sm[1], sm[2], sm[3]); t = t.replace(sm[0], ' '); } }
  out.text = t.replace(/\s{2,}/g, ' ').replace(/^[\s,.:;-]+|[\s,.:;-]+$/g, '');
  if (out.block) { out.cat = guessCat(out.text); out.chips.push(['Time block ' + fmtT(out.block.s) + ' to ' + fmtT(out.block.e), (CATS.find(c => c[0] === out.cat) || CATS[0])[1]]); out.chips.push([out.cat, (CATS.find(c => c[0] === out.cat) || CATS[0])[1]]); }
- else { out.chips.push(['Task', '#8b8a96']); if (out.win) { const w = WINS.find(x => x.id === out.win); out.chips.push([out.win === 'morning' ? 'Morning' : 'After ' + w.name, WC[out.win]]); } }
+ else {
+  const at = out.at != null ? out.at : findSlot(out.day, out.dur || TDUR, out.win ? winStart(out.win) : 0);
+  out.chips.push(['Task at ' + fmtT(at) + (out.at == null ? ' (next free time)' : '') + ' · ' + dur(out.dur || TDUR), '#1f6f78']);
+  if (out.win) { const w = WINS.find(x => x.id === out.win); out.chips.push([out.win === 'morning' ? 'Morning' : 'After ' + w.name, WC[out.win]]); } }
  if (out.top && !out.block) out.chips.push(['Priority', '#ff6a3d']);
- if (out.day !== sel) out.chips.push([out.day === addDays(todayKey(), 1) ? 'Tomorrow' : 'Today', '#1f6f78']);
+ if (out.day !== sel) out.chips.push([niceDay(out.day).replace(/^./, c => c.toUpperCase()), '#8a4fd1']);
  return out;
 }
 function quickPreview() {
@@ -284,8 +337,8 @@ function quickAdd() {
  if (p.block) { D.blocks.push({id:uid(), t:p.text, s:p.block.s, e:p.block.e, c:p.cat}); toast('Time block added: ' + fmtT(p.block.s) + ' to ' + fmtT(p.block.e)); }
  else {
   let top = p.top; if (top && D.tasks.filter(t => t.top).length >= 3) { top = false; toast('Three priorities already. Added as a normal task.'); }
-  D.tasks.push({id:uid(), text:p.text, done:false, top, win:p.win});
-  if (top === p.top) toast((p.win ? 'Task added, tagged ' + (p.win === 'morning' ? 'Morning' : 'After ' + WINS.find(w => w.id === p.win).name) : top ? 'Priority added' : 'Task added') + (p.day !== sel ? (p.day === addDays(todayKey(), 1) ? ' for tomorrow' : ' for today') : ''));
+  const t = newTask(p.day, p.text, {top, win:p.win, at:p.at, dur:p.dur});
+  if (top === p.top) toast((top ? 'Priority' : 'Task') + ' added for ' + niceDay(p.day) + ' at ' + fmtT(t.at) + (gOn() ? (calToken() ? ', and sent to Google Calendar' : '. It goes to Google Calendar when the calendar is connected') : ''));
  }
  $('#qa').value = ''; touch('d' + p.day); renderToday(); quickPreview();
 }
@@ -343,17 +396,46 @@ function week() {
   return `<button class="dy ${k === sel ? 'sel' : ''} ${k === tk ? 'td' : ''}" data-act="pick" data-k="${k}" aria-label="${x.toDateString()}, ${n} of 5 prayers logged"><small>${x.toLocaleDateString('en-US', {weekday:'short'})}</small>${x.getDate()}<i><s style="width:${n / 5 * 100}%"></s></i></button>`; }).join('');
 }
 const wtag = t => { if (!t.win) return ''; const w = WINS.find(x => x.id === t.win); return w ? `<span class="ttag" style="--c:${WC[w.id]}">${w.id === 'morning' ? 'Morning' : 'After ' + w.name}</span>` : ''; };
-const row = (t, showWin) => `<li class="task ${t.done ? 'done' : ''}"><button class="chk" data-act="done" data-id="${t.id}" aria-label="Mark done" aria-pressed="${!!t.done}"></button><span class="tx">${esc(t.text)}</span>${wtag(t)}<button class="ic star ${t.top ? 'on' : ''}" data-act="top" data-id="${t.id}" aria-label="Priority">${STAR}</button><button class="ic" data-act="del" data-id="${t.id}" aria-label="Delete">&times;</button></li>`;
+const row = (t, k) => {
+ const isT = k === todayKey(), late = !t.done && t.at != null && (k < todayKey() || (isT && t.at + (t.dur || TDUR) < nowMin())), soon = !t.done && isT && t.at != null && !late && t.at - nowMin() < 60;
+ const g = gOn() && t.ge ? '<span class="tg2" title="On Google Calendar" aria-label="On Google Calendar"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>' : '';
+ return `<li class="task ${t.done ? 'done' : ''} ${late ? 'late' : ''} ${soon ? 'soon' : ''}" data-id="${t.id}"><button class="chk" data-act="done" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}" aria-pressed="${!!t.done}"></button><div class="tbody"><span class="tx">${esc(t.text)}</span><div class="tmeta"><button class="tt" data-act="tMenu" data-id="${t.id}" aria-label="Change time or day">${late ? 'Overdue · ' : ''}${tTime(t)}</button>${wtag(t)}${t.roll ? `<span class="roll" title="Moved ${t.roll} time${t.roll > 1 ? 's' : ''}">&#8635; ${t.roll}</span>` : ''}${g}</div></div><button class="ic star ${t.top ? 'on' : ''}" data-act="top" data-id="${t.id}" aria-label="Priority">${STAR}</button><button class="ic more" data-act="tMenu" data-id="${t.id}" aria-label="More: move, time, delete"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></li>`;
+};
+const byTime = (p, q) => (p.done ? 1 : 0) - (q.done ? 1 : 0) || (p.at == null ? 9999 : p.at) - (q.at == null ? 9999 : q.at);
+/* open tasks left on earlier days (last 14) */
+function overdue() { const out = [], t = todayKey(); for (let i = 1; i <= 14; i++) { const k = addDays(t, -i), D = S.days[k]; if (D) D.tasks.filter(x => !x.done).forEach(x => out.push({k, t:x})); } return out; }
 function tasks() {
- const D = day(sel), top = D.tasks.filter(t => t.top);
- let h = top.map(t => row(t, true)).join('');
+ ensureTimes(sel);
+ const D = day(sel), top = D.tasks.filter(t => t.top).sort(byTime);
+ let h = top.map(t => row(t, sel)).join('');
  for (let i = top.length; i < 3; i++) h += `<li class="slot"><span class="num">${i + 1}</span><input class="addtop" placeholder="Add priority ${i + 1}" aria-label="Priority ${i + 1}" autocomplete="off"></li>`;
  $('#top').innerHTML = h;
- $('#tcount').textContent = D.tasks.filter(t => t.done).length + ' of ' + D.tasks.length + ' done';
- const rest = D.tasks.filter(t => !t.top);
+ const all = D.tasks.length, dn = D.tasks.filter(t => t.done).length, open = all - dn;
+ $('#tcount').textContent = dn + ' of ' + all + ' done';
+ const rest = D.tasks.filter(t => !t.top).sort(byTime);
  $('#tcount2').textContent = rest.length ? rest.filter(t => t.done).length + ' of ' + rest.length + ' done' : '';
- $('#tasklist').innerHTML = rest.length ? rest.map(t => row(t, true)).join('') : '<li class="empty">No other tasks. Use the bar above, for example "read paper after Asr".</li>';
+ $('#tprog').style.width = all ? (dn / all * 100) + '%' : '0';
+ $('#tmove').hidden = !open; $('#tmove').textContent = 'Move ' + open + ' unfinished';
+ const od = sel === todayKey() ? overdue() : [];
+ $('#odue').hidden = !od.length;
+ if (od.length) $('#odue').innerHTML = `<div class="odh"><b>${od.length} unfinished from earlier days</b><span><button class="btn sm p" data-act="odAll">Move all to today</button><button class="linkb" data-act="odOpen">${ODOPEN ? 'Hide' : 'Review'}</button></span></div>` + (ODOPEN ? '<ul class="odl">' + od.map(x => `<li><span><b>${esc(x.t.text)}</b><small>${esc(niceDay(x.k))}${x.t.at != null ? ' · ' + fmtT(x.t.at) : ''}</small></span><span><button class="chipb" data-act="odOne" data-k="${x.k}" data-id="${x.t.id}" data-to="0">Today</button><button class="chipb" data-act="odOne" data-k="${x.k}" data-id="${x.t.id}" data-to="1">Tomorrow</button><button class="chipb" data-act="odDone" data-k="${x.k}" data-id="${x.t.id}" aria-label="Mark done">Done</button></span></li>`).join('') + '</ul>' : '');
+ $('#tasklist').innerHTML = rest.length ? rest.map(t => row(t, sel)).join('') : '<li class="empty">No other tasks. Type one in the bar above, for example "read paper after Asr" or "email Dr. Jiang tomorrow 10am". Each task gets a time and goes to your calendar.</li>';
 }
+let ODOPEN = false, TM = null;
+/* the task sheet: time, length, move, delete */
+function tMenu(id) {
+ const D = day(sel), t = D.tasks.find(x => x.id === id); if (!t) return;
+ TM = id; const k = sel, nx = n => addDays(todayKey(), n), wk = (() => { const d = fromKey(todayKey()).getDay(); return addDays(todayKey(), ((8 - d) % 7) || 7); })();
+ const opts = [[k === todayKey() ? 'Later today' : 'Today', k === todayKey() ? 'later' : todayKey()], ['Tomorrow', nx(1)], ['In 2 days', nx(2)], ['Next ' + fromKey(wk).toLocaleDateString('en-US', {weekday:'short'}), wk]].filter(o => o[1] !== k);
+ const m = $('#tsheet');
+ m.innerHTML = `<div class="tsback" data-act="tClose"></div><div class="tsbox" role="dialog" aria-modal="true" aria-label="Task options"><div class="tsgrab"></div><h3>${esc(t.text)}</h3><p class="note" style="margin:0 0 12px">${esc(niceDay(k).replace(/^./, c => c.toUpperCase()))}${t.ge && gOn() ? ' · on Google Calendar' : gOn() ? ' · goes to Google Calendar when connected' : ''}</p>
+ <label class="tsl">Time<input type="time" id="tsTime" value="${t.at != null ? toVal(t.at) : ''}" step="300"></label>
+ <div class="tsl">Length<div class="tsd">${[15, 30, 45, 60, 90, 120].map(v => `<button class="chipb ${((t.dur || TDUR) === v) ? 'on' : ''}" data-act="tDur" data-v="${v}">${dur(v)}</button>`).join('')}</div></div>
+ <div class="tsl">Move to<div class="tsd">${opts.map(o => `<button class="chipb mv" data-act="tMove" data-to="${o[1]}">${o[0]}</button>`).join('')}<label class="chipb pick">Pick a date<input type="date" id="tsDate" min="${todayKey()}" aria-label="Pick a date"></label></div></div>
+ <div class="row tsfoot"><button class="btn" data-act="tDel" style="color:var(--acc)">Delete</button><button class="btn p" data-act="tClose">Done</button></div></div>`;
+ m.hidden = false; document.body.classList.add('vopen');
+}
+function tClose() { const m = $('#tsheet'); m.hidden = true; m.innerHTML = ''; TM = null; document.body.classList.remove('vopen'); }
 function blocks() {
  const {wake, sleep} = S.settings, D = day(sel), span = (sleep - wake) * 60, isT = sel === todayKey(), nm = nowMin();
  const X = m => Math.max(0, Math.min(100, (m - wake * 60) / span * 100));
@@ -368,25 +450,27 @@ function blocks() {
  if (isT && PT) PRAYERS.forEach(n => { const m = ptMin(n); if (m > wake * 60 && m < sleep * 60) h += `<b class="rp" style="left:${X(m)}%;--c:${WC[winOfPrayer(n.toLowerCase())]}"><em>${n[0]}</em></b>`; });
  h += bs.map(b => `<button class="rb" data-act="eb" data-id="${b.id}" title="${esc(b.t)}, ${fmtT(b.s)} to ${fmtT(b.e)}" aria-label="${esc(b.t)}, ${fmtT(b.s)} to ${fmtT(b.e)}" style="left:${X(b.s)}%;width:${Math.max(1.2, X(b.e) - X(b.s))}%;top:calc(${lane[b.id]} * (100% - 14px) / ${L} + 4px);height:calc((100% - 14px) / ${L} - 3px);--c:${col(b)}"></button>`).join('');
  h += timed.map(ev => `<a class="rb cal" href="${esc(httpsOnly(ev.url))}" target="_blank" rel="noopener" title="${esc(ev.t)}, ${fmtT(ev.s)} to ${fmtT(ev.e)} (Google Calendar)" aria-label="${esc(ev.t)}, ${fmtT(ev.s)} to ${fmtT(ev.e)}, Google Calendar" style="left:${X(ev.s)}%;width:${Math.max(1.2, X(ev.e) - X(ev.s))}%;top:calc(${lane['g' + ev.id]} * (100% - 14px) / ${L} + 4px);height:calc((100% - 14px) / ${L} - 3px);--c:${esc(ev.color)}"></a>`).join('');
+ h += D.tasks.filter(t => t.at != null && !t.done).map(t => `<button class="rb rtask" data-act="tMenu" data-id="${t.id}" title="${esc(t.text)}, ${fmtT(t.at)}" aria-label="Task ${esc(t.text)}, ${fmtT(t.at)}" style="left:${X(t.at)}%;width:${Math.max(1.2, X(t.at + (t.dur || TDUR)) - X(t.at))}%;bottom:2px;height:8px;top:auto;--c:var(--teal)"></button>`).join('');
  if (isT && nm >= wake * 60 && nm < sleep * 60) h += `<i class="rnow" style="left:${X(nm)}%"></i>`;
  $('#ribbon').innerHTML = h;
  calBar(cev);
  let lab = ''; for (let hr = wake; hr <= sleep; hr += 3) lab += `<span style="left:${X(hr * 60)}%">${hr === 24 ? '12a' : fmtT(hr * 60).replace(':00', '').replace(' ', '')}</span>`;
  if ((sleep - wake) % 3) lab += `<span style="left:100%">${sleep === 24 ? '12a' : fmtT(sleep * 60).replace(' ', '')}</span>`;
  $('#rlab').innerHTML = lab;
- const items = [...bs.map(b => ({...b, kind:'block'})), ...timed.map(e => ({...e, kind:'cal'}))].sort((p, q) => p.s - q.s);
- const dayS = wake * 60, dayE = sleep * 60, catOf = b => b.kind === 'cal' ? b.color : col(b);
+ const tk = D.tasks.filter(t => t.at != null).map(t => ({id:t.id, t:t.text, s:t.at, e:t.at + (t.dur || TDUR), kind:'task', done:t.done, c:'Task'}));
+ const items = [...bs.map(b => ({...b, kind:'block'})), ...timed.map(e => ({...e, kind:'cal'})), ...tk].sort((p, q) => p.s - q.s);
+ const dayS = wake * 60, dayE = sleep * 60, catOf = b => b.kind === 'cal' ? b.color : b.kind === 'task' ? (b.done ? 'var(--mute)' : 'var(--teal)') : col(b);
  /* overlaps between blocks or events */
- const clash = {}; items.forEach((p, i) => items.slice(i + 1).forEach(q => { if (q.s < p.e && p.s < q.e) { (clash[p.id] = clash[p.id] || []).push(q.t); (clash[q.id] = clash[q.id] || []).push(p.t); } }));
+ const hard = items.filter(x => x.kind !== 'task'), clash = {}; hard.forEach((p, i) => hard.slice(i + 1).forEach(q => { if (q.s < p.e && p.s < q.e) { (clash[p.id] = clash[p.id] || []).push(q.t); (clash[q.id] = clash[q.id] || []).push(p.t); } }));
  /* prayer times inside the day (today only, where the times are exact) */
  const prs = isT && PT ? PRAYERS.map(n => ({n, m:ptMin(n)})).filter(p => p.m != null && p.m >= dayS && p.m < dayE) : [];
  /* free gaps, counted from now on today */
  const gaps = []; let cur = isT ? Math.max(dayS, Math.ceil(nm / 5) * 5) : dayS;
- items.forEach(b => { if (b.s - cur >= 20) gaps.push({s:cur, e:b.s}); cur = Math.max(cur, b.e); });
+ items.filter(b => !(b.kind === 'task' && b.done)).forEach(b => { if (b.s - cur >= 20) gaps.push({s:cur, e:b.s}); cur = Math.max(cur, b.e); });
  if (dayE - cur >= 20) gaps.push({s:cur, e:dayE});
  const planned = D.blocks.reduce((t, b) => t + (b.e - b.s), 0), free = gaps.reduce((t, g) => t + (g.e - g.s), 0), nClash = Object.keys(clash).length;
  $('#bplanned').textContent = [planned ? dur(planned) + ' planned' : '', free ? dur(free) + ' free' + (isT ? ' left' : '') : '', nClash ? nClash + ' overlap' + (nClash > 1 ? 's' : '') : ''].filter(Boolean).join(' · ');
- const fillName = () => { const used = new Set(D.blocks.map(b => b.t.toLowerCase())); const t = [...D.tasks].sort((p, q) => (q.top ? 1 : 0) - (p.top ? 1 : 0)).find(t => !t.done && !used.has(t.text.toLowerCase())); return t ? t.text : 'Focus time'; };
+ const fillName = () => { const used = new Set(D.blocks.map(b => b.t.toLowerCase())); const t = [...D.tasks].sort((p, q) => (q.top ? 1 : 0) - (p.top ? 1 : 0)).find(t => !t.done && t.at == null && !used.has(t.text.toLowerCase())); return t ? t.text : 'Focus time'; };
  const fillBtn = g => { const s = Math.ceil(g.s / 5) * 5, e = Math.min(g.e, s + 90); const nmF = fillName(); return e - s >= 15 ? `<button class="fill" data-act="bFill" data-t="${esc(nmF)}" data-s="${s}" data-e="${e}">+ ${esc(clip(nmF, 28))}, ${fmtT(s)} to ${fmtT(e)}</button>` : ''; };
  /* timeline rows */
  const rows = [...items.map(b => ({m:b.s, k:'b', b})), ...prs.map(p => ({m:p.m, k:'p', p})), ...gaps.map(g => ({m:g.s, k:'g', g}))].sort((p, q) => p.m - q.m || (p.k === 'g' ? 1 : -1));
@@ -394,6 +478,7 @@ function blocks() {
   if (r.k === 'p') { const past = isT && nm > r.p.m; return `<div class="brw bpr ${past ? 'past' : ''}" style="--c:${WC[winOfPrayer(r.p.n.toLowerCase())]}"><time>${fmtT(r.p.m)}</time><i></i><div><b>${r.p.n}</b>${!past && r.p.m - nm < 90 && isT ? `<span>in ${dur(r.p.m - nm)}</span>` : ''}</div></div>`; }
   if (r.k === 'g') return `<div class="brw bgp"><time>${fmtT(r.g.s)}</time><i></i><div><b>Free · ${dur(r.g.e - r.g.s)}</b><span>until ${fmtT(r.g.e)}</span>${fillBtn(r.g)}</div></div>`;
   const b = r.b, cal = b.kind === 'cal', c = catOf(b);
+  if (b.kind === 'task') { const st = isT && !b.done && nm >= b.e ? 'late' : ''; return `<button class="brw btask ${b.done ? 'done past' : ''} ${st}" data-act="done" data-id="${b.id}" style="--c:${c}"><time>${fmtT(b.s)}<small>${dur(b.e - b.s)}</small></time><i></i><div class="bcn"><b><span class="bchk"></span>${esc(b.t)}</b><span>Task${b.done ? ' · done' : st ? ' · overdue' : ''}</span></div></button>`; }
   let st = '', note = cal ? b.cal + (b.loc ? ', ' + b.loc : '') : b.c, prog = '';
   if (isT) { if (nm >= b.e) st = 'past'; else if (nm >= b.s) { st = 'cur'; note += ' · ' + dur(b.e - nm) + ' left'; prog = `<u><s style="width:${(nm - b.s) / (b.e - b.s) * 100}%"></s></u>`; } else note += ' · in ' + dur(b.s - nm); }
   const pin = prs.filter(p => p.m > b.s && p.m < b.e).map(p => `<em class="chip pr">${p.n} at ${fmtT(p.m)}</em>`).join('');
@@ -1087,17 +1172,17 @@ async function renderSettings() {
 }
 
 /* ---------- Google Calendar (read only) ---------- */
-const GSCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
+const GSCOPE = 'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events';
 const GCAL = {cals:null, ev:{}, loading:{}, err:''};
 const clientId = () => String(window.GOOGLE_CLIENT_ID || S.settings.gClientId || '').trim();
 const calWanted = () => { try { return localStorage.getItem('gcalOn') === '1'; } catch (e) { return false; } };
 function calToken() { try { const t = JSON.parse(localStorage.getItem('gcalTok')); if (t && t.exp > Date.now() + 30000) return t.tok; } catch (e) {} return null; }
 function loadGsi() { return window.google && google.accounts && google.accounts.oauth2 ? Promise.resolve() : loadScript('https://accounts.google.com/gsi/client'); }
-function gProvider() { const p = new firebase.auth.GoogleAuthProvider(); p.addScope(GSCOPE); return p; }
+function gProvider() { const p = new firebase.auth.GoogleAuthProvider(); GSCOPE.split(' ').forEach(s => p.addScope(s)); return p; }
 function saveGTok(cred) {
  const t = cred && cred.accessToken; if (!t) return false;
  try { localStorage.setItem('gcalTok', JSON.stringify({tok:t, exp:Date.now() + 3500e3})); localStorage.setItem('gcalOn', '1'); } catch (e) {}
- GCAL.cals = null; GCAL.ev = {}; GCAL.err = ''; loadCal(sel); calUI(); return true;
+ GCAL.cals = null; GCAL.ev = {}; GCAL.err = ''; GCAL.needWrite = false; loadCal(sel); calUI(); return true;
 }
 /* Connect the calendar of the Google account used for sync, without a client ID */
 async function calViaSync() {
@@ -1124,12 +1209,65 @@ function calConnect(selectAccount) {
   callback:r => {
    if (!r || r.error || !r.access_token) { GCAL.err = r && r.error ? r.error : 'not connected'; toast('Calendar not connected: ' + GCAL.err.replace(/_/g, ' ')); calUI(); return; }
    try { localStorage.setItem('gcalTok', JSON.stringify({tok:r.access_token, exp:Date.now() + (+r.expires_in || 3600) * 1000})); localStorage.setItem('gcalOn', '1'); } catch (e) {}
-   GCAL.cals = null; GCAL.ev = {}; GCAL.err = ''; toast('Google Calendar connected'); loadCal(sel); calUI();
+   GCAL.cals = null; GCAL.ev = {}; GCAL.err = ''; GCAL.needWrite = false; toast('Google Calendar connected'); loadCal(sel); calUI();
   },
   error_callback:e => { toast(e && e.type === 'popup_closed' ? 'Google window closed' : 'Google sign-in window was blocked. Try again.'); }});
  tc.requestAccessToken();
 }
 function calOff() { try { const t = calToken(); if (t && window.google && google.accounts) google.accounts.oauth2.revoke(t, () => {}); localStorage.removeItem('gcalTok'); localStorage.removeItem('gcalOn'); } catch (e) {} GCAL.cals = null; GCAL.ev = {}; calUI(); blocks(); toast('Calendar disconnected'); }
+/* tasks to Google Calendar: each task becomes an event in the primary calendar, kept in step */
+const gOn = () => S.settings.gTasks !== false;
+const gQ = {busy:false, list:[]};
+function gEvBody(t, k) {
+ const st = fromKey(k); st.setMinutes(t.at || 0); const en = new Date(st.getTime() + (t.dur || TDUR) * 6e4);
+ return {summary:(t.done ? '\u2713 ' : '') + t.text, description:'Task from your Daily Planner' + (t.top ? ' (top priority)' : ''), start:{dateTime:st.toISOString()}, end:{dateTime:en.toISOString()}, colorId:t.done ? '8' : '7', extendedProperties:{private:{plannerTask:t.id}}, transparency:'transparent'};
+}
+function gPush(t, k) {
+ if (!t || !gOn() || t.at == null) return;
+ t.gk = k; t.gdirty = true;
+ if (!calToken()) return;
+ gQ.list = gQ.list.filter(x => !(x.t === t)); gQ.list.push({op:'put', t, k}); gRun();
+}
+function gDel(t) {
+ if (!t || !t.ge) return;
+ if (!calToken()) { try { const q = JSON.parse(localStorage.getItem('gdelq') || '[]'); q.push(t.ge); localStorage.setItem('gdelq', JSON.stringify(q.slice(-200))); } catch (e) {} return; }
+ gQ.list.push({op:'del', ge:t.ge}); gRun();
+}
+async function gReq(method, url, body) {
+ const r = await fetch(url, {method, headers:{Authorization:'Bearer ' + calToken(), 'Content-Type':'application/json'}, body:body ? JSON.stringify(body) : undefined});
+ if (r.status === 204) return {};
+ if (!r.ok) { const er = new Error('HTTP ' + r.status); er.status = r.status; try { er.body = await r.json(); } catch (x) {} throw er; }
+ return r.json();
+}
+async function gRun() {
+ if (gQ.busy) return; gQ.busy = true;
+ const base = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+ try {
+  while (gQ.list.length && calToken()) {
+   const j = gQ.list.shift();
+   try {
+    if (j.op === 'del') { await gReq('DELETE', base + '/' + encodeURIComponent(j.ge)).catch(e => { if (e.status !== 404 && e.status !== 410) throw e; }); continue; }
+    const {t, k} = j; if (!day(k).tasks.includes(t)) continue;
+    let ev = null;
+    if (t.ge) ev = await gReq('PATCH', base + '/' + encodeURIComponent(t.ge), gEvBody(t, k)).catch(e => { if (e.status === 404 || e.status === 410) return null; throw e; });
+    if (!ev || ev.status === 'cancelled') ev = await gReq('POST', base, gEvBody(t, k));
+    t.ge = ev.id; delete t.gdirty; delete t.gk; touch('d' + k); GCAL.needWrite = false;
+   } catch (e) {
+    if (e.status === 401) { try { localStorage.removeItem('gcalTok'); } catch (x) {} break; }
+    if (e.status === 403) { GCAL.needWrite = true; calUI(); break; }
+   }
+  }
+ } finally { gQ.busy = false; }
+ if (page === 'today') tasks();
+}
+/* send anything waiting: tasks changed while offline or before the calendar was connected */
+function gFlush() {
+ if (!calToken() || !gOn()) return;
+ try { const q = JSON.parse(localStorage.getItem('gdelq') || '[]'); localStorage.removeItem('gdelq'); q.forEach(ge => gQ.list.push({op:'del', ge})); } catch (e) {}
+ const t0 = todayKey();
+ Object.keys(S.days).forEach(k => { if (k < addDays(t0, -7)) return; day(k).tasks.forEach(t => { if (t.at != null && (t.gdirty || (!t.ge && !t.done && k >= t0))) { gQ.list = gQ.list.filter(x => x.t !== t); gQ.list.push({op:'put', t, k}); } }); });
+ gRun();
+}
 async function gget(u) { const r = await fetch(u, {headers:{Authorization:'Bearer ' + calToken()}}); if (!r.ok) { const er = new Error('HTTP ' + r.status); er.status = r.status; try { er.body = await r.json(); } catch (x) {} throw er; } return r.json(); }
 async function loadCal(k, force) {
  if (!calToken() || (GCAL.ev[k] && !force) || GCAL.loading[k]) return;
@@ -1141,13 +1279,13 @@ async function loadCal(k, force) {
   await Promise.all(GCAL.cals.map(async c => {
    const j = await gget(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=100&timeMin=${encodeURIComponent(d0.toISOString())}&timeMax=${encodeURIComponent(d1.toISOString())}`);
    (j.items || []).forEach(e => {
-    if (e.status === 'cancelled' || !e.start) return;
+    if (e.status === 'cancelled' || !e.start || (e.extendedProperties && e.extendedProperties.private && e.extendedProperties.private.plannerTask)) return;
     const allDay = !!e.start.date; let s = 0, en = 1440;
     if (!allDay) { const p = new Date(e.start.dateTime), q = new Date(e.end.dateTime); s = p < d0 ? 0 : (p - d0) / 6e4; en = q > d1 ? 1440 : (q - d0) / 6e4; }
     all.push({id:c.id.length + e.id, t:e.summary || '(busy)', s:Math.round(s), e:Math.max(Math.round(s) + 5, Math.round(en)), allDay, cal:c.name, color:c.color, url:e.htmlLink || '', loc:e.location || ''});
    });
   }));
-  GCAL.ev[k] = all.sort((p, q) => p.s - q.s); GCAL.err = '';
+  GCAL.ev[k] = all.sort((p, q) => p.s - q.s); GCAL.err = ''; gFlush();
  } catch (e) {
   if (e.status === 401) { try { localStorage.removeItem('gcalTok'); } catch (x) {} }
   else GCAL.err = e.status === 403 ? 'Google refused access (403). If this is your U-M account, the university may block outside apps.' : 'Could not load calendar events.';
@@ -1171,6 +1309,8 @@ function calUI() {
  st.className = 'sync ' + (tok ? 'ok' : on ? 'warn' : '');
  st.querySelector('span').textContent = tok ? 'Connected' + (GCAL.cals ? ': ' + GCAL.cals.length + ' calendar' + (GCAL.cals.length === 1 ? '' : 's') : '') : on ? 'Connected before. Tap Connect calendar to refresh.' : 'Not connected';
  $('#calSwitch').hidden = !tok; $('#calOff').hidden = !on;
+ if ($('#sGTasks')) $('#sGTasks').checked = gOn();
+ if (GCAL.needWrite && tok) st.querySelector('span').textContent = 'Connected, but tasks cannot be added yet. Tap Connect calendar and allow the planner to manage events.';
  $('#calList').innerHTML = tok && GCAL.cals ? 'Showing: ' + GCAL.cals.map(c => esc(c.name)).join(', ') + (GCAL.err ? `<br><span class="err">${esc(GCAL.err)}</span>` : '') : GCAL.err ? `<span class="err">${esc(GCAL.err)}</span>` : '';
 }
 
@@ -1367,7 +1507,8 @@ const AI_TOOLS = [
  {type:'function', function:{name:'add_task', description:'Add a task to the planner on a given day.', parameters:{type:'object', properties:{
   text:{type:'string', description:'The task, short and clear'}, date:{type:'string', description:'YYYY-MM-DD; today if not given'},
   top_priority:{type:'boolean', description:'True only if the user calls it a top priority'},
-  after_prayer:{type:'string', enum:['fajr', 'morning', 'dhuhr', 'asr', 'maghrib', 'isha'], description:'Prayer window the task belongs to, if the user says so'}}, required:['text']}}},
+  after_prayer:{type:'string', enum:['fajr', 'morning', 'dhuhr', 'asr', 'maghrib', 'isha'], description:'Prayer window the task belongs to, if the user says so'},
+  time:{type:'string', description:'24-hour HH:MM if the user gives a time; otherwise leave out and the planner picks the next free time'}, minutes:{type:'integer', description:'How long it takes, if the user says'}}, required:['text']}}},
  {type:'function', function:{name:'add_time_block', description:'Add a time block (scheduled time) on a given day.', parameters:{type:'object', properties:{
   title:{type:'string'}, date:{type:'string', description:'YYYY-MM-DD; today if not given'}, start:{type:'string', description:'24-hour HH:MM'}, end:{type:'string', description:'24-hour HH:MM'},
   category:{type:'string', enum:['Research', 'Writing', 'Class', 'Meeting', 'Personal', 'Ibadah', 'Break']}}, required:['title', 'start', 'end']}}},
@@ -1393,8 +1534,8 @@ function aiRunTools(calls) {
    if (n === 'add_task') {
     const k = okDate(p.date), text = clip(String(p.text || '').trim(), 200); if (!text) throw 0; grab(k);
     const win = WINS.some(w => w.id === p.after_prayer) ? p.after_prayer : null;
-    day(k).tasks.push({id:uid(), text, done:false, top:!!p.top_priority, win}); touched.add('d' + k);
-    done.push({ok:true, msg:'Task added for ' + niceDay(k) + ': ' + text + (p.top_priority ? ' (top priority)' : '') + (win ? ' (' + (win === 'morning' ? 'morning' : 'after ' + WINS.find(w => w.id === win).name) + ')' : '')});
+    const nt = newTask(k, text, {top:!!p.top_priority, win, at:hm(p.time), dur:+p.minutes >= 5 && +p.minutes <= 600 ? +p.minutes : TDUR}); touched.add('d' + k);
+    done.push({ok:true, msg:'Task added for ' + niceDay(k) + ' at ' + fmtT(nt.at) + ': ' + text + (p.top_priority ? ' (top priority)' : '') + (win ? ' (' + (win === 'morning' ? 'morning' : 'after ' + WINS.find(w => w.id === win).name) + ')' : '')});
    } else if (n === 'add_time_block') {
     const k = okDate(p.date), s = hm(p.start), e = hm(p.end), t = clip(String(p.title || '').trim(), 120);
     if (s == null || e == null || e <= s || !t) { done.push({ok:false, msg:'Could not add the block "' + (t || 'untitled') + '": the times were unclear.'}); return; }
@@ -1704,7 +1845,7 @@ let tt = null;
 function showToast(on) { const t = $('#toast'); t.style.transform = on ? 'translate(-50%,0)' : 'translate(-50%,24px)'; t.style.opacity = on ? '1' : '0'; t.style.visibility = on ? 'visible' : 'hidden'; t.style.pointerEvents = on ? 'auto' : 'none'; }
 function toast(msg, canUndo) { $('#tmsg').textContent = msg; $('#tundo').hidden = !canUndo; showToast(true); clearTimeout(tt); tt = setTimeout(() => showToast(false), 4500); }
 function keep(keys) { undo = keys.map(k => [k, JSON.stringify(k === 'settings' ? S.settings : day(k))]); }
-$('#tundo').onclick = () => { if (!undo) return; undo.forEach(([k, v]) => { if (k === 'settings') { S.settings = JSON.parse(v); touch('settings'); } else { S.days[k] = JSON.parse(v); touch('d' + k); } }); undo = null; showToast(false); renderAll(); };
+$('#tundo').onclick = () => { if (!undo) return; undo.forEach(([k, v]) => { if (k === 'settings') { S.settings = JSON.parse(v); touch('settings'); } else { S.days[k] = JSON.parse(v); touch('d' + k); S.days[k].tasks.forEach(t => gPush(t, k)); } }); undo = null; showToast(false); renderAll(); };
 
 /* ---------- events ---------- */
 document.addEventListener('click', async e => {
@@ -1734,9 +1875,9 @@ document.addEventListener('click', async e => {
   case 'resFil': rFil = b.dataset.f; research(); return;
   case 'wk': sel = addDays(sel, +b.dataset.n); renderToday(); return;
   case 'ex': $('#qa').value = b.dataset.x; quickPreview(); $('#qa').focus(); return;
-  case 'done': { const t = T(); if (!t) return; t.done = !t.done; if (t.done) buzz(15); break; }
+  case 'done': { const t = T(); if (!t) return; t.done = !t.done; if (t.done) buzz(15); gPush(t, sel); break; }
   case 'top': { const t = T(); if (!t) return; if (!t.top && D.tasks.filter(x => x.top).length >= 3) { toast('Three priorities at most. Unstar one first.'); return; } t.top = !t.top; break; }
-  case 'del': keep([sel]); D.tasks = D.tasks.filter(t => t.id !== id); toast('Task deleted', true); break;
+  case 'del': { keep([sel]); const t = T(); if (t) gDel(t); D.tasks = D.tasks.filter(t => t.id !== id); toast('Task deleted', true); break; }
   case 'eb': { const x = D.blocks.find(x => x.id === id); if (!x) return; editB = id; $('#bt').value = x.t; $('#bs').value = toVal(x.s); $('#be').value = toVal(x.e); $('#bc').value = x.c; $('#bsave').textContent = 'Save block'; $('#bdel').hidden = false; $('#bdet').open = true; $('#bt').scrollIntoView({block:'center', behavior:'smooth'}); $('#bt').focus({preventScroll:true}); return; }
   case 'hab': if (D.habits[id]) delete D.habits[id]; else { D.habits[id] = true; buzz(15); } break;
   case 'edith': editH = !editH; habits(); if (editH) $('#newhab').focus(); return;
@@ -1746,8 +1887,8 @@ document.addEventListener('click', async e => {
   case 'close': {
    if (D.closed) { D.closed = false; break; }
    const nk = addDays(sel, 1); keep([sel, nk]); const open = D.tasks.filter(t => !t.done), N = day(nk);
-   open.forEach(t => N.tasks.push({id:uid(), text:t.text, done:false, top:false, win:t.win || null}));
-   D.tasks = D.tasks.filter(t => t.done); D.closed = true; touch('d' + nk);
+   open.forEach(t => moveTask(sel, t.id, nk));
+   D.closed = true; touch('d' + nk);
    toast(open.length ? open.length + ' open task' + (open.length > 1 ? 's' : '') + ' moved to tomorrow' : 'Day closed. Nothing left open.', true); break; }
   case 'pre': if (F.run) return; F = {len:+b.dataset.m, left:+b.dataset.m * 60, end:0, run:false, brk:!!b.dataset.b}; focusUI(); return;
   case 'fgo':
@@ -1837,6 +1978,19 @@ document.addEventListener('click', async e => {
   case 'vEnd': VM.close(); return;
   case 'vTap': VM.tap(); return;
   case 'vMute': VM.mute(); return;
+  case 'tMenu': tMenu(id); return;
+  case 'tClose': tClose(); renderToday(); return;
+  case 'tDur': { const t = D.tasks.find(x => x.id === TM); if (!t) return; keep([sel]); t.dur = +b.dataset.v; touch('d' + sel); gPush(t, sel); tMenu(TM); renderToday(); return; }
+  case 'tMove': { const t = D.tasks.find(x => x.id === TM); if (!t) return; keep([sel, b.dataset.to === 'later' ? sel : b.dataset.to]);
+   if (b.dataset.to === 'later') { t.at = findSlot(sel, t.dur || TDUR, Math.max(nowMin() + 60, t.at || 0), t.id); touch('d' + sel); gPush(t, sel); toast('Moved to ' + fmtT(t.at) + ' today', true); }
+   else { const to = b.dataset.to, m = moveTask(sel, t.id, to); if (m) toast('Moved to ' + niceDay(to) + ' at ' + fmtT(m.at), true); }
+   tClose(); renderToday(); return; }
+  case 'tDel': { const t = D.tasks.find(x => x.id === TM); if (!t) return; keep([sel]); gDel(t); D.tasks = D.tasks.filter(x => x.id !== TM); touch('d' + sel); tClose(); renderToday(); toast('Task deleted', true); return; }
+  case 'tmove': { const open = D.tasks.filter(t => !t.done); if (!open.length) return; const to = addDays(sel < todayKey() ? todayKey() : sel, sel < todayKey() ? 0 : 1); keep([sel, to]); open.forEach(t => moveTask(sel, t.id, to)); renderToday(); toast(open.length + ' unfinished task' + (open.length > 1 ? 's' : '') + ' moved to ' + niceDay(to), true); return; }
+  case 'odOpen': ODOPEN = !ODOPEN; tasks(); return;
+  case 'odAll': { const od = overdue(), t0 = todayKey(); keep([t0, ...new Set(od.map(x => x.k))]); od.forEach(x => moveTask(x.k, x.t.id, t0)); renderToday(); toast(od.length + ' task' + (od.length > 1 ? 's' : '') + ' moved to today', true); return; }
+  case 'odOne': { const to = addDays(todayKey(), +b.dataset.to); keep([b.dataset.k, to]); const m = moveTask(b.dataset.k, id, to); renderToday(); if (m) toast('Moved to ' + niceDay(to) + ' at ' + fmtT(m.at), true); return; }
+  case 'odDone': { const DD = day(b.dataset.k), t = DD.tasks.find(x => x.id === id); if (!t) return; keep([b.dataset.k]); t.done = true; touch('d' + b.dataset.k); gPush(t, b.dataset.k); renderToday(); toast('Marked done', true); return; }
   case 'ytClose': ytClose(); return;
   case 'ytExpand': location.hash = '#deen'; return;
   case 'ytMore': PSHOW.yt = (PSHOW.yt || PER()) + PER(); renderYt(); return;
@@ -1869,6 +2023,9 @@ document.addEventListener('click', async e => {
  touch(doc); renderToday();
 });
 document.addEventListener('change', e => {
+ if (e.target.id === 'sGTasks') { S.settings.gTasks = e.target.checked; touch('settings'); if (e.target.checked) { toast(calToken() ? 'Your tasks are being added to Google Calendar' : 'Tasks will go to Google Calendar once it is connected'); gFlush(); } else toast('New task changes stay in the planner only'); calUI(); return; }
+ if (e.target.id === 'tsTime' && TM) { const D = day(sel), t = D.tasks.find(x => x.id === TM), v = hm(e.target.value); if (t && v != null) { keep([sel]); t.at = v; touch('d' + sel); gPush(t, sel); renderToday(); toast('Time set to ' + fmtT(v), true); } return; }
+ if (e.target.id === 'tsDate' && TM) { const to = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(to) || to < todayKey() || to === sel) return; keep([sel, to]); const m = moveTask(sel, TM, to); tClose(); renderToday(); if (m) toast('Moved to ' + niceDay(to) + ' at ' + fmtT(m.at), true); return; }
  if (e.target.classList.contains('wsel')) { const t = day(sel).tasks.find(x => x.id === e.target.dataset.id); if (t) { t.win = e.target.value || null; touch('d' + sel); renderToday(); } }
 });
 function importData(txt) {
@@ -2027,11 +2184,11 @@ $('#qa').addEventListener('input', quickPreview);
 document.addEventListener('keydown', e => {
  if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); location.hash = '#today'; setTimeout(() => $('#qa').focus(), 50); return; }
  if (e.key !== 'Enter' || !e.target.classList.contains('addtop')) return; e.preventDefault();
- const v = e.target.value.trim(); if (!v) return; e.target.value = ''; day(sel).tasks.push({id:uid(), text:v, done:false, top:true, win:null}); touch('d' + sel); renderToday(); const nx = $('.addtop'); if (nx) nx.focus();
+ const v = e.target.value.trim(); if (!v) return; e.target.value = ''; newTask(sel, v, {top:true}); touch('d' + sel); renderToday(); const nx = $('.addtop'); if (nx) nx.focus();
 });
 document.addEventListener('focusout', e => {
  if (!e.target.classList || !e.target.classList.contains('addtop')) return; const v = e.target.value.trim(); if (!v) return;
- e.target.value = ''; day(sel).tasks.push({id:uid(), text:v, done:false, top:true, win:null}); touch('d' + sel); setTimeout(renderToday, 0);
+ e.target.value = ''; newTask(sel, v, {top:true}); touch('d' + sel); setTimeout(renderToday, 0);
 });
 $('#bc').innerHTML = CATS.map(c => `<option>${c[0]}</option>`).join('');
 const resetB = () => { editB = null; $('#bt').value = ''; $('#bsave').textContent = 'Add block'; $('#bdel').hidden = true; $('#bdet').open = false; };

@@ -132,6 +132,47 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 40px}
 .vnote{margin:0;font-size:12px;opacity:.6;max-width:420px}
 body.vopen{overflow:hidden}
 .vbtn{color:var(--teal)}
+.tbar{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin:-4px 0 10px}.tbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),#3fc1cc);border-radius:6px;transition:width .5s}
+.task{align-items:flex-start}
+.task .chk{margin-top:2px}
+.chk::before{border-radius:50%;transition:background .2s,transform .2s}
+.done>.chk::before{transform:scale(.92);background:var(--teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;box-shadow:none}
+.tbody{flex:1;min-width:0;padding:7px 0 6px;display:grid;gap:4px}
+.task .tbody .tx{padding:0;font-size:15.5px;font-weight:600;line-height:1.3}
+.tmeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tt{border:0;border-radius:99px;padding:3px 9px;font:inherit;font-size:12px;font-weight:800;color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,transparent);cursor:pointer;min-height:26px}
+.task.soon .tt{color:#fff;background:var(--teal)}
+.task.late .tt{color:#e5484d;background:color-mix(in srgb,#e5484d 13%,transparent)}
+.task.done .tt{color:var(--mute);background:var(--soft)}
+.roll{font-size:11px;font-weight:800;color:#8a4fd1;background:color-mix(in srgb,#8a4fd1 12%,transparent);border-radius:99px;padding:3px 8px}
+.tg2{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#3b6fd8;background:color-mix(in srgb,#3b6fd8 12%,transparent)}
+.task .ic.more{color:var(--mute)}
+@media(max-width:480px){.task{flex-wrap:nowrap}.task .ic{width:36px;height:40px}.task .chk{width:38px}}
+.tfoot{justify-content:space-between;align-items:center;margin-top:6px;flex-wrap:wrap;gap:4px 10px}
+.odue{border:1px solid color-mix(in srgb,#e5484d 30%,var(--line));background:color-mix(in srgb,#e5484d 6%,var(--card));border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.odh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.odh b{font-size:14px}.odh span{display:flex;gap:6px;align-items:center}
+.odl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.odl li{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--line)}
+.odl li>span:first-child{display:grid;min-width:0}.odl b{font-size:14px;overflow-wrap:anywhere}.odl small{color:var(--mute);font-size:12px;font-weight:700}.odl li>span:last-child{display:flex;gap:4px}
+.chipb{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;min-height:34px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chipb.on{background:var(--tealbg);border-color:var(--tealbg);color:#fff}
+.chipb.mv{border-color:color-mix(in srgb,var(--teal) 40%,var(--line))}
+.chipb.pick{position:relative;overflow:hidden}.chipb.pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;min-height:0;border:0;padding:0}
+.tsheet{position:fixed;inset:0;z-index:95;display:flex;align-items:flex-end;justify-content:center}
+.tsback{position:absolute;inset:0;background:rgba(10,12,20,.5);animation:fade .2s}
+.tsbox{position:relative;width:min(520px,100%);background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px #0005;animation:sheetup .25s ease;max-height:88vh;overflow:auto}
+@keyframes sheetup{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
+.tsgrab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 10px}
+.tsbox h3{margin:0 0 2px;font-size:18px;overflow-wrap:anywhere}
+.tsl{display:grid;gap:6px;font-size:13px;font-weight:800;color:var(--mute);margin:10px 0}.tsl input[type=time]{font-size:17px;max-width:180px}
+.tsd{display:flex;flex-wrap:wrap;gap:6px}
+.tsfoot{justify-content:space-between;margin-top:14px}
+@media(min-width:900px){.tsheet{align-items:center}.tsbox{border-radius:22px}}
+.chkrow{display:flex;align-items:center;gap:10px;font-weight:700}.chkrow input{width:20px;height:20px;min-height:0}
+.brw.btask .bcn{border-left-style:dashed}
+.brw.btask.done b{text-decoration:line-through;color:var(--mute)}
+.bchk{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--c);vertical-align:-2px;margin-right:6px}
+.brw.btask.done .bchk{background:var(--c)}
+.rb.rtask{border-radius:99px;opacity:.85;background:repeating-linear-gradient(135deg,var(--c),var(--c) 4px,color-mix(in srgb,var(--c) 60%,transparent) 4px,color-mix(in srgb,var(--c) 60%,transparent) 8px)}
 </style>
 </head><body>
 
@@ -379,11 +420,14 @@ a.brw{text-decoration:none}
 <div class="col">
 <section data-card="top" class="card">
  <div class="ch"><h2>Top three priorities</h2><span id="tcount"></span></div>
+ <div class="tbar"><i id="tprog"></i></div>
  <ul class="tl" id="top"></ul>
 </section>
 <section data-card="tasks" class="card">
  <div class="ch"><h2>Tasks</h2><span id="tcount2"></span></div>
+ <div class="odue" id="odue" hidden></div>
  <ul class="tl" id="tasklist"></ul>
+ <div class="row tfoot"><button class="linkb" data-act="tmove" id="tmove" hidden>Move unfinished</button><span class="note" style="margin:0">Tap a task's time to change it or move it to another day.</span></div>
 </section>
 <section data-card="research" class="card">
  <div class="ch"><h2>Research pipeline</h2><button class="btn sm p" data-act="resNew">+ Add</button></div>
@@ -827,6 +871,7 @@ textarea.code{width:100%;min-height:90px;font:13px/1.4 "JetBrains Mono",ui-monos
  <div id="askHome"></div>
 </main>
 </section>
+<div class="tsheet" id="tsheet" hidden></div>
 <div class="vmode" id="vMode" hidden data-st="off" role="dialog" aria-modal="true" aria-label="Voice mode">
  <button class="vx" data-act="vEnd" aria-label="End voice mode">&times;</button>
  <p class="vtitle">Voice mode</p>
@@ -975,7 +1020,8 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
   <label style="margin-top:8px">Google client ID<input id="sCid" placeholder="123456789-abc.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
   <p class="note" style="margin:4px 0 0">Only needed to show a calendar from an account other than the one you sync with, such as your U-M account. See README Step 7.</p>
  </details>
- <p class="note" style="margin:0">Read-only: the planner shows your events but never changes your calendar. Google access lasts about an hour, then the Today page shows a Refresh button.</p>
+ <label class="chkrow"><input type="checkbox" id="sGTasks"> Add my tasks to Google Calendar</label>
+ <p class="note" id="gWriteNote" style="margin:0">Each task goes to your main Google Calendar at its time, and changes when you edit, move, finish or delete it. Your other events are only read, never changed. Google access lasts about an hour, then the Today page shows a Refresh button; changes made meanwhile are sent when you reconnect.</p>
 </section>
 <section class="card set">
  <h2>Prayer times</h2>
