@@ -3246,7 +3246,7 @@ function newToday() {
  P.filter(pDue).slice(0, 3).forEach(p => A.push(['phone', '', `Check in with ${p.name}${lastDays(p) != null ? ', last talked ' + lastDays(p) + ' days ago' : ''}`, 'Reach out', 'attPerson', p.id]));
  (S.settings.research || []).forEach(r => { if (!r.due || !rWork(r)) return; const d = daysBetween(tk, r.due); if (d >= 0 && d <= 7) A.push(['flag', d <= 2 ? 'acc' : 'warm', `${clip(r.title || 'Research item', 60)} is due ${niceDay(r.due)}`, 'Open', 'attGo', '#researchCard']); });
  if (typeof V28 !== 'undefined' && V28) { studyDue(3).slice(0, 4).forEach(x => { const d = daysBetween(tk, x.i.due); A.push(['book', d < 0 ? 'acc' : d <= 1 ? 'acc' : 'warm', `${x.c.code || x.c.title}: ${clip(x.i.t, 60)} ${d < 0 ? 'was due ' + niceDay(x.i.due) : d === 0 ? 'is due today' + (x.i.time ? ' at ' + fmtT(toMin(x.i.time)) : '') : 'is due ' + niceDay(x.i.due)}`, 'Open', 'attCourse', x.c.id]); }); mssL().forEach(m => { if (!m.due || MSTAGES.indexOf(m.stage) >= 5) return; const d = daysBetween(tk, m.due); if (d >= 0 && d <= 7) A.push(['task', d <= 2 ? 'acc' : 'warm', `${clip(m.title, 60)} (${m.stage}) is due ${niceDay(m.due)}`, 'Open', 'attMs', m.id]); }); }
- if (typeof CIRC !== 'undefined' && CIRC.list) CIRC.list.forEach(c => { const u = unread(c.id); if (u) A.push(['chat', 'acc', `${u} new message${u > 1 ? 's' : ''} in ${c.name}`, 'Open', 'attChat', c.id]); });
+ if (typeof CIRC !== 'undefined' && CIRC.list) CIRC.list.forEach(c => { const u = unread(c.id); if (u) A.push(['chat', 'acc', `${u} new message${u > 1 ? 's' : ''} ${c.dm ? 'from' : 'in'} ${cTitle(c)}`, 'Open', 'attChat', c.id]); });
  (S.settings.groups || []).forEach(g => { const d = nextMeet(g); if (d && key(d) === tk) A.push(['group', '', `${g.name} ${meetLabel(d).toLowerCase()}`, 'Add to my day', 'attGroup', g.id]); });
  if (typeof dirty !== 'undefined' && (dirty.size || inflight.size) && typeof fuser !== 'undefined' && fuser && !navigator.onLine) A.push(['sync', '', 'Some changes are waiting to sync. They upload when you are back online.', '', '', '']);
  $('#attn').innerHTML = A.length ? A.slice(0, 7).map(a => `<div class="att ${a[1]}"><i>${icon(a[0])}</i><span>${esc(a[2])}</span>${a[3] ? `<button class="btn sm" data-x="${a[4]}" data-id="${esc(a[5])}">${esc(a[3])}</button>` : ''}</div>`).join('') : `<div class="att ok"><i>${icon('check')}</i><span>All clear. Nothing needs you right now.</span></div>`;
@@ -3260,8 +3260,8 @@ function sideProg() {
 }
 function newAll() { if (!NEWREADY) return; newToday(); if (page === 'library') renderLibrary(); if (page === 'money') renderMoney(); if (page === 'people') renderPeople(); if (page === 'studies' && typeof V28 !== 'undefined' && V28) renderStudies(); }
 function moreSheet() {
- const L = [['library', 'Library', 'Your bookshelf and reader', IC.book], ['circles', 'Community', 'Circle chats, shared items, your people', IC.chat], ['money', 'Money', 'Spending, bills and savings', IC.money], ['review', 'Review', 'Your week, month and year', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['ask', 'Ask', 'Your planner assistant', '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/>'], ['settings', 'Settings', 'Sync, calendar, look and more', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']];
- sheet('More', `<div class="morel">${L.map(l => `<a href="#${l[0]}" data-x="close" class="${page === l[0] || (l[0] === 'circles' && page === 'people') ? 'on' : ''}"><svg viewBox="0 0 24 24" class="i">${l[3]}</svg><span><b>${l[1]}</b><small>${l[2]}</small></span></a>`).join('')}<button type="button" data-act="theme" data-x="close" class="mtheme"><svg viewBox="0 0 24 24" class="i">${IC.moon}</svg><span><b>Day or night look</b><small>Now: ${esc(typeof themeMode === 'function' ? themeMode() : 'auto')}. Tap to switch</small></span></button></div>`, 'more');
+ const L = [['library', 'Library', 'Your bookshelf and reader', IC.book], ['circles', 'Community', 'Your people, direct chats and groups', IC.chat], ['money', 'Money', 'Spending, bills and savings', IC.money], ['review', 'Review', 'Your week, month and year', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['ask', 'Ask', 'Your planner assistant', '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/>'], ['settings', 'Settings', 'Sync, calendar, look and more', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']];
+ sheet('More', `<div class="morel">${L.map(l => `<a href="#${l[0] === 'circles' ? 'people' : l[0]}" data-x="close" class="${page === l[0] || (l[0] === 'circles' && page === 'people') ? 'on' : ''}"><svg viewBox="0 0 24 24" class="i">${l[3]}</svg><span><b>${l[1]}</b><small>${l[2]}</small></span></a>`).join('')}<button type="button" data-act="theme" data-x="close" class="mtheme"><svg viewBox="0 0 24 24" class="i">${IC.moon}</svg><span><b>Day or night look</b><small>Now: ${esc(typeof themeMode === 'function' ? themeMode() : 'auto')}. Tap to switch</small></span></button></div>`, 'more');
 }
 
 /* ---------- events ---------- */
@@ -3359,7 +3359,7 @@ document.addEventListener('submit', e => {
   case 'billF': { const L = S.settings.bills || (S.settings.bills = []); let bl = L.find(y => y.id === f.dataset.id); const rep = v('rep') || 'month'; const o = {name:v('name'), amt:num(v('amt')), rep, day:Math.min(31, Math.max(1, +v('day') || 1)), md:(v('md') || '').slice(5), date:v('date')}; if (rep === 'once' && !o.date) { toast('Pick the due date'); return; } if (rep === 'year' && !o.md) { toast('Pick the date'); return; } if (bl) Object.assign(bl, o); else L.push({id:uid(), paid:{}, ...o}); touch('settings'); closeSheet(); renderMoney(); newToday(); return; }
   case 'goalF': { const L = S.settings.goals || (S.settings.goals = []); const g = L.find(y => y.id === f.dataset.id), o = {name:v('name'), target:num(v('target')), saved:num(v('saved'))}; if (g) Object.assign(g, o); else L.push({id:uid(), ...o}); touch('settings'); closeSheet(); renderMoney(); return; }
   case 'goalAddF': { const g = (S.settings.goals || []).find(y => y.id === f.dataset.id), a = num(v('amt')); if (!g || !(a > 0)) return; g.saved = Math.round(((+g.saved || 0) + a) * 100) / 100; if (v('sp')) { const tk = todayKey(), D = day(tk); D.spend = D.spend || []; D.spend.unshift({id:uid(), amt:a, cat:'other', note:'Saved for ' + g.name, m:Math.round(nowMin())}); touch('d' + tk); } touch('settings'); closeSheet(); toast('Added ' + money(a) + ' to ' + g.name); renderMoney(); return; }
-  case 'pF': { const L = peopleL(); let p = L.find(y => y.id === f.dataset.id); const bd = v('bday'); const o = {name:v('name'), rel:v('rel'), phone:v('phone'), grp:v('grp') || 'family', every:+v('every') || 0, bday:bd ? bd.slice(5) : '', note:v('note')}; if (p) Object.assign(p, o); else L.push({id:uid(), last:'', ...o}); touch('settings'); closeSheet(); toast(p ? 'Saved' : o.name + ' added'); renderPeople(); newToday(); return; }
+  case 'pF': { const L = peopleL(); let p = L.find(y => y.id === f.dataset.id); const bd = v('bday'); const o = {name:v('name'), rel:v('rel'), phone:v('phone'), email:v('email'), grp:v('grp') || 'family', every:+v('every') || 0, bday:bd ? bd.slice(5) : '', note:v('note')}; if (p) Object.assign(p, o); else L.push({id:uid(), last:'', ...o}); touch('settings'); closeSheet(); toast(p ? 'Saved' : o.name + ' added'); renderPeople(); newToday(); return; }
   case 'gF': { const L = S.settings.groups || (S.settings.groups = []); const g = L.find(y => y.id === f.dataset.id), rep = v('rep') || 'week'; const o = {name:v('name'), kind:v('kind') || 'other', rep, dow:+v('dow') || 0, date:v('date'), time:v('time') || '12:00', link:/^https:\/\//.test(v('link')) ? v('link') : '', note:v('note')}; if (rep === 'once' && !o.date) { toast('Pick the date'); return; } if (g) Object.assign(g, o); else L.push({id:uid(), ...o}); touch('settings'); closeSheet(); renderPeople(); newToday(); return; }
   case 'chF': { const L = S.settings.chores || (S.settings.chores = []); L.push({id:uid(), text:v('text'), who:v('who'), rep:v('rep') || 'once', dow:+v('dow') || 0, done:{}}); touch('settings'); closeSheet(); renderPeople(); return; }
   case 'shF': shareText(v('txt'), v('to')); closeSheet(); return;
@@ -3681,7 +3681,7 @@ async function cardSheet(which) {
  const c = await drawCard(which), url = c.toDataURL('image/png');
  const box = $('#xsheet .xbd'); if (!box) return;
  const hasC = CIRC.uid && CIRC.list.length;
- box.innerHTML = `<img class="cardimg" src="${url}" alt="Your plan as a picture"><div class="row xact"><button class="btn p" data-x="cardShare">${icon('share')} Share picture</button><button class="btn" data-x="cardSave">${icon('down')} Save picture</button>${hasC ? `<button class="btn" data-x="cardCirc">Send to a circle</button>` : ''}<button class="btn" data-x="cardText">Send as text</button></div><p class="note" style="margin:0">Share picture opens WhatsApp, Messages or email on your phone with the picture attached.</p>`;
+ box.innerHTML = `<img class="cardimg" src="${url}" alt="Your plan as a picture"><div class="row xact"><button class="btn p" data-x="cardShare">${icon('share')} Share picture</button><button class="btn" data-x="cardSave">${icon('down')} Save picture</button>${hasC ? `<button class="btn" data-x="cardCirc">Send to a group</button>` : ''}<button class="btn" data-x="cardText">Send as text</button></div><p class="note" style="margin:0">Share picture opens WhatsApp, Messages or email on your phone with the picture attached.</p>`;
 }
 function cardFile() { return new Promise(res => CARD.canvas.toBlob(b => res(new File([b], CARD.which === 'week' ? 'my-week.png' : 'my-day.png', {type:'image/png'})), 'image/png')); }
 async function cardShare() {
@@ -3704,8 +3704,8 @@ function newCode() { const a = 'abcdefghjkmnpqrstuvwyz23456789'; let s = ''; con
 async function circCreate(name, desc) {
  try {
   const ref = await db().collection('circles').add({name:name.slice(0, 50), desc:(desc || '').slice(0, 200), owner:CIRC.uid, members:[CIRC.uid], names:{[CIRC.uid]:myName()}, created:Date.now(), last:Date.now()});
-  toast('Circle created. Invite your people.'); closeSheet(); setTimeout(() => chatOpen(ref.id), 300); setTimeout(() => inviteSheet(ref.id), 700);
- } catch (e) { toast(e.code === 'permission-denied' ? 'Update the database rules first (README, step 8).' : 'Could not create the circle. Check your connection.'); }
+  toast('Group created. Invite your people.'); closeSheet(); setTimeout(() => chatOpen(ref.id), 300); setTimeout(() => inviteSheet(ref.id), 700);
+ } catch (e) { toast(e.code === 'permission-denied' ? 'Update the database rules first (README, step 8).' : 'Could not create the group. Check your connection.'); }
 }
 /* chat screen */
 function linkify(s) { return esc(s).replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.length > 50 ? u.slice(0, 48) + '\u2026' : u}</a>`).replace(/\n/g, '<br>'); }
@@ -3720,7 +3720,7 @@ function pickSheet(kind) {
  sheet(title, rows.length ? `<div class="picklist">${rows.slice(0, 80).map((r, i) => `<button data-x="pickGo" data-k="${kind}" data-i="${i}"><b>${esc(clip(r.lab, 80))}</b><small>${esc(clip(r.sub, 80))}</small></button>`).join('')}</div>` : `<p class="empty">${kind === 'event' ? 'Nothing planned in the next two weeks.' : kind === 'book' ? 'Your shelf is empty. Add books in the Library.' : kind === 'paper' ? 'No saved papers yet. Save papers in Explore.' : 'Nothing to share yet.'}</p>`);
 }
 function shareMenu() {
- sheet('Share in this circle', `<div class="morel">${[['event', 'An event from my plan', 'Friends can add it to their plan', IC.clock], ['plan', 'My plan for today', 'Your schedule as a card', IC.task], ['book', 'A book from my shelf', 'They can add it to their shelf', IC.book], ['paper', 'A paper I saved', 'From Explore', IC.book], ['opp', 'A scholarship, call or deadline', 'From your tracker and Explore', IC.flag], ['link', 'A link', 'Any article, event page or form', IC.link]].map(o => `<button type="button" data-x="shPick" data-k="${o[0]}"><svg viewBox="0 0 24 24" class="i">${o[3]}</svg><span><b>${o[1]}</b><small>${o[2]}</small></span></button>`).join('')}</div>`);
+ sheet('Share in this group', `<div class="morel">${[['event', 'An event from my plan', 'Friends can add it to their plan', IC.clock], ['plan', 'My plan for today', 'Your schedule as a card', IC.task], ['book', 'A book from my shelf', 'They can add it to their shelf', IC.book], ['paper', 'A paper I saved', 'From Explore', IC.book], ['opp', 'A scholarship, call or deadline', 'From your tracker and Explore', IC.flag], ['link', 'A link', 'Any article, event page or form', IC.link]].map(o => `<button type="button" data-x="shPick" data-k="${o[0]}"><svg viewBox="0 0 24 24" class="i">${o[3]}</svg><span><b>${o[1]}</b><small>${o[2]}</small></span></button>`).join('')}</div>`);
 }
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
@@ -3744,9 +3744,9 @@ document.addEventListener('click', e => {
   case 'cardShare': cardShare(); return;
   case 'cardSave': cardSave().then(() => toast('Picture saved')); return;
   case 'cardText': { const w = CARD.which; closeSheet(); shareSheet(w); return; }
-  case 'cardCirc': sheet('Send to a circle', `<div class="picklist">${CIRC.list.map(c => `<button data-x="cardTo" data-id="${esc(c.id)}"><b>${esc(c.name)}</b><small>${(c.members || []).length} members</small></button>`).join('')}</div>`); return;
+  case 'cardCirc': sheet('Send to a group', `<div class="picklist">${CIRC.list.map(c => `<button data-x="cardTo" data-id="${esc(c.id)}"><b>${esc(c.name)}</b><small>${(c.members || []).length} members</small></button>`).join('')}</div>`); return;
   case 'cardTo': { const id = b.dataset.id, tk = todayKey(); CIRC.open = id; sendMsg({kind:'plan', data:{date:tk, title:CARD.which === 'week' ? 'My week' : 'My plan for ' + niceDay(tk), items:planItems(tk).map(q => [q.s, q.e, q.t])}}); CIRC.open = ''; closeSheet(); toast('Sent'); return; }
-  case 'circNew': sheet('New circle', `<form id="circNewF" class="xform"><label class="xlab">Name<input name="name" required maxlength="50" placeholder="PhD friends, BaoHope team, family"></label><label class="xlab">About (optional)<input name="desc" maxlength="200"></label><button class="btn p wide">Create circle</button><p class="note" style="margin:0">Only people you invite can see the circle and its messages.</p></form>`); return;
+  case 'circNew': sheet('New group', `<form id="circNewF" class="xform"><label class="xlab">Name<input name="name" required maxlength="50" placeholder="PhD friends, BaoHope team, family"></label><label class="xlab">About (optional)<input name="desc" maxlength="200"></label><button class="btn p wide">Create group</button><p class="note" style="margin:0">Only people you invite can see the group and its messages.</p></form>`); return;
   case 'circJoinAsk': sheet('Join with a code', `<form id="joinF" class="xform"><label class="xlab">Invite code or link<input name="code" required autocomplete="off" autocapitalize="off"></label><button class="btn p wide">Continue</button></form>`); return;
   case 'joinGo': joinGo(b.dataset.code, b.dataset.gid); return;
   case 'chatOpen': chatOpen(b.dataset.id); return;
@@ -3762,10 +3762,10 @@ document.addEventListener('click', e => {
   case 'scAddEv': { const m = (CIRC.msgs[b.dataset.g || CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; const k = d.date || todayKey(), D = day(k); if ((D.blocks || []).some(y => y.t === d.t && y.s === d.s)) { toast('Already in your plan'); return; } D.blocks.push({id:uid(), t:String(d.t).slice(0, 120), s:+d.s || 540, e:+d.e || (+d.s || 540) + 60, c:'Meeting'}); touch('d' + k); toast('Added to your plan for ' + niceDay(k), false, k); renderToday(); return; }
   case 'scShelf': case 'scRead': { const m = (CIRC.msgs[b.dataset.g || CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; if (x === 'scShelf') { addBook({...d, src:d.ia ? 'ia' : d.ol ? 'ol' : 'manual', st:'want'}); return; } const have = shelfL().find(y => y.ia === d.ia); chatClose(); setTimeout(() => { if (have) bkRead(have); else readTemp({...d, id:'tmp', st:'want', kind:'book', cat:d.cat || 'other'}); }, 200); return; }
   case 'scSave': { const m = (CIRC.msgs[b.dataset.g || CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; const L = S.settings.list || (S.settings.list = []); if (L.some(y => y.url === d.url && y.title === d.title)) { toast('Already saved'); return; } L.unshift({id:'p' + uid(), kind:'paper', title:d.title, sub:d.sub || '', img:'', url:d.url || '', done:false}); touch('settings'); toast('Saved to Explore, Saved'); return; }
-  case 'scTrack': { const m = (CIRC.msgs[b.dataset.g || CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; S.settings.research = [...(S.settings.research || []), {id:uid(), created:todayKey(), type:'application', status:'Idea', title:String(d.title).slice(0, 200), venue:clip(String(d.sub || ''), 120), due:d.due || '', link:/^https:\/\//.test(d.url || '') ? d.url : '', notes:'Shared in a circle', log:[{s:'Idea', d:todayKey()}]}]; touch('settings'); toast('Added to your research tracker'); return; }
+  case 'scTrack': { const m = (CIRC.msgs[b.dataset.g || CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; S.settings.research = [...(S.settings.research || []), {id:uid(), created:todayKey(), type:'application', status:'Idea', title:String(d.title).slice(0, 200), venue:clip(String(d.sub || ''), 120), due:d.due || '', link:/^https:\/\//.test(d.url || '') ? d.url : '', notes:'Shared in a group', log:[{s:'Idea', d:todayKey()}]}]; touch('settings'); toast('Added to your research tracker'); return; }
   case 'memRm': { const gid = b.dataset.id, u = b.dataset.u; ask2('Remove this member?', 'Remove', 'Keep').then(ok => { if (ok) db().collection('circles').doc(gid).update({members:firebase.firestore.FieldValue.arrayRemove(u)}).then(() => { closeSheet(); toast('Removed'); }, () => toast('Could not remove')); }); return; }
-  case 'circLeave': { const gid = b.dataset.id; ask2('Leave this circle?', 'Leave', 'Stay').then(ok => { if (!ok) return; db().collection('circles').doc(gid).update({members:firebase.firestore.FieldValue.arrayRemove(CIRC.uid)}).then(() => { closeSheet(); chatClose(); toast('You left the circle'); }, () => toast('Could not leave')); }); return; }
-  case 'circDel': { const gid = b.dataset.id; ask2('Delete this circle for everyone? Messages will no longer be visible.', 'Delete', 'Keep').then(ok => { if (!ok) return; db().collection('circles').doc(gid).delete().then(() => { closeSheet(); chatClose(); toast('Circle deleted'); }, () => toast('Could not delete')); }); return; }
+  case 'circLeave': { const gid = b.dataset.id; ask2('Leave this group?', 'Leave', 'Stay').then(ok => { if (!ok) return; db().collection('circles').doc(gid).update({members:firebase.firestore.FieldValue.arrayRemove(CIRC.uid)}).then(() => { closeSheet(); chatClose(); toast('You left the group'); }, () => toast('Could not leave')); }); return; }
+  case 'circDel': { const gid = b.dataset.id; ask2('Delete this group for everyone? Messages will no longer be visible.', 'Delete', 'Keep').then(ok => { if (!ok) return; db().collection('circles').doc(gid).delete().then(() => { closeSheet(); chatClose(); toast('Circle deleted'); }, () => toast('Could not delete')); }); return; }
  }
 }, true);
 document.addEventListener('submit', e => {
@@ -3809,7 +3809,7 @@ if (page === 'people') circUI();
 /* ===================== v27: circles page, interactive chat, invite links, synced book files ===================== */
 var V27 = false;
 var REACTS = [['like', '\u{1F44D}'], ['love', '\u2764\uFE0F'], ['haha', '\u{1F602}'], ['wow', '\u{1F62E}'], ['sad', '\u{1F622}'], ['pray', '\u{1F932}']];
-var CUI = {tab:'chats', q:'', fil:'all', reply:null, seenAt:0};
+var CUI = {tab:'chats', q:'', fil:'all', reply:null, seenAt:0}, LPAT = 0;
 function circStart() {
  if (!fuser || typeof firebase === 'undefined' || !firebase.firestore) return;
  if (CIRC.uid === fuser.uid) return;
@@ -3830,7 +3830,7 @@ function circListen(id) {
  CIRC.msub[id] = db().collection('circles').doc(id).collection('msgs').orderBy('ts').limitToLast(100).onSnapshot({includeMetadataChanges:true}, s => {
   const prev = CIRC.msgs[id] || [], seen = new Set(prev.map(m => m.id));
   CIRC.msgs[id] = s.docs.map(d => ({id:d.id, pend:!!(d.metadata && d.metadata.hasPendingWrites), ...d.data()}));
-  if (!CIRC.first[id]) { const nw = CIRC.msgs[id].filter(m => !seen.has(m.id) && m.uid !== CIRC.uid); if (nw.length && CIRC.open !== id) { const c = CIRC.list.find(x => x.id === id); toast(`${nw[nw.length - 1].name || 'Someone'} in ${c ? c.name : 'a circle'}: ${clip(msgPreview(nw[nw.length - 1]), 60)}`); } }
+  if (!CIRC.first[id]) { const nw = CIRC.msgs[id].filter(m => !seen.has(m.id) && m.uid !== CIRC.uid); if (nw.length && CIRC.open !== id) { const c = CIRC.list.find(x => x.id === id); toast(`${nw[nw.length - 1].name || 'Someone'}${c && c.dm ? '' : ' in ' + (c ? c.name : 'a group')}: ${clip(msgPreview(nw[nw.length - 1]), 60)}`); } }
   CIRC.first[id] = false;
   if (CIRC.open === id) { chatMsgs(); cRead[id] = Date.now(); cReadSave(); markSeen(); }
   circUI();
@@ -3846,24 +3846,24 @@ function circUI() {
  if (!V26) return;
  const tot = CIRC.list.reduce((n, c) => n + unread(c.id), 0);
  $$('.nav a[data-p=circles], .navmore').forEach(a => a.classList.toggle('dot', tot > 0));
- const pl = $('#circLink'); if (pl) pl.innerHTML = `<a class="circlink" href="#circles"><i>${icon('chat')}</i><span><b>Circles</b><small>${!fuser ? 'Group chats with friends. Sign in to start.' : CIRC.list.length ? CIRC.list.length + ' circle' + (CIRC.list.length > 1 ? 's' : '') + (tot ? ' · ' + tot + ' new message' + (tot > 1 ? 's' : '') : '') : 'Create a circle and invite friends'}</small></span>${tot ? `<em class="ubadge">${tot}</em>` : ''}<svg viewBox="0 0 24 24" class="i chev"><path d="M9 5l7 7-7 7"/></svg></a>`;
+ const pl = $('#circLink'); if (pl) pl.innerHTML = `<a class="circlink" href="#circles"><i>${icon('chat')}</i><span><b>Circles</b><small>${!fuser ? 'Group chats with friends. Sign in to start.' : CIRC.list.length ? CIRC.list.length + ' circle' + (CIRC.list.length > 1 ? 's' : '') + (tot ? ' · ' + tot + ' new message' + (tot > 1 ? 's' : '') : '') : 'Create a group and invite friends'}</small></span>${tot ? `<em class="ubadge">${tot}</em>` : ''}<svg viewBox="0 0 24 24" class="i chev"><path d="M9 5l7 7-7 7"/></svg></a>`;
  if (page === 'today' && CIRC.lastTot !== tot) newToday(); CIRC.lastTot = tot;
  if (page === 'circles') renderCircles();
 }
 function renderCircles() {
  const el = $('#circList'); if (!el || !V27) return;
  const tot = CIRC.list.reduce((n, c) => n + unread(c.id), 0);
- $('#cirSum').textContent = !fuser ? 'Group chats with your friends, family and teams.' : CIRC.list.length ? `${CIRC.list.length} circle${CIRC.list.length > 1 ? 's' : ''}${tot ? ', ' + tot + ' unread' : ''}` : 'Start a circle and invite your people.';
+ $('#cirSum').textContent = !fuser ? 'Group chats with your friends, family and teams.' : CIRC.list.length ? `${CIRC.list.length} group${CIRC.list.length > 1 ? 's' : ''}${tot ? ', ' + tot + ' unread' : ''}` : 'Start a group and invite your people.';
  $('#cirActs').hidden = !fuser;
  $$('#cirSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === CUI.tab));
  $('#cirChats').hidden = CUI.tab !== 'chats'; $('#cirShared').hidden = CUI.tab !== 'shared';
  if (!fuser) { el.innerHTML = `<div class="cempty"><svg viewBox="0 0 120 80" class="cill"><circle cx="40" cy="34" r="16"/><circle cx="80" cy="34" r="16"/><circle cx="60" cy="24" r="18"/><path d="M14 78a26 26 0 0 1 52 0M54 78a26 26 0 0 1 52 0M30 78a30 30 0 0 1 60 0"/></svg><b>Chat with your people</b><p>Circles are private group chats inside your planner. Share events from your plan, books, papers and scholarships with friends.</p><button class="btn p" data-x="circSignIn">Sign in with Google</button><a class="linkb" href="#settings">Use email and password instead</a></div>`; return; }
  if (CIRC.err === 'rules') { el.innerHTML = `<p class="err" style="padding:16px">Circles need the database rules from README step 8. Paste them in Firebase, Firestore, Rules, then reopen this page.</p>`; return; }
  if (CUI.tab === 'shared') { renderShared(); return; }
- const q = CUI.q.toLowerCase(), L = CIRC.list.filter(c => !q || c.name.toLowerCase().includes(q));
- el.innerHTML = CIRC.list.length ? (L.length ? L.map(c => { const ms = CIRC.msgs[c.id] || [], lm = ms[ms.length - 1], u = unread(c.id), who = lm ? (lm.uid === CIRC.uid ? 'You' : String(lm.name || '').split(' ')[0]) : ''; return `<button class="cirow ${u ? 'un' : ''}" data-x="chatOpen" data-id="${esc(c.id)}">${cAvatar(c)}<span class="crm"><span class="crt"><b>${esc(c.name)}</b><small>${esc(whenLabel(lm ? lm.ts : c.created))}</small></span><span class="crp"><small>${lm ? esc(who + ': ' + clip(msgPreview(lm), 70)) : esc((c.members || []).length + ' member' + ((c.members || []).length > 1 ? 's' : '') + '. Say salaam.')}</small>${u ? `<em class="ubadge">${u}</em>` : ''}</span></span></button>`; }).join('') : '<p class="empty" style="padding:16px">No circle with that name.</p>') : `<div class="cempty"><svg viewBox="0 0 120 80" class="cill"><circle cx="40" cy="34" r="16"/><circle cx="80" cy="34" r="16"/><circle cx="60" cy="24" r="18"/><path d="M14 78a26 26 0 0 1 52 0M54 78a26 26 0 0 1 52 0M30 78a30 30 0 0 1 60 0"/></svg><b>No circles yet</b><p>Make one for your PhD friends, your study group, family or BaoHope, then send the invite link.</p><div class="row" style="justify-content:center;gap:8px"><button class="btn p" data-x="circNew">${icon('plus')} New circle</button><button class="btn" data-x="circJoinAsk">Join with a code</button></div></div>`;
+ const q = CUI.q.toLowerCase(), G = CIRC.list.filter(c => !c.dm), L = G.filter(c => !q || c.name.toLowerCase().includes(q));
+ el.innerHTML = G.length ? (L.length ? L.map(c => { const ms = CIRC.msgs[c.id] || [], lm = ms[ms.length - 1], u = unread(c.id), who = lm ? (lm.uid === CIRC.uid ? 'You' : String(lm.name || '').split(' ')[0]) : ''; return `<button class="cirow ${u ? 'un' : ''}" data-x="chatOpen" data-id="${esc(c.id)}">${cAvatar(c)}<span class="crm"><span class="crt"><b>${esc(c.name)}</b><small>${esc(whenLabel(lm ? lm.ts : c.created))}</small></span><span class="crp"><small>${lm ? esc(who + ': ' + clip(msgPreview(lm), 70)) : esc((c.members || []).length + ' member' + ((c.members || []).length > 1 ? 's' : '') + '. Say salaam.')}</small>${u ? `<em class="ubadge">${u}</em>` : ''}</span></span></button>`; }).join('') : '<p class="empty" style="padding:16px">No group with that name.</p>') : `<div class="cempty"><svg viewBox="0 0 120 80" class="cill"><circle cx="40" cy="34" r="16"/><circle cx="80" cy="34" r="16"/><circle cx="60" cy="24" r="18"/><path d="M14 78a26 26 0 0 1 52 0M54 78a26 26 0 0 1 52 0M30 78a30 30 0 0 1 60 0"/></svg><b>No groups yet</b><p>Make one for your PhD friends, your study group, family or BaoHope, then send the invite link.</p><div class="row" style="justify-content:center;gap:8px"><button class="btn p" data-x="circNew">${icon('plus')} New group</button><button class="btn" data-x="circJoinAsk">Join with a code</button></div></div>`;
 }
-function cAvatar(c, cls) { const n = (c.members || []).length; return `<span class="cav2 ${cls || ''}" style="--h:${hue(c.name)}"><i>${esc(initials(c.name))}</i>${n > 1 ? `<em>${n}</em>` : ''}</span>`; }
+function cAvatar(c, cls) { const n = (c.members || []).length, t = cTitle(c); return `<span class="cav2${c.dm ? ' dmav' : ''}${cls ? ' ' + cls : ''}" style="--h:${hue(t)}"><i>${esc(initials(t))}</i>${n > 1 && !c.dm ? `<em>${n}</em>` : ''}</span>`; }
 function sharedItems() { const out = []; CIRC.list.forEach(c => (CIRC.msgs[c.id] || []).forEach(m => { if (m.kind && m.kind !== 'text') out.push([c, m]); })); return out.sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0)); }
 function renderShared() {
  const F = [['all', 'All'], ['event', 'Events'], ['book', 'Books'], ['paper', 'Papers'], ['opp', 'Opportunities'], ['plan', 'Plans']];
@@ -3884,14 +3884,14 @@ var findMsg = (g, mid) => (CIRC.msgs[g] || []).find(y => y.id === mid);
 function chatHead() {
  const c = CIRC.list.find(x => x.id === CIRC.open); if (!c) return;
  const names = (c.members || []).filter(u => u !== CIRC.uid).map(u => String((c.names || {})[u] || 'Member').split(' ')[0]);
- $('#chT').textContent = c.name;
- $('#chS').textContent = names.length ? (names.slice(0, 4).join(', ') + (names.length > 4 ? ' +' + (names.length - 4) : '') + ' and you') : 'Only you so far. Invite people.';
- $('#chAv').outerHTML = cAvatar(c).replace('<span class="cav2', '<span id="chAv" class="cav2');
+ $('#chT').textContent = cTitle(c); const inv = $('#chat .rdh [data-x=invOpen]'); if (inv) inv.hidden = !!c.dm && (c.members || []).length > 1;
+ $('#chS').textContent = c.dm ? ((c.members || []).length > 1 ? 'Direct chat' : 'Invite sent. Waiting for them to join.') : names.length ? (names.slice(0, 4).join(', ') + (names.length > 4 ? ' +' + (names.length - 4) : '') + ' and you') : 'Only you so far. Invite people.';
+ { const av = cAvatar(c).replace('<span class="cav2', '<span id="chAv" class="cav2'); if ($('#chAv').outerHTML !== av) $('#chAv').outerHTML = av; }
  const p = c.pin, pb = $('#chPin');
  pb.hidden = !p; if (p) pb.innerHTML = `<button class="pinb" data-x="pinGo" data-m="${esc(p.id)}"><svg viewBox="0 0 24 24" class="i"><path d="M15 3l6 6-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg><span><b>Pinned</b><small>${esc(clip((p.name ? p.name.split(' ')[0] + ': ' : '') + p.text, 90))}</small></span></button>${c.owner === CIRC.uid || true ? `<button class="ic xs" data-x="unpin" aria-label="Unpin">&times;</button>` : ''}`;
 }
 function chatOpen(id) {
- const c = CIRC.list.find(x => x.id === id); if (!c) { toast('Circle not loaded yet'); return; }
+ const c = CIRC.list.find(x => x.id === id); if (!c) { toast('Chat not loaded yet'); return; }
  CIRC.open = id; cRead[id] = Date.now(); cReadSave(); CUI.reply = null; repBar();
  const el = $('#chat'); el.hidden = false; document.body.classList.add('reading');
  if (!history.state || !history.state.chat) history.pushState({chat:1}, '');
@@ -3903,16 +3903,16 @@ function chatMsgs(jump) {
  const ms = CIRC.msgs[id] || [], c = CIRC.list.find(x => x.id === id) || {}, seen = c.seen || {};
  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
  const lastMine = [...ms].reverse().find(m => m.uid === CIRC.uid);
- let last = '', h = '';
+ let last = '', parts = [];
  ms.forEach((m, i) => {
-  const dk = m.ts ? key(new Date(m.ts)) : ''; if (dk && dk !== last) { h += `<div class="chday">${esc(dk === todayKey() ? 'Today' : dk === addDays(todayKey(), -1) ? 'Yesterday' : niceDay(dk))}</div>`; last = dk; }
+  const dk = m.ts ? key(new Date(m.ts)) : ''; if (dk && dk !== last) { parts.push(['d' + dk, `<div class="chday">${esc(dk === todayKey() ? 'Today' : dk === addDays(todayKey(), -1) ? 'Yesterday' : niceDay(dk))}</div>`]); last = dk; }
   const me = m.uid === CIRC.uid, prev = ms[i - 1], next = ms[i + 1], cont = prev && prev.uid === m.uid && (m.ts - prev.ts) < 5 * 60000 && key(new Date(prev.ts)) === dk, tail = !(next && next.uid === m.uid && (next.ts - m.ts) < 5 * 60000);
   const seenBy = me ? Object.keys(seen).filter(u => u !== CIRC.uid && seen[u] >= m.ts) : [];
   const st = me ? (m.pend ? `<svg viewBox="0 0 24 24" class="tk"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>` : seenBy.length ? `<svg viewBox="0 0 24 24" class="tk seen"><path d="M2 13l4 4 8-9M10 17l1 1 9-10"/></svg>` : `<svg viewBox="0 0 24 24" class="tk"><path d="M5 13l4 4 10-11"/></svg>`) : '';
   const rx = Object.entries(m.re || {}).filter(([k, v]) => Array.isArray(v) && v.length);
-  h += `<div class="msg ${me ? 'me' : ''} ${cont ? 'cont' : ''} ${tail ? 'tail' : ''}" data-mid="${esc(m.id)}">${!me ? (tail ? `<i class="mav" style="--h:${hue(m.name || m.uid)}">${esc(initials(m.name || '?'))}</i>` : '<i class="mav sp"></i>') : ''}<div class="mb">${!me && !cont ? `<b class="mn" style="--h:${hue(m.name || m.uid)}">${esc(m.name || 'Member')}</b>` : ''}${m.rep ? `<button class="mq" data-x="pinGo" data-m="${esc(m.rep.id)}"><b>${esc(m.rep.uid === CIRC.uid ? 'You' : m.rep.name || 'Member')}</b><span>${esc(clip(m.rep.t || '', 100))}</span></button>` : ''}${m.kind && m.kind !== 'text' ? shareCard(m) : ''}${m.text ? `<p>${linkify(m.text)}</p>` : ''}<small class="mt">${m.ts ? esc(fmtT(new Date(m.ts).getHours() * 60 + new Date(m.ts).getMinutes())) : ''}${st}</small><button class="mmore" data-x="msgAct" data-m="${esc(m.id)}" aria-label="Message options">&#8964;</button></div>${rx.length ? `<div class="mrx">${rx.map(([k, v]) => `<button data-x="react" data-m="${esc(m.id)}" data-r="${k}" class="${v.includes(CIRC.uid) ? 'mine' : ''}" aria-label="${esc(k)} ${v.length}">${(REACTS.find(r => r[0] === k) || ['', '\u2022'])[1]}${v.length > 1 ? `<b>${v.length}</b>` : ''}</button>`).join('')}</div>` : ''}${me && lastMine === m && seenBy.length ? `<small class="seenby">Seen by ${esc(seenBy.map(u => String((c.names || {})[u] || 'Member').split(' ')[0]).slice(0, 3).join(', '))}${seenBy.length > 3 ? ' +' + (seenBy.length - 3) : ''}</small>` : ''}</div>`;
+  parts.push(['m' + m.id, `<div class="msg ${me ? 'me' : ''} ${cont ? 'cont' : ''} ${tail ? 'tail' : ''}" data-mid="${esc(m.id)}">${!me && !c.dm ? (tail ? `<i class="mav" style="--h:${hue(m.name || m.uid)}">${esc(initials(m.name || '?'))}</i>` : '<i class="mav sp"></i>') : ''}<div class="mb">${!me && !cont && !c.dm ? `<b class="mn" style="--h:${hue(m.name || m.uid)}">${esc(m.name || 'Member')}</b>` : ''}${m.rep ? `<button class="mq" data-x="pinGo" data-m="${esc(m.rep.id)}"><b>${esc(m.rep.uid === CIRC.uid ? 'You' : m.rep.name || 'Member')}</b><span>${esc(clip(m.rep.t || '', 100))}</span></button>` : ''}${m.kind && m.kind !== 'text' ? shareCard(m) : ''}${m.text ? `<p>${linkify(m.text)}</p>` : ''}<small class="mt">${m.ts ? esc(fmtT(new Date(m.ts).getHours() * 60 + new Date(m.ts).getMinutes())) : ''}${st}</small><button class="mmore" data-x="msgAct" data-m="${esc(m.id)}" aria-label="Message options">&#8964;</button></div>${rx.length ? `<div class="mrx">${rx.map(([k, v]) => `<button data-x="react" data-m="${esc(m.id)}" data-r="${k}" class="${v.includes(CIRC.uid) ? 'mine' : ''}" aria-label="${esc(k)} ${v.length}">${(REACTS.find(r => r[0] === k) || ['', '\u2022'])[1]}${v.length > 1 ? `<b>${v.length}</b>` : ''}</button>`).join('')}</div>` : ''}${me && lastMine === m && seenBy.length ? `<small class="seenby">Seen by ${esc(seenBy.map(u => String((c.names || {})[u] || 'Member').split(' ')[0]).slice(0, 3).join(', '))}${seenBy.length > 3 ? ' +' + (seenBy.length - 3) : ''}</small>` : ''}</div>`]);
  });
- box.innerHTML = h || `<div class="chempty">${cAvatar(c, 'big')}<b>Welcome to ${esc(c.name || 'your circle')}</b><span>Say salaam, or tap + to share an event from your plan, a book, a paper or a scholarship.</span><button class="btn sm p" data-x="invOpen">${icon('plus')} Invite people</button></div>`;
+ if (parts.length) chatPatch(box, parts); else box.innerHTML = c.dm ? `<div class="chempty">${cAvatar(c, 'big')}<b>${esc(cTitle(c))}</b><span>${(c.members || []).length > 1 ? 'Say salaam. Messages here are only between the two of you.' : 'Your invite is on its way. You can write now; they see it when they join.'}</span>${(c.members || []).length > 1 ? '' : `<button class="btn sm p" data-x="invOpen">${icon('share')} Send the invite again</button>`}</div>` : `<div class="chempty">${cAvatar(c, 'big')}<b>Welcome to ${esc(c.name || 'your group')}</b><span>Say salaam, or tap + to share an event from your plan, a book, a paper or a scholarship.</span><button class="btn sm p" data-x="invOpen">${icon('plus')} Invite people</button></div>`;
  if (jump || near) box.scrollTop = box.scrollHeight;
 }
 function repBar() {
@@ -3948,7 +3948,7 @@ async function inviteLink(gid) {
  const c = CIRC.list.find(x => x.id === gid); if (!c) return '';
  if (CIRC.inv && CIRC.inv[gid]) return CIRC.inv[gid];
  const code = newCode();
- await db().collection('invites').doc(code).set({gid, by:CIRC.uid, byName:myName(), name:c.name, at:Date.now()});
+ await db().collection('invites').doc(code).set(c.dm ? {gid, by:CIRC.uid, byName:myName(), name:myName(), dm:true, at:Date.now()} : {gid, by:CIRC.uid, byName:myName(), name:c.name, at:Date.now()});
  CIRC.inv = CIRC.inv || {}; CIRC.inv[gid] = code;
  return code;
 }
@@ -3975,11 +3975,11 @@ async function joinSheet(code) {
  if (!code) return;
  sessionStorage.setItem('joinCode', code);
  if (page !== 'circles') { history.replaceState(null, '', location.pathname + location.search + '#circles'); route(); }
- sheet('Join a circle', '<p class="loading">Opening the invite</p>', 'joinsheet');
+ sheet('Invite', '<p class="loading">Opening the invite</p>', 'joinsheet');
  const inv = await getInvite(code), b = $('#xsheet .xbd'); if (!b) return;
  if (!inv) { sessionStorage.removeItem('joinCode'); b.innerHTML = '<p class="err">This invite was not found. Ask for a new link.</p>'; return; }
  if (fuser && CIRC.list.some(c => c.id === inv.gid)) { sessionStorage.removeItem('joinCode'); closeSheet(); chatOpen(inv.gid); return; }
- b.innerHTML = `<div class="invcard" style="--h:${hue(inv.name)}">${cAvatar({name:inv.name}, 'big')}<span>${esc(inv.byName || 'A friend')} invited you to join</span><b>${esc(inv.name)}</b></div>${fuser ? `<button class="btn p wide" data-x="joinGo" data-code="${esc(code)}" data-gid="${esc(inv.gid)}">Join circle</button><small class="note" style="text-align:center">You join as ${esc(myName())}.</small>` : `<button class="btn p wide" data-x="circSignIn" data-join="1">Sign in with Google and join</button><a class="btn wide" href="#settings" data-x="close">Sign in with email instead</a><small class="note" style="text-align:center">After you sign in, the circle opens by itself.</small>`}`;
+ b.innerHTML = `<div class="invcard" style="--h:${hue(inv.name)}">${cAvatar({name:inv.name}, 'big')}<span>${inv.dm ? 'wants to chat with you on Daily Planner' : esc(inv.byName || 'A friend') + ' invited you to join'}</span><b>${esc(inv.name)}</b></div>${fuser ? `<button class="btn p wide" data-x="joinGo" data-code="${esc(code)}" data-gid="${esc(inv.gid)}">${inv.dm ? 'Start chatting' : 'Join group'}</button><small class="note" style="text-align:center">You join as ${esc(myName())}.</small>` : `<button class="btn p wide" data-x="circSignIn" data-join="1">Sign in with Google and join</button><a class="btn wide" href="#settings" data-x="close">Sign in with email instead</a><small class="note" style="text-align:center">After you sign in, it opens by itself.</small>`}`;
 }
 async function joinAuto(code) {
  const inv = await getInvite(code);
@@ -3990,8 +3990,9 @@ async function joinAuto(code) {
 async function joinGo(code, gid) {
  try {
   await db().collection('circles').doc(gid).update({members:firebase.firestore.FieldValue.arrayUnion(CIRC.uid), ['names.' + CIRC.uid]:myName(), joinCode:code});
-  sessionStorage.removeItem('joinCode'); closeSheet(); toast('You joined the circle');
-  db().collection('circles').doc(gid).collection('msgs').add({uid:CIRC.uid, name:myName(), kind:'text', text:'Assalamu alaikum, I just joined.', ts:Date.now()}).catch(() => {});
+  sessionStorage.removeItem('joinCode'); closeSheet(); toast('You joined');
+  try { const inv = await getInvite(code); if (inv && inv.dm && inv.by && !peopleL().some(p => p.uid === inv.by)) { peopleL().push({id:uid(), name:inv.byName || 'Friend', uid:inv.by, dm:gid, grp:'friends', every:0, last:'', rel:'', phone:'', email:'', note:''}); touch('settings'); } } catch (e) {}
+  db().collection('circles').doc(gid).collection('msgs').add({uid:CIRC.uid, name:myName(), kind:'text', text:'Assalamu alaikum', ts:Date.now()}).catch(() => {});
   let n = 0; (function wait() { if (CIRC.list.some(c => c.id === gid)) chatOpen(gid); else if (n++ < 20) setTimeout(wait, 250); })();
  } catch (e) { toast('Could not join. The invite may be old, or the database rules need updating.'); }
 }
@@ -4005,7 +4006,7 @@ async function circSignIn(forJoin) {
 function circInfo(id) {
  const c = CIRC.list.find(x => x.id === id); if (!c) return;
  const own = c.owner === CIRC.uid, shared = (CIRC.msgs[id] || []).filter(m => m.kind && m.kind !== 'text').length;
- sheet('Circle', `<div class="invcard" style="--h:${hue(c.name)}">${cAvatar(c, 'big')}<b>${esc(c.name)}</b><span>${esc(c.desc || (c.members || []).length + ' members')}</span></div><div class="row xact" style="justify-content:center"><button type="button" class="btn p" data-x="invOpen">${icon('plus')} Invite</button><button type="button" class="btn" data-x="cirShowShared" data-id="${esc(id)}">Shared items (${shared})</button></div>${own ? `<form id="circF" class="xform" data-id="${esc(id)}"><label class="xlab">Name<input name="name" value="${esc(c.name)}" maxlength="50" required></label><label class="xlab">About<input name="desc" value="${esc(c.desc || '')}" maxlength="200" placeholder="What this circle is for"></label><button class="btn">Save changes</button></form>` : ''}<p class="xl">${(c.members || []).length} members</p><div class="mems">${(c.members || []).map(u => `<span><i class="mav" style="--h:${hue((c.names || {})[u] || u)}">${esc(initials((c.names || {})[u] || '?'))}</i><b>${esc((c.names || {})[u] || 'Member')}${u === CIRC.uid ? ' (you)' : ''}</b>${u === c.owner ? '<small>Owner</small>' : ''}${own && u !== CIRC.uid ? `<button type="button" class="linkb danger" data-x="memRm" data-u="${esc(u)}" data-id="${esc(id)}">Remove</button>` : ''}</span>`).join('')}</div><div class="row" style="justify-content:center;margin-top:10px">${own ? `<button type="button" class="linkb danger" data-x="circDel" data-id="${esc(id)}">Delete circle</button>` : `<button type="button" class="linkb danger" data-x="circLeave" data-id="${esc(id)}">Leave circle</button>`}</div>`, 'infosheet');
+ sheet('Group', `<div class="invcard" style="--h:${hue(c.name)}">${cAvatar(c, 'big')}<b>${esc(c.name)}</b><span>${esc(c.desc || (c.members || []).length + ' members')}</span></div><div class="row xact" style="justify-content:center"><button type="button" class="btn p" data-x="invOpen">${icon('plus')} Invite</button></div>${own ? `<form id="circF" class="xform" data-id="${esc(id)}"><label class="xlab">Name<input name="name" value="${esc(c.name)}" maxlength="50" required></label><label class="xlab">About<input name="desc" value="${esc(c.desc || '')}" maxlength="200" placeholder="What this group is for"></label><button class="btn">Save changes</button></form>` : ''}<p class="xl">${(c.members || []).length} members</p><div class="mems">${(c.members || []).map(u => `<span><i class="mav" style="--h:${hue((c.names || {})[u] || u)}">${esc(initials((c.names || {})[u] || '?'))}</i><b>${esc((c.names || {})[u] || 'Member')}${u === CIRC.uid ? ' (you)' : ''}</b>${u === c.owner ? '<small>Owner</small>' : ''}${own && u !== CIRC.uid ? `<button type="button" class="linkb danger" data-x="memRm" data-u="${esc(u)}" data-id="${esc(id)}">Remove</button>` : ''}</span>`).join('')}</div><div class="row" style="justify-content:center;margin-top:10px">${own ? `<button type="button" class="linkb danger" data-x="circDel" data-id="${esc(id)}">Delete group</button>` : `<button type="button" class="linkb danger" data-x="circLeave" data-id="${esc(id)}">Leave group</button>`}</div>`, 'infosheet');
 }
 
 /* ---------- uploaded books sync to the account (Firestore, 1 GiB no-cost storage) ---------- */
@@ -4080,7 +4081,7 @@ document.addEventListener('click', e => {
  document.addEventListener('pointerdown', e => {
   const m = e.target.closest('#chMsgs .msg'); if (!m || e.target.closest('a,button:not(.mmore)')) return;
   el = m; sx = e.clientX; sy = e.clientY; dx = 0; moved = false;
-  clearTimeout(t); t = setTimeout(() => { if (!moved && el) { if (navigator.vibrate) navigator.vibrate(15); msgActions(el.dataset.mid); el = null; } }, 480);
+  clearTimeout(t); t = setTimeout(() => { if (!moved && el) { if (navigator.vibrate) navigator.vibrate(15); LPAT = Date.now(); msgActions(el.dataset.mid); el = null; } }, 480);
  });
  document.addEventListener('pointermove', e => {
   if (!el) return; const ddx = e.clientX - sx, ddy = e.clientY - sy;
@@ -4344,5 +4345,167 @@ document.addEventListener('change', e => {
 V28 = true;
 if (page === 'studies') renderStudies();
 
+
+
+/* ===================== v29: direct chats, people first, chat layout and wallpaper ===================== */
+var V29 = false;
+IC.mail = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>';
+IC.wa = '<path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.3z"/><path d="M9.2 8.6c.3 2.9 2.9 5.6 5.9 6l1.1-1.3-1.9-1-.9.7a4 4 0 0 1-2-2l.7-.9-1-1.9z"/>';
+function cTitle(c) {
+ if (!c) return '';
+ if (!c.dm) return c.name || 'Group';
+ const o = (c.members || []).find(u => u !== CIRC.uid);
+ const p = o ? peopleL().find(q => q.uid === o) : peopleL().find(q => q.dm === c.id);
+ return (p && p.name) || (o && (c.names || {})[o]) || c.dmName || c.name || 'Chat';
+}
+/* replace only the messages that changed, so taps, long-presses and pictures are not interrupted */
+function chatPatch(box, parts) {
+ const kids = [...box.children].filter(k => k.dataset && k.dataset.k);
+ const mk = p => p[1].replace(/^<div /, `<div data-k="${esc(p[0])}" `);
+ const prefix = kids.length === box.children.length && kids.length <= parts.length && kids.every((k, i) => k.dataset.k === parts[i][0]);
+ if (!prefix) { box.innerHTML = parts.map(mk).join(''); [...box.children].forEach((k, i) => { k._h = mk(parts[i]); }); return; }
+ parts.forEach((p, i) => {
+  const html = mk(p), k = kids[i];
+  if (k && k._h === html) return;
+  const t = document.createElement('template'); t.innerHTML = html; const n = t.content.firstElementChild; n._h = html;
+  if (k) box.replaceChild(n, k); else box.appendChild(n);
+ });
+}
+var dmFor = u => CIRC.list.find(c => c.dm && (c.members || []).includes(u) && (c.members || []).includes(CIRC.uid));
+var dmOf = p => (p.uid && dmFor(p.uid)) || (p.dm && CIRC.list.find(c => c.id === p.dm)) || null;
+var mailHref = (p, sub, body) => 'mailto:' + encodeURIComponent(String(p.email || '').trim()) + (sub || body ? '?subject=' + encodeURIComponent(sub || '') + '&body=' + encodeURIComponent(body || '') : '');
+var okMail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || '').trim());
+function groupMembers() {
+ const M = {};
+ CIRC.list.filter(c => !c.dm).forEach(c => (c.members || []).forEach(u => { if (u === CIRC.uid) return; const m = M[u] || (M[u] = {uid:u, name:(c.names || {})[u] || 'Member', groups:[]}); m.groups.push(c.name); }));
+ CIRC.list.filter(c => c.dm).forEach(c => { const u = (c.members || []).find(x => x !== CIRC.uid); if (u && !M[u]) M[u] = {uid:u, name:(c.names || {})[u] || 'Member', groups:[]}; });
+ return Object.values(M);
+}
+function dmLinkCheck() {
+ let ch = false;
+ peopleL().forEach(p => { if (p.dm && !p.uid) { const c = CIRC.list.find(x => x.id === p.dm); const o = c && (c.members || []).find(u => u !== CIRC.uid); if (o) { p.uid = o; ch = true; } } });
+ if (ch) touch('settings');
+}
+function waitCircle(gid, cb) { let n = 0; (function w() { if (CIRC.list.some(c => c.id === gid)) cb(); else if (n++ < 24) setTimeout(w, 250); else toast('The chat is taking long to open. Check your connection.'); })(); }
+async function dmOpen(u, name) {
+ const ex = dmFor(u); if (ex) { chatOpen(ex.id); return; }
+ const mem = [CIRC.uid, u].sort(), gid = 'dm_' + mem.join('_');
+ try { await db().collection('circles').doc(gid).set({name:'', dm:true, owner:CIRC.uid, members:mem, names:{[CIRC.uid]:myName(), [u]:name || 'Member'}, created:Date.now(), last:Date.now()}); }
+ catch (e) { if (!CIRC.list.some(c => c.id === gid)) { toast(e.code === 'permission-denied' ? 'Update the database rules first (README, step 8).' : 'Could not start the chat. Check your connection.'); return; } }
+ waitCircle(gid, () => chatOpen(gid));
+}
+function signInSheet(why) {
+ sheet('Sign in to chat', `<div class="invcard">${icon('chat')}<b>Chat inside your planner</b><span>${esc(why)}</span></div><button class="btn p wide" data-x="circSignIn">Sign in with Google</button>`);
+}
+function dmStart(p) {
+ if (!p) return;
+ if (!fuser) { signInSheet(`Sign in to chat with ${p.name}. Your messages stay between the two of you.`); return; }
+ const c = dmOf(p); if (c) { closeSheet(); chatOpen(c.id); return; }
+ if (p.uid) { closeSheet(); dmOpen(p.uid, p.name); return; }
+ const first = String(p.name || '').split(' ')[0] || 'them', linked = new Set(peopleL().map(q => q.uid).filter(Boolean));
+ const cand = groupMembers().filter(m => !linked.has(m.uid));
+ sheet('Chat with ' + p.name, `<p class="note" style="margin:0">In-app chat works when ${esc(first)} uses Daily Planner and is signed in.</p>${cand.length ? `<p class="xl">Is ${esc(first)} one of these people from your groups?</p><div class="picklist">${cand.map(m => `<button data-x="pLink" data-id="${p.id}" data-u="${esc(m.uid)}"><b>${esc(m.name)}</b><small>${m.groups.length ? 'In ' + esc(m.groups.slice(0, 2).join(', ')) : 'Chatted before'}</small></button>`).join('')}</div>` : ''}<button class="btn p wide" data-x="pInvite" data-id="${p.id}">${icon('share')} Send ${esc(first)} an invite link</button><small class="note" style="text-align:center">The link opens the app. After ${esc(first)} signs in, your chat starts by itself.</small>`);
+}
+async function dmInvite(p) {
+ if (!fuser) { signInSheet('Sign in first, then send the invite.'); return; }
+ let c = p.dm && CIRC.list.find(x => x.id === p.dm);
+ if (!c) {
+  try {
+   const ref = await db().collection('circles').add({name:p.name.slice(0, 50), dmName:p.name.slice(0, 50), dm:true, owner:CIRC.uid, members:[CIRC.uid], names:{[CIRC.uid]:myName()}, created:Date.now(), last:Date.now()});
+   p.dm = ref.id; touch('settings');
+   await new Promise(r => waitCircle(ref.id, r)); c = CIRC.list.find(x => x.id === ref.id);
+  } catch (e) { toast(e.code === 'permission-denied' ? 'Update the database rules first (README, step 8).' : 'Could not make the invite. Check your connection.'); return; }
+ }
+ dmInviteSheet(p, c);
+}
+async function dmInviteSheet(p, c) {
+ sheet('Invite ' + p.name, '<p class="loading">Making your invite link</p>', 'invsheet');
+ let code = ''; try { code = await inviteLink(c.id); } catch (e) { const b = $('#xsheet .xbd'); if (b) b.innerHTML = '<p class="err">Could not make the invite. Check your connection.</p>'; return; }
+ const url = location.origin + location.pathname + '#join=' + code, first = String(p.name || '').split(' ')[0];
+ const msg = `Assalamu alaikum ${first}. Let's chat on Daily Planner, the planner I use. Tap to open it and start our chat: ${url}`;
+ const b = $('#xsheet .xbd'); if (!b) return;
+ b.innerHTML = `<div class="invcard" style="--h:${hue(p.name)}">${avatar(p, 'big')}<b>${esc(p.name)}</b><span>Send this link. It opens the app, asks ${esc(first)} to sign in, then starts your chat.</span><div class="invlink"><code>${esc(url.replace(/^https?:\/\//, ''))}</code></div></div><div class="sendrow">${digits(p.phone) ? `<a class="sendb wa" href="${esc(waHref(p, msg))}" target="_blank" rel="noopener">${icon('wa')}<span>WhatsApp</span></a><a class="sendb sms" href="${esc(smsHref(p) + '?&body=' + encodeURIComponent(msg))}">${icon('sms')}<span>Text</span></a>` : ''}${okMail(p.email) ? `<a class="sendb mail" href="${esc(mailHref(p, 'Chat with me on Daily Planner', msg))}">${icon('mail')}<span>Email</span></a>` : ''}<button class="sendb" data-x="invShare" data-t="${esc(msg)}">${icon('share')}<span>Share</span></button><button class="sendb" data-x="invCopy" data-t="${esc(url)}">${icon('link')}<span>Copy link</span></button></div>`;
+}
+/* people rows: WhatsApp-style list with chat, call, WhatsApp and email */
+function contactBtns(p) {
+ const c = fuser ? dmOf(p) : null, h = [];
+ h.push(`<button class="cbtn ichat" data-x="pChat" data-id="${p.id}" aria-label="Chat with ${esc(p.name)} in the app" title="Chat in the app">${icon('chat')}</button>`);
+ if (digits(p.phone)) h.push(`<a class="cbtn call" href="${esc(telHref(p))}" data-x="pTouch" data-k="call" data-id="${p.id}" aria-label="Call ${esc(p.name)}" title="Call">${icon('phone')}</a>`, `<a class="cbtn wa" href="${esc(waHref(p))}" target="_blank" rel="noopener" data-x="pTouch" data-k="wa" data-id="${p.id}" aria-label="WhatsApp ${esc(p.name)}" title="WhatsApp">${icon('wa')}</a>`);
+ if (okMail(p.email)) h.push(`<a class="cbtn mail" href="${esc(mailHref(p))}" data-x="pTouch" data-k="mail" data-id="${p.id}" aria-label="Email ${esc(p.name)}" title="Email">${icon('mail')}</a>`);
+ if (!digits(p.phone) && !okMail(p.email)) h.push(`<button class="cbtn add" data-x="pEdit" data-id="${p.id}" aria-label="Add a number or email for ${esc(p.name)}" title="Add number or email">${icon('plus')}</button>`);
+ return h.join('');
+}
+function personRow(p) {
+ const c = fuser ? dmOf(p) : null, ms = c ? CIRC.msgs[c.id] || [] : [], lm = ms[ms.length - 1], u = c ? unread(c.id) : 0;
+ const ld = lastDays(p), bd = bdayIn(p);
+ const sub = lm ? (lm.uid === CIRC.uid ? 'You: ' : '') + msgPreview(lm) : [p.rel, bd != null && bd <= 7 ? (bd === 0 ? 'Birthday today' : bd === 1 ? 'Birthday tomorrow' : 'Birthday in ' + bd + ' days') : '', ld == null ? (p.every ? 'Not contacted yet' : '') : ld === 0 ? 'Talked today' : 'Last talked ' + ld + ' day' + (ld > 1 ? 's' : '') + ' ago'].filter(Boolean).join(' · ') || (PGRP.find(g => g[0] === p.grp) || ['', ''])[1];
+ return `<div class="prow2 ${pDue(p) ? 'pdue' : ''} ${u ? 'un' : ''}"><button class="pnm" data-x="pOpen" data-id="${p.id}">${avatar(p)}<span class="pmid"><span class="ptop"><b>${esc(p.name)}</b>${lm ? `<small>${esc(whenLabel(lm.ts))}</small>` : ''}</span><span class="psub"><small>${esc(sub)}</small>${u ? `<em>${u}</em>` : ''}</span></span></button><div class="pcb">${contactBtns(p)}</div></div>`;
+}
+function personSheet(p) {
+ const e = p || {grp:'family', every:7};
+ sheet(p ? p.name : 'Add a person', `<form id="pF" class="xform" data-id="${p ? p.id : ''}">${p ? `<div class="pact">${pactBtns(p)}</div>` : ''}<label class="xlab">Name<input name="name" value="${esc(e.name || '')}" required maxlength="60"></label><label class="xlab">Relationship<input name="rel" value="${esc(e.rel || '')}" placeholder="Mother, brother, mentor" maxlength="40"></label><label class="xlab">Phone or WhatsApp number<input name="phone" type="tel" value="${esc(e.phone || '')}" placeholder="+233 24 123 4567"></label><p class="note" style="margin:-4px 0 0">Include the country code so WhatsApp works.</p><label class="xlab">Email<input name="email" type="email" value="${esc(e.email || '')}" placeholder="name@example.com" maxlength="120"></label><p class="xl">Group</p>${radios('grp', PGRP, e.grp)}<label class="xlab">Keep in touch every<select name="every">${[[0, 'No reminder'], [1, 'Day'], [3, '3 days'], [7, 'Week'], [14, '2 weeks'], [30, 'Month']].map(o => `<option value="${o[0]}" ${+e.every === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label><label class="xlab">Birthday (optional)<input name="bday" type="date" value="${/^\d\d-\d\d$/.test(e.bday || '') ? '2000-' + e.bday : ''}"></label><label class="xlab">Note<input name="note" value="${esc(e.note || '')}" maxlength="120" placeholder="What to ask about next time"></label><button class="btn p wide">${p ? 'Save' : 'Add person'}</button>${p ? `<div class="row" style="justify-content:space-between;margin-top:6px"><button type="button" class="linkb" data-x="pMark" data-id="${p.id}">I talked to them today</button><button type="button" class="linkb danger" data-x="pDel" data-id="${p.id}">Remove</button></div>` : ''}</form>`);
+}
+function pactBtns(p) {
+ const h = [`<button type="button" class="pa ichat" data-x="pChat" data-id="${p.id}">${icon('chat')}<span>Chat</span></button>`];
+ if (digits(p.phone)) h.push(`<a class="pa call" href="${esc(telHref(p))}" data-x="pTouch" data-k="call" data-id="${p.id}">${icon('phone')}<span>Call</span></a>`, `<a class="pa wa" href="${esc(waHref(p))}" target="_blank" rel="noopener" data-x="pTouch" data-k="wa" data-id="${p.id}">${icon('wa')}<span>WhatsApp</span></a>`, `<a class="pa sms" href="${esc(smsHref(p))}" data-x="pTouch" data-k="sms" data-id="${p.id}">${icon('sms')}<span>Text</span></a>`);
+ if (okMail(p.email)) h.push(`<a class="pa mail" href="${esc(mailHref(p))}" data-x="pTouch" data-k="mail" data-id="${p.id}">${icon('mail')}<span>Email</span></a>`);
+ return h.join('');
+}
+function renderPeopleApp() {
+ const el = $('#pplApp'); if (!el) return;
+ const card = el.closest('section');
+ if (!fuser) { card.hidden = false; el.innerHTML = `<div class="lempty sm">${icon('chat')}<p>Sign in to chat with your people inside the planner. <button class="linkb" data-x="circSignIn">Sign in</button></p></div>`; return; }
+ const linked = new Set(peopleL().map(p => p.uid).filter(Boolean));
+ const L = groupMembers().filter(m => !linked.has(m.uid)).map(m => { const c = dmFor(m.uid), ms = c ? CIRC.msgs[c.id] || [] : [], lm = ms[ms.length - 1]; return {m, c, lm, u:c ? unread(c.id) : 0}; }).sort((a, b) => ((b.lm || {}).ts || 0) - ((a.lm || {}).ts || 0) || a.m.name.localeCompare(b.m.name));
+ card.hidden = !L.length; if (!L.length) { el.innerHTML = ''; return; }
+ el.innerHTML = L.map(({m, c, lm, u}) => `<div class="prow2 ${u ? 'un' : ''}"><button class="pnm" data-x="gmChat" data-u="${esc(m.uid)}" data-n="${esc(m.name)}"><i class="av" style="--h:${hue(m.name)}">${esc(initials(m.name))}</i><span class="pmid"><span class="ptop"><b>${esc(m.name)}</b>${lm ? `<small>${esc(whenLabel(lm.ts))}</small>` : ''}</span><span class="psub"><small>${esc(lm ? (lm.uid === CIRC.uid ? 'You: ' : '') + msgPreview(lm) : m.groups.length ? 'In ' + m.groups.slice(0, 2).join(', ') : '')}</small>${u ? `<em>${u}</em>` : ''}</span></span></button><div class="pcb"><button class="cbtn ichat" data-x="gmChat" data-u="${esc(m.uid)}" data-n="${esc(m.name)}" aria-label="Chat with ${esc(m.name)}">${icon('chat')}</button><button class="cbtn add" data-x="gmAdd" data-u="${esc(m.uid)}" data-n="${esc(m.name)}" aria-label="Add ${esc(m.name)} to your people">${icon('plus')}</button></div></div>`).join('');
+}
+var _rp28 = renderPeople;
+renderPeople = function () {
+ _rp28();
+ if (!$('#pplList')) return;
+ const P = peopleL(), L = P.filter(p => PPL.grp === 'all' || p.grp === PPL.grp);
+ const at = p => { const c = fuser ? dmOf(p) : null, ms = c ? CIRC.msgs[c.id] || [] : []; return ms.length ? ms[ms.length - 1].ts || 0 : 0; };
+ L.sort((a, b) => at(b) - at(a) || a.name.localeCompare(b.name));
+ $('#pplList').innerHTML = L.length ? L.map(personRow).join('') : '<p class="empty">No one here yet. Tap Add person.</p>';
+ renderPeopleApp();
+};
+/* phone keyboards: keep the chat exactly the size of the visible screen */
+function chatVV() {
+ const el = $('#chat'), vv = window.visualViewport; if (!el || el.hidden || !vv) return;
+ const box = $('#chMsgs'), near = box && box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+ el.style.height = Math.round(vv.height) + 'px'; el.style.transform = vv.offsetTop ? `translateY(${Math.round(vv.offsetTop)}px)` : '';
+ if (near && box) box.scrollTop = box.scrollHeight;
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', chatVV); visualViewport.addEventListener('scroll', chatVV); }
+var _co28 = chatOpen;
+chatOpen = function (id) { _co28(id); chatVV(); };
+/* after a long press opens the message menu, ignore the click that lifting the finger makes */
+window.addEventListener('click', e => { if (LPAT && Date.now() - LPAT < 650) { e.preventDefault(); e.stopPropagation(); LPAT = 0; } }, true);
+/* the in-app chat info for a direct chat */
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-x=chInfo]'); if (!b) return;
+ const c = CIRC.list.find(x => x.id === CIRC.open); if (!c || !c.dm) return;
+ e.preventDefault(); e.stopPropagation();
+ const o = (c.members || []).find(u => u !== CIRC.uid), p = peopleL().find(q => (o && q.uid === o) || q.dm === c.id);
+ sheet(cTitle(c), `<div class="invcard" style="--h:${hue(cTitle(c))}">${cAvatar(c, 'big')}<b>${esc(cTitle(c))}</b><span>${(c.members || []).length > 1 ? 'Direct chat' : 'Waiting for them to join'}</span></div>${p ? `<div class="pact">${pactBtns(p).replace(/<button type="button" class="pa ichat"[^]*?<\/button>/, '')}</div><button class="btn wide" data-x="pEdit" data-id="${p.id}">Edit details</button>` : o ? `<button class="btn p wide" data-x="gmAdd" data-u="${esc(o)}" data-n="${esc((c.names || {})[o] || 'Friend')}">${icon('plus')} Add to my people</button>` : ''}`);
+}, true);
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-x]'); if (!b) return;
+ const x = b.dataset.x, P = () => peopleL().find(y => y.id === b.dataset.id);
+ switch (x) {
+  case 'pOpen': { const p = P(); if (!p) return; const c = fuser ? dmOf(p) : null; if (c && (c.members || []).length > 1) chatOpen(c.id); else personSheet(p); return; }
+  case 'pChat': e.preventDefault(); dmStart(P()); return;
+  case 'pLink': { const p = P(); if (!p) return; p.uid = b.dataset.u; touch('settings'); closeSheet(); dmOpen(p.uid, p.name); return; }
+  case 'pInvite': { const p = P(); if (p) dmInvite(p); return; }
+  case 'gmChat': if (!fuser) { signInSheet('Sign in to chat.'); return; } closeSheet(); dmOpen(b.dataset.u, b.dataset.n); return;
+  case 'gmAdd': { if (peopleL().some(p => p.uid === b.dataset.u)) { toast('Already in your people'); return; } peopleL().push({id:uid(), name:b.dataset.n || 'Friend', uid:b.dataset.u, grp:'friends', every:0, last:'', rel:'', phone:'', email:'', note:''}); touch('settings'); closeSheet(); toast(b.dataset.n + ' added to your people'); if (page === 'people') renderPeople(); return; }
+  case 'invCopy': try { navigator.clipboard.writeText(b.dataset.t); toast('Link copied'); } catch (er) { toast('Copy did not work. Long-press the link to copy it.'); } return;
+ }
+});
+var _cu28 = circUI;
+circUI = function () { _cu28(); if (!V29) return; dmLinkCheck(); if (page === 'people') renderPeople(); };
+V29 = true;
+if (page === 'people') renderPeople();
 
 })();

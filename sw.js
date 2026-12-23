@@ -1,11 +1,11 @@
 // Keeps the app working offline. Same-site files: network first, cached copy when offline.
-const CACHE = 'planner-v28';
-const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'planner-v29';
+const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fonts/manrope-latin-wght-normal.woff2', 'fonts/fraunces-latin-wght-normal.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method === 'GET' && u.hostname === 'cdn.jsdelivr.net') {
+  if (e.request.method === 'GET' && (u.hostname === 'cdn.jsdelivr.net' || u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com')) {
     // book reader libraries: keep a copy so saved books open without internet
     e.respondWith(caches.open(CACHE).then(ca => ca.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) ca.put(e.request, r.clone()); return r; }))));
     return;
