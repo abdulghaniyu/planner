@@ -1252,7 +1252,7 @@ async function calViaSync() {
 function calConnect(selectAccount) {
  if (!selectAccount && window.firebase && firebase.auth && firebase.auth().currentUser) { calViaSync(); return; }
  const cid = clientId();
- if (!cid) { toast(selectAccount ? 'To use a different Google account, paste a client ID in Settings (README Step 7).' : 'Sign in with Google under Sync first, or paste a client ID.'); location.hash = '#settings'; return; }
+ if (!cid) { toast(selectAccount ? 'To use a different Google account, paste a client ID in Settings (README Step 7).' : 'Sign in with Google under Sync first, or paste a client ID.'); window.SOPEN = selectAccount ? 'cal' : 'sync'; location.hash = '#settings'; return; }
  if (!(window.google && google.accounts && google.accounts.oauth2)) { loadGsi().then(() => toast('Ready. Tap Connect again.')).catch(() => toast('Could not reach Google. Check your connection.')); return; }
  const tc = google.accounts.oauth2.initTokenClient({client_id:cid, scope:GSCOPE, prompt:selectAccount ? 'select_account consent' : '',
   callback:r => {
@@ -1791,7 +1791,7 @@ function aiRender() {
  if (!CHAT.length) log.innerHTML = '<div class="am sys">Ask about your day, week or deadlines, or ask an evidence question. Answers cite PubMed, your Explore feeds or web pages, and say so when nothing supports an answer.</div>';
  else log.innerHTML = CHAT.map(m => {
   if (m.r === 'u') return `<div class="am u">${esc(m.c)}</div>`;
-  if (m.r === 'sys') return `<div class="am sys">${esc(m.c)}${m.go ? ` <a href="#${m.go}" data-act="aiClose">Open ${m.go}</a>` : ''}</div>`;
+  if (m.r === 'sys') return `<div class="am sys">${esc(m.c)}${m.go ? ` <a href="#${m.go}" data-act="aiClose" onclick="window.SOPEN='ai'">Open ${m.go}</a>` : ''}</div>`;
   if (m.r === 'err') return `<div class="am err">${esc(m.c)}</div>`;
   if (m.busy) return `<div class="am a"><span class="aidots">${esc(m.busy)}</span></div>`;
   let body = mdLite(m.c);
@@ -4532,9 +4532,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'30', date:'2026-12-23'};
+var APPV = {n:'31', date:'2026-12-23'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
  const a = {...ABOUT_DEF, ...(S.settings.about || {})};
@@ -4560,5 +4560,23 @@ if (S.settings.about && /, BSN, RN$/.test(S.settings.about.by || '')) { S.settin
 var _rs29 = renderSettings;
 renderSettings = function () { _rs29(); renderAbout(); };
 if (page === 'settings') renderAbout();
+
+
+/* ===================== v31: collapsible settings ===================== */
+function setOpenGet() { try { return JSON.parse(localStorage.getItem('setOpen') || 'null'); } catch (e) { return null; } }
+function setSections() {
+ const st = setOpenGet();
+ $$('#p-settings details.sdet').forEach(d => { const want = (st ? st.includes(d.dataset.k) : (d.dataset.k === 'sync' && !fuser)) || d.dataset.k === window.SOPEN; if (d.open !== want) d.open = want; });
+ if (window.SOPEN) { const d = $(`#p-settings details.sdet[data-k="${window.SOPEN}"]`); window.SOPEN = ''; if (d) setTimeout(() => d.scrollIntoView({block:'start', behavior:'smooth'}), 80); }
+}
+document.addEventListener('toggle', e => {
+ const d = e.target; if (!d.matches || !d.matches('#p-settings details.sdet')) return;
+ const st = new Set(setOpenGet() || $$('#p-settings details.sdet').filter(x => x.open).map(x => x.dataset.k));
+ if (d.open) st.add(d.dataset.k); else st.delete(d.dataset.k);
+ try { localStorage.setItem('setOpen', JSON.stringify([...st])); } catch (x) {}
+}, true);
+var _rs30 = renderSettings;
+renderSettings = function () { const r = _rs30(); setSections(); return r; };
+if (page === 'settings') setSections();
 
 })();
