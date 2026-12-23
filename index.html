@@ -150,7 +150,7 @@ body.vopen{overflow:hidden}
 @media(max-width:480px){.task{flex-wrap:nowrap}.task .ic{width:36px;height:40px}.task .chk{width:38px}}
 .tfoot{justify-content:space-between;align-items:center;margin-top:6px;flex-wrap:wrap;gap:4px 10px}
 .odue{border:1px solid color-mix(in srgb,#e5484d 30%,var(--line));background:color-mix(in srgb,#e5484d 6%,var(--card));border-radius:14px;padding:10px 12px;margin-bottom:10px}
-.odh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.odh b{font-size:14px}.odh span{display:flex;gap:6px;align-items:center}
+.odh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.odh b{font-size:14px;display:block}.odh small{display:block;color:var(--mute);font-size:12px;font-weight:600;margin-top:2px}.odh span{display:flex;gap:6px;align-items:center}
 .odl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.odl li{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--line)}
 .odl li>span:first-child{display:grid;min-width:0}.odl b{font-size:14px;overflow-wrap:anywhere}.odl small{color:var(--mute);font-size:12px;font-weight:700}.odl li>span:last-child{display:flex;gap:4px}
 .chipb{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;min-height:34px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
@@ -427,7 +427,7 @@ a.brw{text-decoration:none}
  <div class="ch"><h2>Tasks</h2><span id="tcount2"></span></div>
  <div class="odue" id="odue" hidden></div>
  <ul class="tl" id="tasklist"></ul>
- <div class="row tfoot"><button class="linkb" data-act="tmove" id="tmove" hidden>Move unfinished</button><span class="note" style="margin:0">Tap a task's time to change it or move it to another day.</span></div>
+ <div class="row tfoot"><button class="btn sm" data-act="tmove" id="tmove" hidden>Move unfinished tasks to tomorrow</button><span class="note" style="margin:0">Tap a task's time or &#8943; to change its time or move it to another day.</span></div>
 </section>
 <section data-card="research" class="card">
  <div class="ch"><h2>Research pipeline</h2><button class="btn sm p" data-act="resNew">+ Add</button></div>
@@ -1065,7 +1065,7 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 </main>
 </section>
 
-<div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 32px)"><span id="tmsg"></span><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 100px)"><span id="tmsg"></span><button id="tview" hidden style="border:0;background:var(--teal);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:800">View</button><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
 
 <script src="config.js"></script>
 <script src="app.js"></script>

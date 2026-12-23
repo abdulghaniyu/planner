@@ -73,26 +73,34 @@ const cset = (k, v) => { try { localStorage.setItem('c:' + k, JSON.stringify(v))
 async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 
 /* ---------- sync (optional Firebase) ---------- */
-const dirty = new Set(); let saving = false, tmr = null, col = null, fuser = null, unsub = null, synced = false;
+const dirty = new Set(), inflight = new Set(); let saving = false, tmr = null, col = null, fuser = null, unsub = null, synced = false;
 function touch(id) { dirty.add(id); clearTimeout(tmr); tmr = setTimeout(flush, 700); saveLocal(); }
 function docData(id) { return id === 'settings' ? {type:'settings', ...S.settings} : {type:'day', key:id.slice(1), ...day(id.slice(1))}; }
+/* all changed days are written together in one batch, and stay protected from older cloud copies until the cloud confirms them */
 async function flush() {
  saveLocal();
  if (!col || !synced) return;
- if (saving) { tmr = setTimeout(flush, 400); return; }
- saving = true; const ids = [...dirty]; dirty.clear();
- for (const id of ids) {
-  try { await col.doc(id).set(JSON.parse(JSON.stringify(docData(id)))); }
-  catch (e) { dirty.add(id); syncUI('Could not save to the cloud, retrying', 'warn'); setTimeout(flush, 5000); }
- }
- saving = false;
+ if (saving) { clearTimeout(tmr); tmr = setTimeout(flush, 400); return; }
+ const ids = [...dirty]; if (!ids.length) return;
+ saving = true; dirty.clear(); ids.forEach(id => inflight.add(id));
+ try {
+  const fs = firebase.firestore();
+  for (let i = 0; i < ids.length; i += 400) {
+   const part = ids.slice(i, i + 400);
+   if (fs.batch) { const bt = fs.batch(); part.forEach(id => bt.set(col.doc(id), JSON.parse(JSON.stringify(docData(id))))); await bt.commit(); }
+   else for (const id of part) await col.doc(id).set(JSON.parse(JSON.stringify(docData(id))));
+  }
+ } catch (e) { ids.forEach(id => dirty.add(id)); syncUI('Could not save to the cloud, retrying', 'warn'); setTimeout(flush, 5000); }
+ finally { ids.forEach(id => inflight.delete(id)); saving = false; if (dirty.size) { clearTimeout(tmr); tmr = setTimeout(flush, 300); } }
 }
+const guarded = id => dirty.has(id) || inflight.has(id);
 function applySnap(snap) {
  let changed = false;
  snap.docs.forEach(ds => {
   const v = {...ds.data()};
-  if (v.type === 'settings') { if (dirty.has('settings')) return; delete v.type; const nv = {...structuredClone(DEF), ...v}; if (JSON.stringify(nv) !== JSON.stringify(S.settings)) { S.settings = nv; changed = true; } }
-  else if (v.type === 'day' && v.key) { const k = v.key; if (dirty.has('d' + k)) return; delete v.type; delete v.key; const nv = {...blank(), ...v}; if (JSON.stringify(nv) !== JSON.stringify(S.days[k])) { S.days[k] = nv; changed = true; } }
+  if (ds.metadata && ds.metadata.hasPendingWrites) return;
+  if (v.type === 'settings') { if (guarded('settings')) return; delete v.type; const nv = {...structuredClone(DEF), ...v}; if (JSON.stringify(nv) !== JSON.stringify(S.settings)) { S.settings = nv; changed = true; } }
+  else if (v.type === 'day' && v.key) { const k = v.key; if (guarded('d' + k)) return; delete v.type; delete v.key; const nv = {...blank(), ...v}; if (JSON.stringify(nv) !== JSON.stringify(S.days[k])) { S.days[k] = nv; changed = true; } }
  });
  return changed;
 }
@@ -415,10 +423,11 @@ function tasks() {
  const rest = D.tasks.filter(t => !t.top).sort(byTime);
  $('#tcount2').textContent = rest.length ? rest.filter(t => t.done).length + ' of ' + rest.length + ' done' : '';
  $('#tprog').style.width = all ? (dn / all * 100) + '%' : '0';
- $('#tmove').hidden = !open; $('#tmove').textContent = 'Move ' + open + ' unfinished';
+ const mvTo = sel < todayKey() ? todayKey() : addDays(sel, 1);
+ $('#tmove').hidden = !open; $('#tmove').textContent = 'Move ' + (open === 1 ? 'the unfinished task' : 'all ' + open + ' unfinished tasks') + ' to ' + niceDay(mvTo);
  const od = sel === todayKey() ? overdue() : [];
  $('#odue').hidden = !od.length;
- if (od.length) $('#odue').innerHTML = `<div class="odh"><b>${od.length} unfinished from earlier days</b><span><button class="btn sm p" data-act="odAll">Move all to today</button><button class="linkb" data-act="odOpen">${ODOPEN ? 'Hide' : 'Review'}</button></span></div>` + (ODOPEN ? '<ul class="odl">' + od.map(x => `<li><span><b>${esc(x.t.text)}</b><small>${esc(niceDay(x.k))}${x.t.at != null ? ' · ' + fmtT(x.t.at) : ''}</small></span><span><button class="chipb" data-act="odOne" data-k="${x.k}" data-id="${x.t.id}" data-to="0">Today</button><button class="chipb" data-act="odOne" data-k="${x.k}" data-id="${x.t.id}" data-to="1">Tomorrow</button><button class="chipb" data-act="odDone" data-k="${x.k}" data-id="${x.t.id}" aria-label="Mark done">Done</button></span></li>`).join('') + '</ul>' : '');
+ if (od.length) $('#odue').innerHTML = `<div class="odh"><div><b>${od.length === 1 ? '1 task' : od.length + ' tasks'} from earlier days ${od.length === 1 ? 'is' : 'are'} not done</b><small>Planned for a day that has passed. Bring ${od.length === 1 ? 'it' : 'them'} into today's list, or choose for each one.</small></div><span><button class="btn sm p" data-act="odAll">Add ${od.length === 1 ? 'it' : 'all'} to today</button><button class="linkb" data-act="odOpen">${ODOPEN ? 'Hide' : 'Choose for each'}</button></span></div>` + (ODOPEN ? '<ul class="odl">' + od.map(x => `<li><span><b>${esc(x.t.text)}</b><small>${esc(niceDay(x.k))}${x.t.at != null ? ' · ' + fmtT(x.t.at) : ''}</small></span><span><button class="chipb" data-act="odOne" data-k="${x.k}" data-id="${x.t.id}" data-to="0">Today</button><button class="chipb" data-act="odOne" data-k="${x.k}" data-id="${x.t.id}" data-to="1">Tomorrow</button><button class="chipb" data-act="odDone" data-k="${x.k}" data-id="${x.t.id}" aria-label="Mark done">Done</button></span></li>`).join('') + '</ul>' : '');
  $('#tasklist').innerHTML = rest.length ? rest.map(t => row(t, sel)).join('') : '<li class="empty">No other tasks. Type one in the bar above, for example "read paper after Asr" or "email Dr. Jiang tomorrow 10am". Each task gets a time and goes to your calendar.</li>';
 }
 let ODOPEN = false, TM = null;
@@ -1843,8 +1852,10 @@ function setTheme(md) { try { localStorage.setItem('theme', md); } catch (e) {} 
 /* ---------- toast / undo ---------- */
 let tt = null;
 function showToast(on) { const t = $('#toast'); t.style.transform = on ? 'translate(-50%,0)' : 'translate(-50%,24px)'; t.style.opacity = on ? '1' : '0'; t.style.visibility = on ? 'visible' : 'hidden'; t.style.pointerEvents = on ? 'auto' : 'none'; }
-function toast(msg, canUndo) { $('#tmsg').textContent = msg; $('#tundo').hidden = !canUndo; showToast(true); clearTimeout(tt); tt = setTimeout(() => showToast(false), 4500); }
+let TVIEW = null;
+function toast(msg, canUndo, viewKey) { $('#tmsg').textContent = msg; $('#tundo').hidden = !canUndo; TVIEW = viewKey && viewKey !== sel ? viewKey : null; $('#tview').hidden = !TVIEW; showToast(true); clearTimeout(tt); tt = setTimeout(() => showToast(false), 4500); }
 function keep(keys) { undo = keys.map(k => [k, JSON.stringify(k === 'settings' ? S.settings : day(k))]); }
+$('#tview').onclick = () => { if (!TVIEW) return; sel = TVIEW; TVIEW = null; showToast(false); if (page !== 'today') location.hash = '#today'; renderToday(); scrollTo({top:0, behavior:'smooth'}); };
 $('#tundo').onclick = () => { if (!undo) return; undo.forEach(([k, v]) => { if (k === 'settings') { S.settings = JSON.parse(v); touch('settings'); } else { S.days[k] = JSON.parse(v); touch('d' + k); S.days[k].tasks.forEach(t => gPush(t, k)); } }); undo = null; showToast(false); renderAll(); };
 
 /* ---------- events ---------- */
@@ -1983,13 +1994,13 @@ document.addEventListener('click', async e => {
   case 'tDur': { const t = D.tasks.find(x => x.id === TM); if (!t) return; keep([sel]); t.dur = +b.dataset.v; touch('d' + sel); gPush(t, sel); tMenu(TM); renderToday(); return; }
   case 'tMove': { const t = D.tasks.find(x => x.id === TM); if (!t) return; keep([sel, b.dataset.to === 'later' ? sel : b.dataset.to]);
    if (b.dataset.to === 'later') { t.at = findSlot(sel, t.dur || TDUR, Math.max(nowMin() + 60, t.at || 0), t.id); touch('d' + sel); gPush(t, sel); toast('Moved to ' + fmtT(t.at) + ' today', true); }
-   else { const to = b.dataset.to, m = moveTask(sel, t.id, to); if (m) toast('Moved to ' + niceDay(to) + ' at ' + fmtT(m.at), true); }
+   else { const to = b.dataset.to, m = moveTask(sel, t.id, to); if (m) toast('Moved to ' + niceDay(to) + ' at ' + fmtT(m.at), true, to); }
    tClose(); renderToday(); return; }
   case 'tDel': { const t = D.tasks.find(x => x.id === TM); if (!t) return; keep([sel]); gDel(t); D.tasks = D.tasks.filter(x => x.id !== TM); touch('d' + sel); tClose(); renderToday(); toast('Task deleted', true); return; }
-  case 'tmove': { const open = D.tasks.filter(t => !t.done); if (!open.length) return; const to = addDays(sel < todayKey() ? todayKey() : sel, sel < todayKey() ? 0 : 1); keep([sel, to]); open.forEach(t => moveTask(sel, t.id, to)); renderToday(); toast(open.length + ' unfinished task' + (open.length > 1 ? 's' : '') + ' moved to ' + niceDay(to), true); return; }
+  case 'tmove': { const open = D.tasks.filter(t => !t.done); if (!open.length) return; const to = addDays(sel < todayKey() ? todayKey() : sel, sel < todayKey() ? 0 : 1); keep([sel, to]); open.forEach(t => moveTask(sel, t.id, to)); renderToday(); toast(open.length + ' unfinished task' + (open.length > 1 ? 's' : '') + ' moved to ' + niceDay(to), true, to); return; }
   case 'odOpen': ODOPEN = !ODOPEN; tasks(); return;
-  case 'odAll': { const od = overdue(), t0 = todayKey(); keep([t0, ...new Set(od.map(x => x.k))]); od.forEach(x => moveTask(x.k, x.t.id, t0)); renderToday(); toast(od.length + ' task' + (od.length > 1 ? 's' : '') + ' moved to today', true); return; }
-  case 'odOne': { const to = addDays(todayKey(), +b.dataset.to); keep([b.dataset.k, to]); const m = moveTask(b.dataset.k, id, to); renderToday(); if (m) toast('Moved to ' + niceDay(to) + ' at ' + fmtT(m.at), true); return; }
+  case 'odAll': { const od = overdue(), t0 = todayKey(); keep([t0, ...new Set(od.map(x => x.k))]); od.forEach(x => moveTask(x.k, x.t.id, t0)); renderToday(); toast(od.length + ' task' + (od.length > 1 ? 's' : '') + ' added to today', true); return; }
+  case 'odOne': { const to = addDays(todayKey(), +b.dataset.to); keep([b.dataset.k, to]); const m = moveTask(b.dataset.k, id, to); renderToday(); if (m) toast('Moved to ' + niceDay(to) + ' at ' + fmtT(m.at), true, to); return; }
   case 'odDone': { const DD = day(b.dataset.k), t = DD.tasks.find(x => x.id === id); if (!t) return; keep([b.dataset.k]); t.done = true; touch('d' + b.dataset.k); gPush(t, b.dataset.k); renderToday(); toast('Marked done', true); return; }
   case 'ytClose': ytClose(); return;
   case 'ytExpand': location.hash = '#deen'; return;
@@ -2025,7 +2036,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => {
  if (e.target.id === 'sGTasks') { S.settings.gTasks = e.target.checked; touch('settings'); if (e.target.checked) { toast(calToken() ? 'Your tasks are being added to Google Calendar' : 'Tasks will go to Google Calendar once it is connected'); gFlush(); } else toast('New task changes stay in the planner only'); calUI(); return; }
  if (e.target.id === 'tsTime' && TM) { const D = day(sel), t = D.tasks.find(x => x.id === TM), v = hm(e.target.value); if (t && v != null) { keep([sel]); t.at = v; touch('d' + sel); gPush(t, sel); renderToday(); toast('Time set to ' + fmtT(v), true); } return; }
- if (e.target.id === 'tsDate' && TM) { const to = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(to) || to < todayKey() || to === sel) return; keep([sel, to]); const m = moveTask(sel, TM, to); tClose(); renderToday(); if (m) toast('Moved to ' + niceDay(to) + ' at ' + fmtT(m.at), true); return; }
+ if (e.target.id === 'tsDate' && TM) { const to = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(to) || to < todayKey() || to === sel) return; keep([sel, to]); const m = moveTask(sel, TM, to); tClose(); renderToday(); if (m) toast('Moved to ' + niceDay(to) + ' at ' + fmtT(m.at), true, to); return; }
  if (e.target.classList.contains('wsel')) { const t = day(sel).tasks.find(x => x.id === e.target.dataset.id); if (t) { t.win = e.target.value || null; touch('d' + sel); renderToday(); } }
 });
 function importData(txt) {
