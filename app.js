@@ -176,6 +176,8 @@ async function signOutClean(btn) {
  await within(firebase.auth().signOut(), 4000);
  await within(fs.terminate().then(() => fs.clearPersistence()), 4000);
  await within(new Promise(res => { const r = indexedDB.deleteDatabase('planner-sec'); r.onsuccess = r.onerror = r.onblocked = res; }), 2000);
+  try { if (IDB.db) (await IDB.db).close(); } catch (x) {}
+  await within(new Promise(res => { const r = indexedDB.deleteDatabase('plannerBooks'); r.onsuccess = r.onerror = r.onblocked = res; }), 2000);
  try { localStorage.clear(); } catch (x) {}
  location.replace(location.pathname + '#today'); setTimeout(() => location.reload(), 50);
 }
@@ -205,7 +207,7 @@ function syncUI(msg, cls) {
 }
 
 /* ---------- routing ---------- */
-const PAGES = ['today','deen','explore','review','ask','settings'];
+const PAGES = ['today','deen','library','explore','money','people','review','ask','settings'];
 let page = 'today';
 function route() {
  let p = location.hash.slice(1); if (p === 'discover') p = 'explore'; if (!PAGES.includes(p)) p = 'today';
@@ -218,6 +220,7 @@ function route() {
  if (p === 'deen') loadDeen();
  if (p === 'explore') { openTab(tab); stars.start(); } else stars.stop();
  if (p === 'settings') renderSettings();
+ if (typeof NEWREADY !== 'undefined' && NEWREADY) { closeSheet(); $('.navmore').classList.toggle('on', SIDEP.includes(p)); if (p === 'library') renderLibrary(); if (p === 'money') renderMoney(); if (p === 'people') renderPeople(); if (p === 'settings') $('#sName').value = S.settings.name || ''; }
  if (p === 'review') renderReview();
  document.body.classList.toggle('page-ask', p === 'ask');
  if (p === 'ask') { aiClose(); $('#askHome').appendChild($('#aiChat')); aiLoadChat(); aiRender(); }
@@ -385,7 +388,7 @@ function hdr() {
   const n = Math.round((fromKey(sel) - fromKey(tk)) / 864e5);
   g = n < 0 ? 'Looking back' : 'Planning ahead'; line = Math.abs(n) + ' day' + (Math.abs(n) > 1 ? 's' : '') + (n < 0 ? ' ago' : ' from today');
  }
- $('#greet').textContent = 'Assalamu alaikum. ' + g;
+ $('#greet').textContent = 'Assalamu alaikum';
  $('#left').textContent = line;
  const D = day(sel), dn = D.tasks.filter(t => t.done).length, sp = PRAYERS.filter(x => { const s = stat(D, x); return s && s !== 'missed'; }).length;
  $('#sum').textContent = dn + ' of ' + D.tasks.length + ' tasks done, ' + sp + ' of 5 prayers, ' + dur(D.focus || 0) + ' focused';
@@ -584,7 +587,7 @@ setInterval(() => { if (!F.run) return; F.left = (F.end - Date.now()) / 1000;
  if (F.left <= 0) { F.run = false; F.left = 0; beep(); buzz([200, 100, 200]);
   if (!F.brk) { const k = todayKey(); day(k).focus = (day(k).focus || 0) + F.len; touch('d' + k); toast('Focus session done. ' + F.len + ' minutes added.'); } else toast('Break over');
   renderToday(); } else focusUI(); }, 250);
-function renderToday() { applyHide(); applyTheme(); hdr(); week(); tasks(); research(); blocks(); habits(); salahToday(); review(); focusUI(); if (FUNREADY) renderFun(); }
+function renderToday() { applyHide(); applyTheme(); hdr(); week(); tasks(); research(); blocks(); habits(); salahToday(); review(); focusUI(); if (FUNREADY) renderFun(); if (typeof NEWREADY !== 'undefined' && NEWREADY) newToday(); }
 
 /* ---------- DEEN ---------- */
 let AY = null, HD = null, QB = null, EVS = null, NM = null;
@@ -790,7 +793,7 @@ function shelfRow(b) {
  else if (o) { badge = ['lib', 'U-M Library']; href = umLink(t, au); }
  else { badge = ['chk', 'Checking']; href = umLink(t, au); }
  const cover = o && o.cover ? `<img src="https://covers.openlibrary.org/b/id/${encodeURIComponent(o.cover)}-S.jpg" alt="" loading="lazy">` : '<img alt="">';
- return `<div class="bi">${cover}<div><b>${esc(t)}</b><span>${esc(au)}${note ? ' · ' + esc(note) : ''}</span>${badge[0] === 'free' || badge[0] === 'borrow' ? (free ? '' : `<a class="linkb" style="font-size:12px" href="${esc(umLink(t, au))}" target="_blank" rel="noopener">Or U-M Library</a>`) : ''}</div><a class="acc ${badge[0]}" style="margin:0;text-decoration:none" href="${esc(href)}" target="_blank" rel="noopener">${badge[1]}</a></div>`;
+ return `<div class="bi">${cover}<div><b>${esc(t)}</b><span>${esc(au)}${note ? ' · ' + esc(note) : ''}</span>${badge[0] === 'free' || badge[0] === 'borrow' ? (free ? '' : `<a class="linkb" style="font-size:12px" href="${esc(umLink(t, au))}" target="_blank" rel="noopener">Or U-M Library</a>`) : ''}</div><a class="acc ${badge[0]}" style="margin:0;text-decoration:none" href="${esc(href)}" target="_blank" rel="noopener">${badge[1]}</a></div><button class="ic add" data-x="libAddCur" data-t="${esc(t)}" data-a="${esc(au)}" data-u="${esc(free || '')}" data-c="${DEEN_BOOKS.some(x => x[0] === t) ? 'islamic' : SHELVES.methods.some(x => x[0] === t) ? 'research' : 'growth'}" aria-label="Add ${esc(t)} to your shelf">+</button>`;
 }
 const shelfBusy = {};
 async function renderShelf(k) {
@@ -843,7 +846,7 @@ const DEF_NEWS = [
  {id:'ghhealth', name:'Ghana health', q:'Ghana health OR hospital OR NHIS', r:'GH'},
  {id:'ghedu', name:'Ghana education', q:'Ghana education OR university OR students', r:'GH'}];
 const REGIONS = {US:['United States', 'hl=en-US&gl=US&ceid=US:en'], GH:['Ghana', 'hl=en-GH&gl=GH&ceid=GH:en'], GB:['United Kingdom', 'hl=en-GB&gl=GB&ceid=GB:en'], WORLD:['World', 'hl=en-US&gl=US&ceid=US:en']};
-const TODAY_CARDS = [['grow', 'Baobab and points'], ['energy', 'Energy check-in'], ['top', 'Top three priorities'], ['tasks', 'Tasks'], ['research', 'Research pipeline'], ['blocks', 'Time blocks'], ['salah', 'Salah'], ['discover', 'Discover (science image and quiz)'], ['boost', 'Boost list'], ['focus', 'Focus timer'], ['habits', 'Habits'], ['evening', 'Evening review']];
+const TODAY_CARDS = [['tiles', 'Quick tiles'], ['attention', 'Needs attention'], ['grow', 'Baobab and points'], ['energy', 'Energy check-in'], ['top', 'Top three priorities'], ['tasks', 'Tasks'], ['research', 'Research pipeline'], ['blocks', 'Time blocks'], ['salah', 'Salah'], ['discover', 'Discover (science image and quiz)'], ['boost', 'Boost list'], ['focus', 'Focus timer'], ['habits', 'Habits'], ['evening', 'Evening review']];
 const CUST = () => { const c = S.settings.custom || {}; return {news:c.news || DEF_NEWS, topics:c.topics || PTOPICS_DEF.map(t => ({id:t[0], name:t[1], q:t[2]})), opps:c.opps || [], books:c.books || [], per:c.per || 5, hide:c.hide || {}}; };
 const setCust = patch => { S.settings.custom = {...(S.settings.custom || {}), ...patch}; touch('settings'); };
 const PER = () => CUST().per;
@@ -897,7 +900,6 @@ function openTab(t) {
  $$('.tab').forEach(x => x.classList.toggle('on', x.id === 't-' + t));
  if (t === 'research') { if (!PTOPICS_GET().some(x => x[0] === ptopic) && PTOPICS_GET()[0]) ptopic = PTOPICS_GET()[0][0]; renderPTopics(); loadPapers(); loadCalls(); }
  if (t === 'opps') { renderOpps(); renderSchol(); loadCallNews(); }
- if (t === 'books') { renderBTopics(); if (!BK) loadBooks(); renderShelf('classics'); renderShelf('methods'); }
  if (t === 'news') loadNews();
  if (t === 'list') renderList();
 }
@@ -943,7 +945,7 @@ async function loadPapers(force) {
 const paperRow = (p, saveKind) => {
  const saved = S.settings.list.some(x => x.id === 'p' + p.id);
  const isNew = p.added === todayKey();
- return `<div class="pp"><div><a class="t" href="${esc(httpsOnly(p.url))}" target="_blank" rel="noopener">${esc(p.t)}</a><div class="m">${[clip(p.au, 70), p.j, p.d].filter(Boolean).map(esc).join(' · ')}</div><div class="bd">${isNew ? '<span class="bdg nw">New</span>' : ''}${p.oa ? '<span class="bdg oa">Free full text</span>' : ''}${p.rv ? '<span class="bdg">Review</span>' : ''}${p.pr ? '<span class="bdg pr">Preprint, not yet peer reviewed</span>' : ''}</div></div><button class="ic" data-act="savePaper" data-id="${esc(p.id)}" aria-label="${saved ? 'Saved' : 'Save'}" style="color:${saved ? 'var(--acc)' : 'var(--mute)'}">${saved ? '&#9733;' : '&#9734;'}</button><button class="ic xs" data-act="feedDel" data-id="${esc(p.id)}" aria-label="Remove">&times;</button></div>`;
+ return `<div class="pp"><span class="pth" style="--h:${hue(p.j || p.t)}" aria-hidden="true">${esc(initials(p.j || p.t))}</span><div><a class="t" href="${esc(httpsOnly(p.url))}" target="_blank" rel="noopener">${esc(p.t)}</a><div class="m">${[clip(p.au, 70), p.j, p.d].filter(Boolean).map(esc).join(' · ')}</div><div class="bd">${isNew ? '<span class="bdg nw">New</span>' : ''}${p.oa ? '<span class="bdg oa">Free full text</span>' : ''}${p.rv ? '<span class="bdg">Review</span>' : ''}${p.pr ? '<span class="bdg pr">Preprint, not yet peer reviewed</span>' : ''}</div></div><button class="ic" data-act="savePaper" data-id="${esc(p.id)}" aria-label="${saved ? 'Saved' : 'Save'}" style="color:${saved ? 'var(--acc)' : 'var(--mute)'}">${saved ? '&#9733;' : '&#9734;'}</button><button class="ic xs" data-act="feedDel" data-id="${esc(p.id)}" aria-label="Remove">&times;</button></div>`;
 };
 function renderPapers(msg) { const v = PAP[ptopic]; $('#pstamp').textContent = feedStamp(ptopic); const nn = (v || []).filter(p => p.added === todayKey()).length;
  if (!v || (!v.length && feedBusy[ptopic])) { $('#papers').innerHTML = '<p class="loading">Loading</p>'; return; }
@@ -1366,7 +1368,7 @@ function rRange(p, k) {
 function rShift(p, k, n) { const d = fromKey(k); if (p === 'week') return addDays(k, 7 * n); if (p === 'month') return key(new Date(d.getFullYear(), d.getMonth() + n, 1)); return key(new Date(d.getFullYear() + n, 0, 1)); }
 function rDays(r) { const out = [], t = todayKey(); for (let k = r.s; k <= r.e && out.length < 400; k = addDays(k, 1)) out.push({k, past:k <= t}); return out; }
 function rStats(r) {
- const days = rDays(r), z = {days:days.filter(x => x.past).length, tasks:0, done:0, top:0, topDone:0, pray:0, ontime:0, jamaah:0, late:0, missed:0, focus:0, watch:0, wsrc:{}, blocks:{}, blockMin:0, hab:{}, moods:[0, 0, 0, 0, 0], moodN:0, moodSum:0, closed:0, tasbih:0, good:[], active:0, perDay:{}};
+ const days = rDays(r), z = {spent:0, reach:0, days:days.filter(x => x.past).length, tasks:0, done:0, top:0, topDone:0, pray:0, ontime:0, jamaah:0, late:0, missed:0, focus:0, watch:0, wsrc:{}, blocks:{}, blockMin:0, hab:{}, moods:[0, 0, 0, 0, 0], moodN:0, moodSum:0, closed:0, tasbih:0, good:[], active:0, perDay:{}};
  days.forEach(({k, past}) => {
   const D = S.days[k]; if (!D) return;
   const any = (D.tasks || []).length || (D.blocks || []).length || Object.keys(D.habits || {}).length || Object.keys(D.salah || {}).length || D.mood != null || D.focus || D.watch;
@@ -1375,7 +1377,7 @@ function rStats(r) {
   z.tasks += (D.tasks || []).length; z.done += dn; z.perDay[k] = dn;
   (D.tasks || []).forEach(t => { if (t.top) { z.top++; if (t.done) z.topDone++; } });
   PRAYERS.forEach(n => { const s = stat(D, n); if (s) { z.pray++; z[s] = (z[s] || 0) + 1; } });
-  z.focus += D.focus || 0; z.tasbih += D.tasbih || 0; z.watch += D.watch || 0; Object.entries(D.wsrc || {}).forEach(([n, s]) => { z.wsrc[n] = (z.wsrc[n] || 0) + s; }); if (D.closed) z.closed++;
+  z.focus += D.focus || 0; z.tasbih += D.tasbih || 0; z.watch += D.watch || 0; Object.entries(D.wsrc || {}).forEach(([n, s]) => { z.wsrc[n] = (z.wsrc[n] || 0) + s; }); if (D.closed) z.closed++; (D.spend || []).forEach(x => { if (!x.inc) z.spent += Math.max(0, +x.amt || 0); }); z.reach += (D.calls || []).length;
   (D.blocks || []).forEach(b => { const m = Math.max(0, (b.e || 0) - (b.s || 0)); z.blocks[b.c || 'Other'] = (z.blocks[b.c || 'Other'] || 0) + m; z.blockMin += m; });
   Object.keys(D.habits || {}).forEach(h => { if (D.habits[h]) z.hab[h] = (z.hab[h] || 0) + 1; });
   if (D.mood != null && MOODS[D.mood]) { z.moods[D.mood]++; z.moodN++; z.moodSum += D.mood; }
@@ -1413,7 +1415,9 @@ function renderReview() {
   [dur(z.watch / 60), 'Islamic lectures watched' + (Object.keys(z.wsrc).length ? '<small style="display:block;font-size:12px;color:var(--mute)">Most: ' + esc(Object.entries(z.wsrc).sort((p, q) => q[1] - p[1])[0][0]) + '</small>' : ''), delta(Math.round(z.watch / 60), Math.round(zp.watch / 60), 'min')],
   [dur(z.blockMin), 'Time planned in blocks', delta(z.blockMin, zp.blockMin, 'min')],
   [pct(habDone, habN) + '%', 'Habits kept', delta(pct(habDone, habN), pct(habDoneP, habNP), ' pts')],
-  [z.closed, 'Days closed with a review', delta(z.closed, zp.closed)]
+  [z.closed, 'Days closed with a review', delta(z.closed, zp.closed)],
+  [money(z.spent, true), 'Spent', ''],
+  [z.reach, 'Calls and chats with your people', delta(z.reach, zp.reach)]
  ].map(x => `<div class="kpi"><b>${x[0]}</b><span>${x[1]}</span>${x[2] || ''}</div>`).join('');
  // bars
  let bars;
@@ -2233,7 +2237,7 @@ $('#hform').addEventListener('submit', e => { e.preventDefault(); const v = $('#
 $('#notes').addEventListener('input', e => { day(sel).notes = e.target.value; touch('d' + sel); });
 [0, 1, 2].forEach(i => $('#g' + i).addEventListener('input', e => { const D = day(sel); D.good = [...(D.good || ['', '', ''])]; D.good[i] = e.target.value; touch('d' + sel); }));
 
-function renderAll() { renderToday(); research(); renderPrayer(); renderSeries(); tasbihUI(); renderList(); if (BK) renderBook(); if (page === 'review' && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#rRefl'))) renderReview(); }
+function renderAll() { renderToday(); research(); renderPrayer(); renderSeries(); tasbihUI(); renderList(); if (typeof NEWREADY !== 'undefined' && NEWREADY) newAll(); if (page === 'review' && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#rRefl'))) renderReview(); }
 
 /* hide images that fail to load instead of showing a broken icon */
 document.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
@@ -2636,4 +2640,707 @@ document.addEventListener('submit', e => {
 setInterval(() => { if (typeof page !== 'undefined' && page === 'today') skyPhase(); }, 60000);
 
 FUNREADY = true; renderFun();
+
+/* ===================== v25: new layout, Library, Money, People ===================== */
+var NEWREADY = false;
+var NDEF2 = {name:'Abdul-Ghaniyu', shelf:[], money:{cur:'USD', budget:0}, bills:[], goals:[], people:[], chores:[], groups:[]};
+Object.keys(NDEF2).forEach(k => { DEF[k] = structuredClone(NDEF2[k]); if (S.settings[k] === undefined) S.settings[k] = structuredClone(NDEF2[k]); });
+var SIDEP = ['money', 'people', 'review', 'ask', 'settings'];
+var IC = {
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+ chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+ sms:'<rect x="3" y="5" width="18" height="13" rx="3"/><path d="M3 8l9 6 9-6"/>',
+ share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+ alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/>',
+ cake:'<path d="M4 21h16v-8H4zM4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 2 1.5 4 0"/><path d="M12 13V9M12 6v.5"/>',
+ bill:'<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+ flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+ play:'<circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/>',
+ focus:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
+ upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+ link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ down:'<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',
+ group:'<path d="M3 21V10l9-6 9 6v11"/><path d="M9 21v-6h6v6"/>',
+ broom:'<path d="M14 3l-4 9M6 12h8l2 9H4z"/>',
+ money:'<rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="12" cy="12" r="3"/>',
+ people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5.5 5.5 0 0 1 3.5 6"/>',
+ book:'<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h6"/>',
+ check:'<path d="M5 12l5 5 9-10"/>',
+ task:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12l3 3 5-6"/>',
+ sync:'<path d="M20 11a8 8 0 0 0-14-4L4 9M4 13a8 8 0 0 0 14 4l2-2"/><path d="M4 4v5h5M20 20v-5h-5"/>',
+ left:'<path d="M15 5l-7 7 7 7"/>', right:'<path d="M9 5l7 7-7 7"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+ minus:'<path d="M5 12h14"/>'
+};
+var icon = (n, c) => `<svg viewBox="0 0 24 24" class="i ${c || ''}" aria-hidden="true">${IC[n] || ''}</svg>`;
+function hue(s) { let h = 7; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+function initials(s) { return String(s || '?').replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(w => w && !/^(the|of|and|for|in|a|an|journal)$/i.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?'; }
+var daysBetween = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 864e5);
+
+/* ---------- sheet (bottom sheet on phones, dialog on computers) ---------- */
+function sheet(title, body, cls) {
+ closeSheet();
+ const m = document.createElement('div'); m.className = 'xsheet ' + (cls || ''); m.id = 'xsheet';
+ m.innerHTML = `<div class="xback" data-x="close"></div><div class="xbox" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="xhd"><h3>${esc(title)}</h3><button type="button" class="ic" data-x="close" aria-label="Close">&times;</button></div><div class="xbd">${body}</div></div>`;
+ document.body.appendChild(m); requestAnimationFrame(() => m.classList.add('on'));
+ return m;
+}
+function closeSheet() { const m = $('#xsheet'); if (m) m.remove(); }
+var radios = (name, opts, val) => `<div class="rchips">${opts.map(o => `<label><input type="radio" name="${name}" value="${esc(o[0])}" ${o[0] === val ? 'checked' : ''}><span>${esc(o[1])}</span></label>`).join('')}</div>`;
+
+/* ---------- IndexedDB for book files kept on this device ---------- */
+var IDB = {
+ db:null,
+ open() { return this.db || (this.db = new Promise((res, rej) => { const r = indexedDB.open('plannerBooks', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
+ async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('files', mode), st = t.objectStore('files'), q = fn(st); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); },
+ put(k, v) { try { localStorage.setItem('bookfiles', '1'); } catch (e) {} return this.tx('readwrite', s => s.put(v, k)); },
+ get(k) { return this.tx('readonly', s => s.get(k)); },
+ del(k) { return this.tx('readwrite', s => s.delete(k)); },
+ keys() { return this.tx('readonly', s => s.getAllKeys()); }
+};
+var OFF = new Set();
+if ((() => { try { return localStorage.getItem('bookfiles'); } catch (e) { return null; } })()) IDB.keys().then(k => { (k || []).forEach(x => OFF.add(x)); if (page === 'library') renderLibrary(); }).catch(() => {});
+
+/* =================== LIBRARY =================== */
+var SHC = [['islamic', 'Islamic'], ['research', 'Research and methods'], ['articles', 'Articles'], ['science', 'Science and health'], ['growth', 'Self-growth'], ['stories', 'Stories and history'], ['other', 'Other']];
+var shc = id => SHC.find(c => c[0] === id) || SHC[SHC.length - 1];
+var STS = [['want', 'Want to read'], ['reading', 'Reading'], ['done', 'Finished']];
+var LIB = {cat:'all', st:'all', res:null, q:'', busy:false, rec:'islamic', recItems:[], recBusy:{}, seed:0};
+var shelfL = () => Array.isArray(S.settings.shelf) ? S.settings.shelf : (S.settings.shelf = []);
+var coverURL = b => b.ia ? 'https://archive.org/services/img/' + encodeURIComponent(b.ia) : b.cover ? 'https://covers.openlibrary.org/b/id/' + encodeURIComponent(b.cover) + '-M.jpg' : b.img ? httpsOnly(b.img) : '';
+function coverHTML(b, cls) {
+ const u = coverURL(b);
+ return `<div class="cv ${cls || ''} ${b.kind === 'article' ? 'art' : ''}" style="--h:${hue(b.t)}"><span class="cvt">${esc(clip(b.t, 64))}</span>${b.a ? `<span class="cva">${esc(clip(b.a, 32))}</span>` : ''}${u && b.kind !== 'article' ? `<img src="${esc(u)}" alt="" loading="lazy" onload="if(this.naturalWidth>20)this.parentNode.classList.add('img')">` : ''}</div>`;
+}
+function addBook(o, quiet) {
+ const L = shelfL(), t = String(o.t || 'Untitled').trim();
+ const dup = L.find(x => (o.ia && x.ia === o.ia) || (o.ol && x.ol === o.ol) || (o.url && x.url === o.url && o.kind === 'article') || (o.src !== 'file' && x.t.toLowerCase() === t.toLowerCase() && (x.a || '') === (o.a || '')));
+ if (dup) { if (!quiet) toast('Already on your shelf: ' + dup.t); return dup; }
+ const b = {id:uid(), t:t.slice(0, 200), a:String(o.a || '').slice(0, 120), cat:o.cat || 'other', kind:o.kind || 'book', src:o.src || 'manual', ia:o.ia || '', ol:o.ol || '', cover:o.cover || null, img:o.img || '', url:o.url || '', acc:o.acc || '', file:o.file || null, st:o.st || 'want', pg:0, pages:0, pct:0, cfi:'', added:todayKey(), last:0};
+ L.unshift(b); touch('settings'); if (!quiet) toast('Added to ' + shc(b.cat)[1]);
+ return b;
+}
+function migrateSaved() {
+ const L = S.settings.list || [], bs = L.filter(x => x.kind === 'book'); if (!bs.length) return;
+ bs.forEach(x => addBook({t:x.title, a:x.sub || '', ol:/^b\/works\//.test(x.id) ? x.id.slice(1) : '', img:x.img || '', url:x.url || '', src:'ol', cat:'other', st:x.done ? 'done' : 'want'}, true));
+ S.settings.list = L.filter(x => x.kind !== 'book'); touch('settings');
+}
+var canRead = b => OFF.has(b.id) || !!b.ia || (!!b.url && (b.kind === 'article' || /^https:/.test(b.url)));
+function bookStatus(b) {
+ if (b.kind === 'article') return b.st === 'done' ? 'Read' : 'Article';
+ if (b.st === 'done') return 'Finished';
+ if (b.st === 'reading') return b.pages ? 'Page ' + (b.pg || 1) + ' of ' + b.pages : b.pct ? b.pct + '% read' : 'Reading';
+ return b.a || 'Want to read';
+}
+function tile(b) {
+ return `<div class="bk ${b.st}"><button class="bkc" data-x="bkRead" data-id="${b.id}" aria-label="Open ${esc(b.t)}">${coverHTML(b)}${b.st === 'reading' && b.pct ? `<i class="bkp"><i style="width:${Math.min(100, b.pct)}%"></i></i>` : ''}${OFF.has(b.id) ? '<em class="offb" title="Saved on this device">Offline</em>' : ''}${b.st === 'done' ? `<em class="dn">${icon('check')}</em>` : ''}</button><div class="bkm"><b>${esc(clip(b.t, 52))}</b><small>${esc(clip(bookStatus(b), 40))}</small></div><button class="bkd" data-x="bkOpen" data-id="${b.id}" aria-label="Details for ${esc(b.t)}">&#8943;</button></div>`;
+}
+function renderLibrary() {
+ if (!NEWREADY || !$('#libShelf')) return;
+ migrateSaved();
+ const L = shelfL(), rd = L.filter(b => b.st === 'reading'), dn = L.filter(b => b.st === 'done');
+ $('#libSum').textContent = L.length ? `${L.length} on your shelf, ${rd.length} reading, ${dn.length} finished` : 'Search free books, upload your own, or add a pick below.';
+ const cnt = id => L.filter(b => b.cat === id).length;
+ $('#libCats').innerHTML = [['all', 'All'], ...SHC].map(c => `<button data-x="libCat" data-c="${c[0]}" class="${LIB.cat === c[0] ? 'on' : ''}">${esc(c[1])}${c[0] === 'all' ? (L.length ? ' ' + L.length : '') : cnt(c[0]) ? ' ' + cnt(c[0]) : ''}</button>`).join('');
+ // continue reading
+ const cr = [...rd].sort((p, q) => (q.last || 0) - (p.last || 0));
+ $('#libCont').hidden = !cr.length;
+ if (cr.length) {
+  const b = cr[0];
+  $('#libContB').innerHTML = `<div class="feat" style="--h:${hue(b.t)}">${coverHTML(b, 'big')}<div class="ft"><em>Continue reading</em><b>${esc(b.t)}</b><span>${esc(b.a || shc(b.cat)[1])}</span><div class="fbar"><i style="width:${Math.min(100, b.pct || 0)}%"></i></div><small>${esc(bookStatus(b))}${OFF.has(b.id) ? ' · saved on this device' : ''}</small><div class="row"><button class="btn p" data-x="bkRead" data-id="${b.id}">${icon('play')} Continue</button><button class="btn" data-x="bkOpen" data-id="${b.id}">Details</button></div></div></div>` +
+   (cr.length > 1 ? `<div class="minirow">${cr.slice(1, 6).map(x => `<button class="minib" data-x="bkRead" data-id="${x.id}">${coverHTML(x, 'sm')}<span><b>${esc(clip(x.t, 40))}</b><small>${esc(bookStatus(x))}</small></span></button>`).join('')}</div>` : '');
+ }
+ // shelf
+ $('#libSt').innerHTML = [['all', 'All'], ...STS].map(s => `<button data-x="libSt" data-s="${s[0]}" class="${LIB.st === s[0] ? 'on' : ''}">${esc(s[1])}</button>`).join('');
+ const F = L.filter(b => LIB.st === 'all' || b.st === LIB.st);
+ let h = '';
+ if (!L.length) h = `<div class="lempty">${icon('book')}<p><b>Your shelf is empty.</b> Search for a free book above, upload a PDF or EPUB from your phone, or tap Add on a recommended book.</p></div>`;
+ else if (LIB.cat === 'all') {
+  SHC.forEach(c => { const v = F.filter(b => b.cat === c[0]); if (!v.length) return; h += `<div class="srow"><div class="srh"><b>${esc(c[1])}</b><button class="linkb" data-x="libCat" data-c="${c[0]}">See all ${v.length}</button></div><div class="sscroll">${v.map(tile).join('')}</div></div>`; });
+  if (!h) h = '<p class="empty">Nothing here with this filter.</p>';
+ } else { const v = F.filter(b => b.cat === LIB.cat); h = v.length ? `<div class="sgrid">${v.map(tile).join('')}</div>` : `<p class="empty">No ${LIB.st === 'all' ? '' : shelfStName(LIB.st).toLowerCase() + ' '}books in ${esc(shc(LIB.cat)[1])} yet. Search above, upload a file, or add a recommended book.</p>`; }
+ $('#libShelf').innerHTML = h;
+ $('#libShelfT').textContent = LIB.cat === 'all' ? 'My shelf' : shc(LIB.cat)[1];
+ renderLibRes(); renderRec();
+}
+var shelfStName = s => (STS.find(x => x[0] === s) || ['', ''])[1];
+/* search: Internet Archive (free to read and download) and Open Library */
+async function libSearch(q) {
+ q = q.trim(); if (!q) return;
+ LIB.q = q; LIB.busy = true; LIB.res = {free:[], other:[], err:''}; renderLibRes();
+ const iaU = 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent('(' + q + ') AND mediatype:texts AND NOT access-restricted-item:true') + '&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=year&rows=24&output=json';
+ const olU = 'https://openlibrary.org/search.json?q=' + encodeURIComponent(q) + '&fields=key,title,author_name,first_publish_year,cover_i,ebook_access,ia&limit=24';
+ const [ia, ol] = await Promise.allSettled([getJSON(iaU), getJSON(olU)]);
+ if (LIB.q !== q) return;
+ const free = [], other = [], seen = new Set();
+ if (ol.status === 'fulfilled') (ol.value.docs || []).forEach(d => { if (!d.title) return; const o = {t:String(d.title), a:(d.author_name || []).slice(0, 2).join(', '), y:d.first_publish_year || '', ol:d.key || '', cover:d.cover_i || null, acc:d.ebook_access || 'no_ebook', src:'ol'}; if (o.acc === 'public' && d.ia && d.ia[0]) { o.ia = d.ia[0]; seen.add(o.ia); free.push(o); } else other.push(o); });
+ if (ia.status === 'fulfilled') (((ia.value || {}).response || {}).docs || []).forEach(d => { if (!d.identifier || !d.title || seen.has(d.identifier)) return; free.push({t:String([].concat(d.title)[0]), a:String([].concat(d.creator || [])[0] || ''), y:d.year || '', ia:d.identifier, acc:'public', src:'ia'}); });
+ LIB.res = {free, other, err:ia.status === 'rejected' && ol.status === 'rejected' ? 'Could not search right now. Check your connection and try again.' : ''};
+ LIB.busy = false; renderLibRes();
+}
+function accBadge(o) {
+ if (o.ia || o.acc === 'public') return '<em class="acc free">Free to read</em>';
+ if (o.url) return '<em class="acc free">Free online</em>';
+ if (o.acc === 'borrowable') return '<em class="acc borrow">Borrow free</em>';
+ if (o.acc) return '<em class="acc lib">Not free online</em>';
+ return '';
+}
+var onShelf = o => shelfL().some(x => (o.ia && x.ia === o.ia) || (o.ol && x.ol === o.ol) || x.t.toLowerCase() === String(o.t).toLowerCase());
+function resRow(o, g, i) {
+ const has = onShelf(o);
+ const ext = !o.ia && o.ol ? `<a class="btn sm" href="${o.acc === 'borrowable' ? 'https://openlibrary.org' + esc(o.ol) : esc(umLink(o.t, o.a))}" target="_blank" rel="noopener">${o.acc === 'borrowable' ? 'Borrow' : 'U-M Library'}</a>` : '';
+ return `<div class="lrow">${coverHTML(o, 'sm')}<div class="lt"><b>${esc(clip(o.t, 90))}</b><span>${esc([clip(o.a, 50), o.y].filter(Boolean).join(' · '))}</span>${accBadge(o)}</div><div class="la">${o.ia ? `<button class="btn sm" data-x="resRead" data-g="${g}" data-i="${i}">Read</button>` : ext}<button class="btn sm ${has ? '' : 'p'}" data-x="resAdd" data-g="${g}" data-i="${i}" ${has ? 'disabled' : ''}>${has ? 'On shelf' : 'Add'}</button></div></div>`;
+}
+function renderLibRes() {
+ const el = $('#libRes'); if (!el) return;
+ const R = LIB.res; if (!R) { el.hidden = true; return; }
+ el.hidden = false;
+ const n = LIB.resN || 8;
+ el.innerHTML = `<div class="ch"><h2>Results for &ldquo;${esc(clip(LIB.q, 40))}&rdquo;</h2><button class="linkb" data-x="resClose">Close</button></div>` + (LIB.busy ? '<p class="loading">Searching free libraries</p>' : R.err ? `<p class="err">${esc(R.err)}</p>` :
+  (R.free.length ? `<h3 class="lh">Free to read now</h3>${R.free.slice(0, n).map((o, i) => resRow(o, 'free', i)).join('')}` : '<p class="note">No free copies found. Try a shorter title or the author name.</p>') +
+  (R.other.length ? `<h3 class="lh">More books</h3><p class="note" style="margin:0 0 6px">Not free in the app, but you can add them to your list and borrow or find them in a library.</p>${R.other.slice(0, n).map((o, i) => resRow(o, 'other', i)).join('')}` : '') +
+  (R.free.length > n || R.other.length > n ? `<button class="btn sm" data-x="resMore" style="margin-top:8px">Show more</button>` : ''));
+}
+/* recommendations */
+var LLC = (() => { try { return JSON.parse(localStorage.getItem('libl')) || {}; } catch (e) { return {}; } })();
+async function libLook(t, au) {
+ const k = t + '|' + au; if (LLC[k] && Date.now() - LLC[k].at < 30 * 864e5) return LLC[k];
+ const j = await getJSON('https://openlibrary.org/search.json?title=' + encodeURIComponent(t) + '&author=' + encodeURIComponent(String(au).split(/,| and /)[0]) + '&fields=key,ebook_access,cover_i,ia&limit=1');
+ const d = (j.docs || [])[0] || {}; LLC[k] = {ol:d.key || '', acc:d.ebook_access || 'no_ebook', cover:d.cover_i || null, ia:d.ebook_access === 'public' && d.ia ? d.ia[0] : '', at:Date.now()};
+ try { localStorage.setItem('libl', JSON.stringify(LLC)); } catch (e) {}
+ return LLC[k];
+}
+var RECS = [['islamic', 'Islamic', 'islamic'], ['research', 'Research methods', 'research'], ['growth', 'Classics', 'growth'], ['topic', 'By topic', 'science']];
+function recList() {
+ const r = LIB.rec;
+ if (r === 'topic') return (cget('librec:' + btopic + ':' + todayKey()) || []);
+ const src = r === 'islamic' ? DEEN_BOOKS : r === 'research' ? SHELVES.methods : SHELVES.classics;
+ return src.map(b => { const o = LLC[b[0] + '|' + b[1]] || {}; return {t:b[0], a:b[1], url:b[2] || '', note:b[3] || '', ol:o.ol || '', cover:o.cover || null, ia:o.ia || '', acc:b[2] ? '' : (o.acc || '')}; });
+}
+async function renderRec() {
+ const el = $('#libRec'); if (!el) return;
+ $('#libRecCats').innerHTML = RECS.map(r => `<button data-x="recCat" data-r="${r[0]}" class="${LIB.rec === r[0] ? 'on' : ''}">${esc(r[1])}</button>`).join('');
+ $('#libTopics').hidden = LIB.rec !== 'topic';
+ if (LIB.rec === 'topic') $('#libTopics').innerHTML = BTOPICS.map(t => `<button data-x="recTopic" data-t="${esc(t[0])}" class="${t[0] === btopic ? 'on' : ''}">${esc(t[1])}</button>`).join('');
+ const draw = () => {
+  let v = recList(); LIB.recItems = v;
+  if (LIB.rec === 'topic' && v.length) { const s = LIB.seed % Math.max(1, v.length - 11); v = v.slice(s, s + 12); LIB.recItems = v; }
+  el.innerHTML = v.length ? v.map((o, i) => { const has = onShelf(o); return `<div class="rc">${coverHTML(o)}<b>${esc(clip(o.t, 48))}</b><small>${esc(clip(o.a, 36))}</small>${o.note ? `<small class="rn">${esc(clip(o.note, 50))}</small>` : ''}${accBadge(o)}<div class="rcb">${o.ia || o.url ? `<button class="btn sm" data-x="recRead" data-i="${i}">Read</button>` : ''}<button class="btn sm ${has ? '' : 'p'}" data-x="recAdd" data-i="${i}" ${has ? 'disabled' : ''}>${has ? 'On shelf' : 'Add'}</button></div></div>`; }).join('') : `<p class="${LIB.recBusy.topic ? 'loading' : 'empty'}">${LIB.recBusy.topic ? 'Loading' : 'Could not load picks right now.'}</p>`;
+ };
+ draw();
+ const r = LIB.rec;
+ if (r === 'topic') {
+  const ck = 'librec:' + btopic + ':' + todayKey(); if (cget(ck) || LIB.recBusy.topic) return;
+  LIB.recBusy.topic = true; draw();
+  try { const j = await getJSON('https://openlibrary.org/search.json?q=' + encodeURIComponent(btopic) + '&fields=key,title,author_name,cover_i,ebook_access,ia&limit=60');
+   const v = (j.docs || []).filter(d => d.cover_i && d.title).map(d => ({t:d.title, a:(d.author_name || []).slice(0, 2).join(', '), ol:d.key, cover:d.cover_i, acc:d.ebook_access || 'no_ebook', ia:d.ebook_access === 'public' && d.ia ? d.ia[0] : ''}));
+   const rank = b => b.ia ? 0 : b.acc === 'borrowable' ? 1 : 2; v.sort((p, q) => rank(p) - rank(q)); cset(ck, v);
+  } catch (e) {}
+  LIB.recBusy.topic = false; if (LIB.rec === 'topic') draw(); return;
+ }
+ if (LIB.recBusy[r]) return; LIB.recBusy[r] = true;
+ const src = r === 'islamic' ? DEEN_BOOKS : r === 'research' ? SHELVES.methods : SHELVES.classics;
+ for (const b of src) { if (b[2] || LLC[b[0] + '|' + b[1]]) continue; try { await libLook(b[0], b[1]); } catch (e) { LLC[b[0] + '|' + b[1]] = {acc:'no_ebook', at:0}; } if (LIB.rec === r) draw(); }
+ LIB.recBusy[r] = false;
+}
+/* add sheet with shelf choice */
+function addSheet(o, cat) {
+ LIB.pending = o;
+ sheet('Add to your shelf', `<form id="addShF" class="xform"><div class="xbook">${coverHTML(o, 'sm')}<div><b>${esc(o.t)}</b><span>${esc(o.a || '')}</span></div></div><p class="xl">Shelf</p>${radios('cat', SHC, cat || 'other')}<p class="xl">Status</p>${radios('st', STS.slice(0, 2), 'want')}<button class="btn p wide">Add to shelf</button></form>`);
+}
+/* book details */
+function bookSheet(b) {
+ const off = OFF.has(b.id);
+ sheet(b.kind === 'article' ? 'Article' : 'Book', `<form id="bkF" class="xform" data-id="${b.id}"><div class="xbook">${coverHTML(b, 'sm')}<div><b>${esc(b.t)}</b><span>${esc(b.a || '')}</span><small>${esc(bookStatus(b))}${off ? ' · saved on this device' : b.file ? ' · file is on another device' : ''}</small></div></div>
+  <div class="row xact">${canRead(b) ? `<button type="button" class="btn p" data-x="bkRead" data-id="${b.id}">${icon('play')} ${b.kind === 'article' ? 'Open' : 'Read'}</button>` : ''}${b.ia && !off ? `<button type="button" class="btn" data-x="bkSave" data-id="${b.id}">${icon('down')} Save offline</button>` : ''}${!off && b.kind !== 'article' ? `<label class="btn">${icon('upload')} ${b.file ? 'Add the file here' : 'Add a file'}<input type="file" accept=".pdf,.epub,application/pdf,application/epub+zip" data-relink="${b.id}" hidden></label>` : ''}${!b.ia && !b.url && b.kind !== 'article' ? `<a class="btn" href="${b.ol && b.acc === 'borrowable' ? 'https://openlibrary.org' + esc(b.ol) : esc(umLink(b.t, b.a))}" target="_blank" rel="noopener">${icon('ext')} ${b.ol && b.acc === 'borrowable' ? 'Borrow free' : 'Find in U-M Library'}</a>` : ''}</div>
+  <label class="xlab">Title<input name="t" value="${esc(b.t)}" maxlength="200" required></label>
+  <label class="xlab">${b.kind === 'article' ? 'Source or authors' : 'Author'}<input name="a" value="${esc(b.a || '')}" maxlength="120"></label>
+  ${b.kind === 'article' ? `<label class="xlab">Link<input name="url" type="url" value="${esc(b.url || '')}" placeholder="https://"></label>` : ''}
+  <p class="xl">Shelf</p>${radios('cat', SHC, b.cat)}
+  <p class="xl">Status</p>${radios('st', STS, b.st)}
+  <button class="btn p wide">Save changes</button>
+  <div class="row" style="justify-content:space-between;margin-top:6px">${off ? `<button type="button" class="linkb" data-x="bkUnsave" data-id="${b.id}">Remove the file from this device</button>` : '<span></span>'}<button type="button" class="linkb danger" data-x="bkDel" data-id="${b.id}">Remove from shelf</button></div></form>`);
+}
+/* reader */
+var RD = {b:null, kind:'', pdf:null, pg:1, n:0, task:null, tok:0, ep:null, rend:null, sv:0};
+var PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+async function needPDF() {
+ if (!window.pdfjsLib) await loadScript(PDFJS + 'pdf.min.js');
+ if (!window.pdfjsLib.GlobalWorkerOptions.workerSrc) { try { const t = await (await fetch(PDFJS + 'pdf.worker.min.js')).text(); window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([t], {type:'text/javascript'})); } catch (e) { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; } }
+ return window.pdfjsLib;
+}
+async function needEPUB() {
+ if (!window.JSZip) await loadScript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+ if (!window.ePub) await loadScript('https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js');
+ return window.ePub;
+}
+function readerShell(b) {
+ const r = $('#reader'); r.hidden = false; document.body.classList.add('reading');
+ $('#rdT').textContent = b.t; $('#rdA').textContent = b.a || shc(b.cat)[1];
+ $('#rdNav').hidden = true; $('#rdInfo').textContent = ''; $('#rdBar i').style.width = (b.pct || 0) + '%';
+ $('#rdSave').hidden = !(b.ia && !OFF.has(b.id)); $('#rdSave').dataset.id = b.id;
+ $('#rdExt').hidden = !b.ia; if (b.ia) $('#rdExt').href = 'https://archive.org/details/' + encodeURIComponent(b.ia);
+ if (!history.state || !history.state.reader) history.pushState({reader:1}, '');
+}
+async function bkRead(b) {
+ if (!b) return;
+ if (b.kind === 'article' || (!b.ia && !OFF.has(b.id) && b.url)) {
+  if (!/^https:\/\//.test(b.url || '')) { bookSheet(b); return; }
+  window.open(b.url, '_blank', 'noopener'); if (b.st === 'want') { b.st = b.kind === 'article' ? 'done' : 'reading'; } b.last = Date.now(); touch('settings'); renderLibrary(); return;
+ }
+ if (!canRead(b)) { bookSheet(b); return; }
+ closeSheet(); readerClear(); RD.b = b; b.last = Date.now(); if (b.st === 'want') b.st = 'reading'; touch('settings');
+ readerShell(b);
+ if (OFF.has(b.id)) { let f = null; try { f = await IDB.get(b.id); } catch (e) {} if (f) { const ep = /epub/i.test(f.type || '') || /\.epub$/i.test((b.file && b.file.name) || ''); return ep ? openEPUB(b, f) : openPDF(b, f); } OFF.delete(b.id); }
+ if (b.ia) { $('#rdBody').innerHTML = `<iframe src="https://archive.org/embed/${encodeURIComponent(b.ia)}" title="${esc(b.t)}" allowfullscreen allow="fullscreen"></iframe>`; $('#rdInfo').textContent = 'Reading online from the Internet Archive'; return; }
+ readerClose();
+}
+async function openPDF(b, blob) {
+ $('#rdBody').innerHTML = '<p class="loading rdload">Opening</p>';
+ try { const lib = await needPDF(); const data = new Uint8Array(await blob.arrayBuffer()); RD.pdf = await lib.getDocument({data}).promise; }
+ catch (e) { if (RD.b === b) $('#rdBody').innerHTML = '<div class="rdmsg"><p>Could not open this PDF. The file may be damaged, or the reader could not load. Check your connection the first time you open a PDF.</p></div>'; return; }
+ if (RD.b !== b) return;
+ RD.kind = 'pdf'; RD.n = RD.pdf.numPages; RD.pg = Math.min(Math.max(1, b.pg || 1), RD.n);
+ $('#rdBody').innerHTML = '<div class="pdfwrap" id="pdfWrap"><canvas id="rdCanvas"></canvas></div>'; $('#rdNav').hidden = false;
+ pdfShow();
+}
+async function pdfShow() {
+ if (!RD.pdf) return; const tok = ++RD.tok, page = await RD.pdf.getPage(RD.pg), wrap = $('#pdfWrap'), cv = $('#rdCanvas'); if (!cv || tok !== RD.tok) return;
+ const vp0 = page.getViewport({scale:1}), w = Math.max(200, Math.min(900, wrap.clientWidth - 16)), sc = Math.min(w / vp0.width, 2.4) * (RD.zoom || 1), dpr = Math.min(window.devicePixelRatio || 1, 2), vp = page.getViewport({scale:sc * dpr});
+ if (RD.task) { try { RD.task.cancel(); } catch (e) {} }
+ const off = document.createElement('canvas'); off.width = Math.round(vp.width); off.height = Math.round(vp.height);
+ RD.task = page.render({canvasContext:off.getContext('2d'), viewport:vp});
+ try { await RD.task.promise; } catch (e) { return; }
+ if (tok !== RD.tok) return;
+ cv.width = off.width; cv.height = off.height; cv.style.width = Math.round(vp.width / dpr) + 'px'; cv.style.height = Math.round(vp.height / dpr) + 'px'; cv.getContext('2d').drawImage(off, 0, 0);
+ wrap.scrollTop = 0; rdProg(RD.pg, RD.n);
+}
+function rdProg(p, n, pct) {
+ const b = RD.b; if (!b) return;
+ if (n) { b.pg = p; b.pages = n; b.pct = Math.round(100 * p / n); } else if (pct != null) b.pct = pct;
+ $('#rdInfo').textContent = n ? 'Page ' + p + ' of ' + n : (b.pct ? b.pct + '%' : '');
+ $('#rdBar i').style.width = Math.min(100, b.pct || 0) + '%';
+ $('#rdPrev').disabled = n ? p <= 1 : false; $('#rdNext').disabled = n ? p >= n : false;
+ clearTimeout(RD.sv); RD.sv = setTimeout(() => touch('settings'), 1500);
+}
+async function openEPUB(b, blob) {
+ $('#rdBody').innerHTML = '<p class="loading rdload">Opening</p>';
+ try {
+  const ePub = await needEPUB(); const buf = await blob.arrayBuffer(); if (RD.b !== b) return;
+  RD.ep = ePub(buf); $('#rdBody').innerHTML = '<div id="epubView" class="epv"></div>';
+  RD.rend = RD.ep.renderTo('epubView', {width:'100%', height:'100%', flow:'paginated', spread:'none', allowScriptedContent:false});
+  epTheme(); await RD.rend.display(b.cfi || undefined);
+ } catch (e) { if (RD.b === b) $('#rdBody').innerHTML = '<div class="rdmsg"><p>Could not open this EPUB. The file may be damaged, or the reader could not load.</p></div>'; return; }
+ if (RD.b !== b) return;
+ RD.kind = 'epub'; $('#rdNav').hidden = false;
+ RD.rend.on('relocated', loc => { if (RD.b !== b || !loc || !loc.start) return; b.cfi = loc.start.cfi; const L = RD.ep.locations; rdProg(0, 0, L && L.length() ? Math.round(100 * L.percentageFromCfi(loc.start.cfi)) : b.pct || 0); });
+ RD.rend.on('keyup', e => { if (e.key === 'ArrowRight') rdGo(1); if (e.key === 'ArrowLeft') rdGo(-1); });
+ let tx = null; RD.rend.on('touchstart', e => { tx = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].screenX : null; });
+ RD.rend.on('touchend', e => { if (tx == null || !e.changedTouches || !e.changedTouches[0]) return; const dx = e.changedTouches[0].screenX - tx; if (Math.abs(dx) > 50) rdGo(dx < 0 ? 1 : -1); tx = null; });
+ RD.ep.ready.then(() => RD.ep.locations.generate(1600)).then(() => { if (RD.b === b && RD.rend && RD.rend.location) rdProg(0, 0, Math.round(100 * RD.ep.locations.percentageFromCfi(RD.rend.location.start.cfi))); }).catch(() => {});
+}
+function epTheme() {
+ if (!RD.rend) return; const dk = document.documentElement.getAttribute('data-theme') === 'dark';
+ RD.rend.themes.override('color', dk ? '#e9e6f2' : '#1d1b2e'); RD.rend.themes.override('background', dk ? '#16151f' : '#fffdf8');
+ RD.rend.themes.fontSize((RD.fs || 100) + '%');
+}
+function rdGo(d) {
+ if (RD.kind === 'pdf' && RD.pdf) { const p = RD.pg + d; if (p < 1 || p > RD.n) return; RD.pg = p; pdfShow(); }
+ else if (RD.kind === 'epub' && RD.rend) { if (d > 0) RD.rend.next(); else RD.rend.prev(); }
+}
+function rdZoom(d) {
+ if (RD.kind === 'pdf') { RD.zoom = Math.min(3, Math.max(.6, (RD.zoom || 1) + d * .2)); pdfShow(); }
+ else if (RD.kind === 'epub') { RD.fs = Math.min(180, Math.max(70, (RD.fs || 100) + d * 10)); epTheme(); }
+}
+function readerClear() {
+ RD.tok++; try { if (RD.task) RD.task.cancel(); } catch (e) {} try { if (RD.pdf) RD.pdf.destroy(); } catch (e) {} try { if (RD.ep) RD.ep.destroy(); } catch (e) {}
+ RD.pdf = RD.ep = RD.rend = RD.task = null; RD.kind = ''; RD.zoom = 1;
+ const body = $('#rdBody'); if (body) body.innerHTML = '';
+}
+function readerClose(fromPop) {
+ if ($('#reader').hidden) return;
+ readerClear(); $('#reader').hidden = true; document.body.classList.remove('reading');
+ if (RD.b) { clearTimeout(RD.sv); touch('settings'); } RD.b = null;
+ if (!fromPop && history.state && history.state.reader) history.back();
+ if (page === 'library') renderLibrary();
+}
+addEventListener('popstate', () => { if (!$('#reader').hidden) readerClose(true); });
+document.addEventListener('keydown', e => {
+ if (e.key === 'Escape') { if ($('#xsheet')) { closeSheet(); return; } if (!$('#reader').hidden) readerClose(); }
+ if (!$('#reader').hidden && !e.target.closest('input,textarea,select')) { if (e.key === 'ArrowRight') rdGo(1); if (e.key === 'ArrowLeft') rdGo(-1); }
+});
+/* save a free book on this device */
+async function bkSave(b) {
+ if (!b || !b.ia) return;
+ closeSheet(); toast('Finding a file to save');
+ let f = null;
+ try {
+  const j = await getJSON('https://archive.org/metadata/' + encodeURIComponent(b.ia) + '/files'), fs = ((j && j.result) || []).filter(x => x && x.name && !x.private && !/lcp|encrypted/i.test(x.name + ' ' + (x.format || '')));
+  const pdf = fs.find(x => x.format === 'Text PDF') || fs.find(x => /\.pdf$/i.test(x.name)), ep = fs.find(x => x.format === 'EPUB') || fs.find(x => /\.epub$/i.test(x.name));
+  f = pdf && +pdf.size <= 60e6 ? pdf : ep || pdf;
+ } catch (e) {}
+ if (!f) { toast('No free file to save for this one. You can still read it online.'); return; }
+ const mb = Math.round((+f.size || 0) / 1e6), url = 'https://archive.org/download/' + encodeURIComponent(b.ia) + '/' + f.name.split('/').map(encodeURIComponent).join('/');
+ if (mb > 25 && !(await ask2(`This file is about ${mb} MB. Save it on this device?`, 'Save it', 'Not now'))) return;
+ try {
+  const r = await fetch(url); if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+  const total = +r.headers.get('content-length') || +f.size || 0, rd = r.body.getReader(), parts = []; let got = 0, shown = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; if (total && Date.now() - shown > 700) { shown = Date.now(); toast('Saving ' + Math.min(99, Math.round(100 * got / total)) + '%'); } }
+  const ep = /\.epub$/i.test(f.name), blob = new Blob(parts, {type:ep ? 'application/epub+zip' : 'application/pdf'});
+  await IDB.put(b.id, blob); OFF.add(b.id); b.file = {name:f.name, type:blob.type, size:blob.size}; touch('settings');
+  toast('Saved on this device. It opens without internet now.');
+  if (RD.b === b) { $('#rdSave').hidden = true; } if (page === 'library') renderLibrary();
+ } catch (e) {
+  toast('Could not save it inside the app. Opening the download page; then add the file with Upload.');
+  window.open(url, '_blank', 'noopener');
+ }
+}
+async function libUpload(files, relinkId) {
+ let last = null;
+ for (const f of [...files]) {
+  const ep = /\.epub$/i.test(f.name) || /epub/.test(f.type), pdf = /\.pdf$/i.test(f.name) || /pdf/.test(f.type);
+  if (!ep && !pdf) { toast('Only PDF and EPUB files can be added'); continue; }
+  const meta = {name:f.name, type:ep ? 'application/epub+zip' : 'application/pdf', size:f.size};
+  let b = relinkId ? shelfL().find(x => x.id === relinkId) : null;
+  if (b) { b.file = meta; touch('settings'); }
+  else b = addBook({t:f.name.replace(/\.(pdf|epub)$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled', cat:LIB.cat !== 'all' ? LIB.cat : 'other', src:'file', kind:'book', file:meta, st:'want'}, true);
+  try { await IDB.put(b.id, f); OFF.add(b.id); last = b; } catch (e) { toast('Could not store the file on this device. The phone may be low on space.'); }
+ }
+ if (!last) return;
+ toast(relinkId ? 'File added. Opening it now.' : 'Added to your shelf. Check the title and shelf.');
+ if (page === 'library') renderLibrary();
+ if (relinkId) bkRead(last); else bookSheet(last);
+}
+
+/* =================== MONEY =================== */
+var CURS = [['USD', 'US dollar ($)'], ['GHS', 'Ghana cedi (GH₵)'], ['EUR', 'Euro (€)'], ['GBP', 'British pound (£)'], ['NGN', 'Nigerian naira (₦)'], ['CAD', 'Canadian dollar'], ['SAR', 'Saudi riyal']];
+var SPC = [['food', 'Food', '#e0663a'], ['transport', 'Transport', '#6c7bd1'], ['housing', 'Rent and housing', '#8b5e3c'], ['bills', 'Bills', '#b4527a'], ['phone', 'Data and airtime', '#1f9bd1'], ['family', 'Family support', '#3fb56b'], ['sadaqah', 'Sadaqah', '#14838c'], ['education', 'School and books', '#c98a00'], ['health', 'Health', '#e0533d'], ['shopping', 'Shopping', '#9b6bd1'], ['other', 'Other', '#8b8a96']];
+var spc = id => SPC.find(c => c[0] === id) || SPC[SPC.length - 1];
+var MON2 = {type:'out', cat:'food'};
+function moneyS() { return S.settings.money && typeof S.settings.money === 'object' ? S.settings.money : (S.settings.money = {cur:'USD', budget:0}); }
+function money(n, whole) { const c = moneyS().cur || 'USD'; n = +n || 0; const fd = whole || Math.abs(n) >= 1000 || Number.isInteger(n) ? 0 : 2; try { return new Intl.NumberFormat('en-US', {style:'currency', currency:c, minimumFractionDigits:fd, maximumFractionDigits:fd}).format(n); } catch (e) { return (n || 0).toFixed(2); } }
+var amtOf = x => Math.max(0, +x.amt || 0);
+function monthStats(ym) {
+ let spent = 0, inc = 0; const cats = {}, items = [];
+ Object.keys(S.days).filter(k => k.startsWith(ym)).forEach(k => (S.days[k].spend || []).forEach(x => { if (x.inc) inc += amtOf(x); else { spent += amtOf(x); cats[x.cat] = (cats[x.cat] || 0) + amtOf(x); } items.push([k, x]); }));
+ return {spent, inc, cats, items};
+}
+function budgetInfo() {
+ const tk = todayKey(), st = monthStats(tk.slice(0, 7)), M = moneyS(), d = fromKey(tk);
+ const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), rem = dim - d.getDate() + 1;
+ const todaySpent = ((S.days[tk] || {}).spend || []).filter(x => !x.inc).reduce((n, x) => n + amtOf(x), 0);
+ const budget = +M.budget || 0, perDay = budget ? Math.max(0, (budget - (st.spent - todaySpent)) / rem) : 0;
+ return {st, budget, left:budget - st.spent, perDay, leftToday:perDay - todaySpent, todaySpent, rem};
+}
+function billDue(b) {
+ const t = fromKey(todayKey());
+ if (b.rep === 'once') return b.date ? fromKey(b.date) : null;
+ if (b.rep === 'year') { const [m, d] = String(b.md || '01-01').split('-').map(Number); let x = new Date(t.getFullYear(), (m || 1) - 1, d || 1); return x; }
+ const dim = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+ return new Date(t.getFullYear(), t.getMonth(), Math.min(Math.max(1, +b.day || 1), dim));
+}
+function billCycle(b) { const d = billDue(b); return !d ? '' : b.rep === 'once' ? 'once' : b.rep === 'year' ? String(d.getFullYear()) : key(d).slice(0, 7); }
+function billState(b) { const d = billDue(b); if (!d) return null; return {d, paid:!!(b.paid || {})[billCycle(b)], days:Math.round((d - fromKey(todayKey())) / 864e5)}; }
+function billPay(b) {
+ b.paid = b.paid || {}; const cy = billCycle(b), tk = todayKey();
+ if (b.paid[cy]) { const sid = b.paid[cy]; Object.keys(S.days).forEach(k => { const D = S.days[k]; if (D.spend && D.spend.some(x => x.id === sid)) { D.spend = D.spend.filter(x => x.id !== sid); touch('d' + k); } }); delete b.paid[cy]; toast(b.name + ' marked as not paid'); }
+ else { const D = day(tk), sid = uid(); D.spend = D.spend || []; if (+b.amt) { D.spend.unshift({id:sid, amt:+b.amt, cat:'bills', note:b.name, m:Math.round(nowMin())}); touch('d' + tk); } b.paid[cy] = +b.amt ? sid : 'paid'; toast(b.name + ' paid' + (+b.amt ? ' and added to spending' : '')); }
+ touch('settings');
+}
+function renderMoney() {
+ if (!NEWREADY || !$('#monHero')) return;
+ const I = budgetInfo(), M = moneyS(), tk = todayKey(), now = fromKey(tk);
+ $('#monMonth').textContent = now.toLocaleDateString('en-US', {month:'long', year:'numeric'});
+ $('#monSum').textContent = I.budget ? (I.left >= 0 ? money(I.left) + ' left this month' : money(-I.left) + ' over budget this month') : 'Set a monthly budget below to see what is left each day.';
+ const used = I.budget ? Math.min(1, I.st.spent / I.budget) : 0, C = 2 * Math.PI * 52;
+ $('#monHero').innerHTML = `<div class="mring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="tr"/><circle cx="60" cy="60" r="52" class="fg ${I.left < 0 ? 'over' : ''}" stroke-dasharray="${(used * C).toFixed(1)} ${C.toFixed(1)}"/></svg><div><b>${I.budget ? money(Math.max(0, I.leftToday), true) : money(I.todaySpent, true)}</b><span>${I.budget ? 'left today' : 'spent today'}</span></div></div>
+  <div class="mstats"><div><b>${money(I.st.spent)}</b><span>Spent this month</span></div><div><b>${I.budget ? money(I.left) : '—'}</b><span>${I.budget ? 'Left of ' + money(I.budget, true) : 'No budget set'}</span></div><div><b>${money(I.todaySpent)}</b><span>Spent today</span></div><div><b>${money(I.st.inc)}</b><span>Money in this month</span></div></div>`;
+ // form chips
+ $('#spType').innerHTML = [['out', 'Spending'], ['in', 'Money in']].map(t => `<button type="button" data-x="spType" data-t="${t[0]}" class="${MON2.type === t[0] ? 'on' : ''}">${t[1]}</button>`).join('');
+ $('#spCats').hidden = MON2.type === 'in';
+ $('#spCats').innerHTML = SPC.map(c => `<button type="button" data-x="spCat" data-c="${c[0]}" class="${MON2.cat === c[0] ? 'on' : ''}" style="--c:${c[2]}"><i></i>${esc(c[1])}</button>`).join('');
+ // recent
+ const items = [];
+ for (let i = 0; i < 31; i++) { const k = addDays(tk, -i), D = S.days[k]; (D && D.spend || []).forEach(x => items.push([k, x])); if (items.length > 60) break; }
+ $('#spCount').textContent = items.length ? 'Last 30 days' : '';
+ const n = LSHOW.spend || 8;
+ $('#spList').innerHTML = items.length ? items.slice(0, n).map(([k, x]) => { const c = x.inc ? ['in', 'Money in', '#3fb56b'] : spc(x.cat); return `<div class="sp"><i style="--c:${c[2]}">${esc(initials(c[1]))}</i><div><b>${esc(x.note || c[1])}</b><span>${esc(c[1])} · ${esc(niceDay(k))}</span></div><strong class="${x.inc ? 'pos' : ''}">${x.inc ? '+' : '-'}${money(amtOf(x))}</strong><button class="ic xs" data-x="spDel" data-k="${k}" data-id="${esc(x.id)}" aria-label="Remove">&times;</button></div>`; }).join('') + (items.length > n ? `<button class="btn sm" data-x="spMore" style="margin-top:8px">Show more</button>` : '') : '<p class="empty">Nothing yet. Add what you spend and it shows here.</p>';
+ // categories
+ const cs = Object.entries(I.st.cats).sort((p, q) => q[1] - p[1]), mx = cs.length ? cs[0][1] : 0;
+ $('#monCats').innerHTML = cs.length ? cs.map(([c, v]) => { const s = spc(c); return `<div class="hr2"><span>${esc(s[1])}</span><div class="hbar"><i style="width:${Math.max(3, Math.round(100 * v / mx))}%;background:${s[2]}"></i></div><b>${money(v, true)}</b></div>`; }).join('') : '<p class="empty">No spending this month yet.</p>';
+ // bills
+ const B = (S.settings.bills || []).map(b => [b, billState(b)]).filter(x => x[1]).sort((p, q) => (p[1].paid - q[1].paid) || (p[1].d - q[1].d));
+ $('#billList').innerHTML = B.length ? B.map(([b, s]) => `<div class="bill ${s.paid ? 'paid' : s.days < 0 ? 'late' : s.days <= 3 ? 'soon' : ''}"><i>${icon('bill')}</i><div><b>${esc(b.name)}</b><span>${s.paid ? 'Paid' : s.days < 0 ? 'Was due ' + niceDay(key(s.d)) : s.days === 0 ? 'Due today' : 'Due ' + niceDay(key(s.d))}${b.rep === 'month' ? ' · monthly' : b.rep === 'year' ? ' · yearly' : ''}</span></div><strong>${+b.amt ? money(+b.amt) : ''}</strong><button class="btn sm ${s.paid ? '' : 'p'}" data-x="billPay" data-id="${b.id}">${s.paid ? 'Undo' : 'Paid'}</button><button class="ic xs" data-x="billEdit" data-id="${b.id}" aria-label="Edit ${esc(b.name)}">&#8943;</button></div>`).join('') : '<p class="empty">Add rent, phone, tuition or other bills and the app reminds you before they are due.</p>';
+ // goals
+ const G = S.settings.goals || [];
+ $('#goalList').innerHTML = G.length ? G.map(g => { const p = +g.target ? Math.min(100, Math.round(100 * (+g.saved || 0) / +g.target)) : 0; return `<div class="goal"><div class="gt"><b>${esc(g.name)}</b><span>${money(+g.saved || 0, true)} of ${money(+g.target || 0, true)}</span></div><div class="fbar"><i style="width:${p}%"></i></div><div class="row"><button class="btn sm p" data-x="goalAdd" data-id="${g.id}">Add money</button><button class="btn sm" data-x="goalEdit" data-id="${g.id}">Edit</button><span class="note" style="margin:0 0 0 auto">${p}%</span></div></div>`; }).join('') : '<p class="empty">Saving for a laptop, a trip home or a conference? Add a goal.</p>';
+ // budget
+ $('#monCur').innerHTML = CURS.map(c => `<option value="${c[0]}" ${M.cur === c[0] ? 'selected' : ''}>${esc(c[1])}</option>`).join('');
+ if (document.activeElement !== $('#monBud')) $('#monBud').value = M.budget ? M.budget : '';
+}
+function billSheet(b) {
+ const e = b || {rep:'month', day:1};
+ sheet(b ? 'Edit bill' : 'Add a bill', `<form id="billF" class="xform" data-id="${b ? b.id : ''}"><label class="xlab">Name<input name="name" value="${esc(e.name || '')}" placeholder="Rent, phone, tuition" required maxlength="60"></label><label class="xlab">Amount<input name="amt" inputmode="decimal" value="${e.amt || ''}" placeholder="0.00"></label><p class="xl">How often</p>${radios('rep', [['month', 'Every month'], ['year', 'Every year'], ['once', 'Once']], e.rep)}<label class="xlab" data-rep="month">Day of the month it is due<input name="day" type="number" min="1" max="31" value="${e.day || 1}"></label><label class="xlab" data-rep="year">Date each year<input name="md" type="date" value="${e.md ? new Date().getFullYear() + '-' + e.md : ''}"></label><label class="xlab" data-rep="once">Due date<input name="date" type="date" value="${e.date || ''}"></label><button class="btn p wide">${b ? 'Save' : 'Add bill'}</button>${b ? `<button type="button" class="linkb danger" data-x="billDel" data-id="${b.id}" style="margin-top:6px">Delete this bill</button>` : ''}</form>`);
+ billRepUI();
+}
+function billRepUI() { const f = $('#billF'); if (!f) return; const r = (f.querySelector('input[name=rep]:checked') || {}).value; f.querySelectorAll('[data-rep]').forEach(l => { l.hidden = l.dataset.rep !== r; }); }
+function goalSheet(g, add) {
+ if (add) { sheet('Add to ' + g.name, `<form id="goalAddF" class="xform" data-id="${g.id}"><label class="xlab">Amount<input name="amt" inputmode="decimal" placeholder="0.00" required></label><label class="chkrow"><input type="checkbox" name="sp"> Also count it as spending today</label><button class="btn p wide">Add</button></form>`); return; }
+ const e = g || {};
+ sheet(g ? 'Edit goal' : 'Add a savings goal', `<form id="goalF" class="xform" data-id="${g ? g.id : ''}"><label class="xlab">Goal<input name="name" value="${esc(e.name || '')}" placeholder="Laptop, trip home, conference" required maxlength="60"></label><label class="xlab">Target amount<input name="target" inputmode="decimal" value="${e.target || ''}" required></label><label class="xlab">Saved so far<input name="saved" inputmode="decimal" value="${e.saved || ''}"></label><button class="btn p wide">${g ? 'Save' : 'Add goal'}</button>${g ? `<button type="button" class="linkb danger" data-x="goalDel" data-id="${g.id}" style="margin-top:6px">Delete this goal</button>` : ''}</form>`);
+}
+var num = v => { const n = parseFloat(String(v || '').replace(/[^\d.\-]/g, '')); return isFinite(n) ? Math.round(n * 100) / 100 : 0; };
+
+/* =================== PEOPLE =================== */
+var PGRP = [['family', 'Family'], ['friends', 'Friends'], ['community', 'Community'], ['work', 'Work and school']];
+var GKIND = [['mosque', 'Mosque or halaqa'], ['org', 'Organization'], ['study', 'Study or research group'], ['family', 'Family meeting'], ['other', 'Other']];
+var DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+var PPL = {grp:'all'};
+var peopleL = () => S.settings.people || (S.settings.people = []);
+var digits = s => String(s || '').replace(/\D/g, '');
+var telHref = p => 'tel:' + (String(p.phone || '').trim().startsWith('+') ? '+' : '') + digits(p.phone);
+var waHref = (p, t) => 'https://wa.me/' + digits(p.phone) + (t ? '?text=' + encodeURIComponent(t) : '');
+var smsHref = p => 'sms:' + (String(p.phone || '').trim().startsWith('+') ? '+' : '') + digits(p.phone);
+var lastDays = p => p.last ? daysBetween(p.last, todayKey()) : null;
+var pDue = p => !!+p.every && (lastDays(p) == null || lastDays(p) >= +p.every);
+function bdayIn(p) { if (!/^\d\d-\d\d$/.test(p.bday || '')) return null; const [m, d] = p.bday.split('-').map(Number), t = fromKey(todayKey()); let b = new Date(t.getFullYear(), m - 1, d); if (b < t) b = new Date(t.getFullYear() + 1, m - 1, d); return Math.round((b - t) / 864e5); }
+function nextMeet(g) {
+ const now = new Date(), [hh, mm] = String(g.time || '00:00').split(':').map(Number);
+ if (g.rep === 'once') { if (!g.date) return null; const d = fromKey(g.date); d.setHours(hh || 0, mm || 0); return d; }
+ const d = new Date(now); d.setHours(hh || 0, mm || 0, 0, 0); const add = ((+g.dow || 0) - d.getDay() + 7) % 7; d.setDate(d.getDate() + add);
+ if (d < now - 2 * 36e5) d.setDate(d.getDate() + 7);
+ return d;
+}
+var meetLabel = d => { const k = key(d), t = fmtT(d.getHours() * 60 + d.getMinutes()); return (k === todayKey() ? 'Today' : k === addDays(todayKey(), 1) ? 'Tomorrow' : d.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'})) + ' at ' + t; };
+function logContact(p, k) {
+ const tk = todayKey(), D = day(tk); D.calls = D.calls || []; D.calls.unshift({p:p.id, k, m:Math.round(nowMin())}); D.calls = D.calls.slice(0, 50);
+ p.last = tk; touch('d' + tk); touch('settings');
+ setTimeout(() => { if (page === 'people') renderPeople(); if (page === 'today') newToday(); }, 300);
+}
+function avatar(p, c) { return `<i class="av ${c || ''}" style="--h:${hue(p.name)}">${esc(initials(p.name))}</i>`; }
+function contactBtns(p) {
+ if (!digits(p.phone)) return `<button class="btn sm" data-x="pEdit" data-id="${p.id}">Add number</button>`;
+ return `<a class="cbtn call" href="${esc(telHref(p))}" data-x="pTouch" data-k="call" data-id="${p.id}" aria-label="Call ${esc(p.name)}">${icon('phone')}</a><a class="cbtn wa" href="${esc(waHref(p))}" target="_blank" rel="noopener" data-x="pTouch" data-k="wa" data-id="${p.id}" aria-label="WhatsApp ${esc(p.name)}">${icon('chat')}</a><a class="cbtn sms" href="${esc(smsHref(p))}" data-x="pTouch" data-k="sms" data-id="${p.id}" aria-label="Text ${esc(p.name)}">${icon('sms')}</a>`;
+}
+function personRow(p) {
+ const ld = lastDays(p), bd = bdayIn(p);
+ const sub = [p.rel, ld == null ? (p.every ? 'Not contacted yet' : '') : ld === 0 ? 'Talked today' : 'Last talked ' + ld + ' day' + (ld > 1 ? 's' : '') + ' ago', bd != null && bd <= 7 ? (bd === 0 ? 'Birthday today' : bd === 1 ? 'Birthday tomorrow' : 'Birthday in ' + bd + ' days') : ''].filter(Boolean).join(' · ');
+ return `<div class="prow ${pDue(p) ? 'due' : ''}"><button class="pnm" data-x="pEdit" data-id="${p.id}">${avatar(p)}<span><b>${esc(p.name)}</b><small>${esc(sub || (PGRP.find(g => g[0] === p.grp) || ['', ''])[1])}</small></span></button><div class="pcb">${contactBtns(p)}</div></div>`;
+}
+function renderPeople() {
+ if (!NEWREADY || !$('#pplList')) return;
+ const P = peopleL(), tk = todayKey();
+ const due = P.filter(pDue), bds = P.filter(p => { const b = bdayIn(p); return b != null && b <= 7; });
+ $('#pplSum').textContent = P.length ? `${P.length} people · ${due.length ? due.length + ' to reach out to' : 'all caught up'}` : 'Keep in touch with family, friends and your community.';
+ const dueL = [...new Set([...bds, ...due])];
+ $('#pplDue').innerHTML = dueL.length ? dueL.map(personRow).join('') : P.length ? `<div class="lempty sm">${icon('check')}<p>No one is waiting on you today. Set "Keep in touch every" on a person to get gentle reminders.</p></div>` : `<div class="lempty sm">${icon('people')}<p>Add the people you want to stay close to: parents, siblings, friends, your mentor.</p></div>`;
+ $('#pplGrp').innerHTML = [['all', 'All'], ...PGRP].map(g => { const n = g[0] === 'all' ? P.length : P.filter(p => p.grp === g[0]).length; return `<button data-x="pGrp" data-g="${g[0]}" class="${PPL.grp === g[0] ? 'on' : ''}">${esc(g[1])}${n ? ' ' + n : ''}</button>`; }).join('');
+ const L = P.filter(p => PPL.grp === 'all' || p.grp === PPL.grp).sort((a, b) => a.name.localeCompare(b.name));
+ $('#pplList').innerHTML = L.length ? L.map(personRow).join('') : '<p class="empty">No one here yet. Tap Add person.</p>';
+ $('#shareTo').innerHTML = '<option value="">Choose when sharing</option>' + P.filter(p => digits(p.phone)).map(p => `<option value="${p.id}">${esc(p.name)} (WhatsApp)</option>`).join('');
+ // groups
+ const G = (S.settings.groups || []).map(g => [g, nextMeet(g)]).sort((a, b) => (a[1] || 9e15) - (b[1] || 9e15));
+ $('#grpList').innerHTML = G.length ? G.map(([g, d]) => `<div class="grp"><i class="gi" style="--h:${hue(g.name)}">${icon('group')}</i><div><b>${esc(g.name)}</b><span>${d ? esc(meetLabel(d)) : 'No date'}${g.rep === 'week' ? ' · every ' + DOW[+g.dow || 0] : ''}${g.note ? ' · ' + esc(clip(g.note, 40)) : ''}</span></div><div class="row">${/^https:\/\//.test(g.link || '') ? `<a class="btn sm" href="${esc(g.link)}" target="_blank" rel="noopener">${/whatsapp|chat\./i.test(g.link) ? 'Chat' : 'Open'}</a>` : ''}${d ? `<button class="btn sm p" data-x="gPlan" data-id="${g.id}">Add to my day</button>` : ''}<button class="ic xs" data-x="gEdit" data-id="${g.id}" aria-label="Edit ${esc(g.name)}">&#8943;</button></div></div>`).join('') : '<p class="empty">Add your mosque halaqa, BaoHope calls, study group or family meetings. You see the next meeting and can add it to your day.</p>';
+ // chores
+ const CH = choresToday();
+ $('#choreList').innerHTML = CH.length ? CH.map(c => { const dn = !!(c.done || {})[tk]; return `<div class="chore ${dn ? 'done' : ''}"><button class="chk" data-x="chDone" data-id="${c.id}" aria-label="${dn ? 'Mark not done' : 'Mark done'}" aria-pressed="${dn}"></button><div><b>${esc(c.text)}</b><span>${esc([c.who, c.rep === 'daily' ? 'Every day' : c.rep === 'weekly' ? 'Every ' + DOW[+c.dow || 0] : 'Once'].filter(Boolean).join(' · '))}</span></div><button class="ic xs" data-x="chDel" data-id="${c.id}" aria-label="Remove">&times;</button></div>`; }).join('') : '<p class="empty">No chores for today. Add shared jobs like groceries, cleaning, or calling home on Sunday.</p>';
+ // call log
+ const log = [];
+ for (let i = 0; i < 7; i++) { const k = addDays(tk, -i); ((S.days[k] || {}).calls || []).forEach(c => log.push([k, c])); }
+ const kn = {call:'Called', wa:'WhatsApp', sms:'Texted'};
+ $('#callLog').innerHTML = log.length ? log.slice(0, 12).map(([k, c]) => { const p = P.find(x => x.id === c.p); return p ? `<div class="clog">${avatar(p, 'sm')}<span><b>${esc(p.name)}</b><small>${kn[c.k] || 'Contacted'} · ${esc(niceDay(k))}${c.m != null ? ' at ' + fmtT(c.m) : ''}</small></span></div>` : ''; }).join('') : '<p class="empty">When you call, WhatsApp or text someone from here, it shows up in this list.</p>';
+}
+function choresToday() {
+ const tk = todayKey(), dw = fromKey(tk).getDay();
+ return (S.settings.chores || []).filter(c => c.rep === 'daily' || (c.rep === 'weekly' && +c.dow === dw) || (c.rep === 'once' && (!Object.keys(c.done || {}).length || (c.done || {})[tk])));
+}
+function personSheet(p) {
+ const e = p || {grp:'family', every:7};
+ sheet(p ? p.name : 'Add a person', `<form id="pF" class="xform" data-id="${p ? p.id : ''}">${p && digits(p.phone) ? `<div class="row xact">${contactBtns(p)}</div>` : ''}<label class="xlab">Name<input name="name" value="${esc(e.name || '')}" required maxlength="60"></label><label class="xlab">Relationship<input name="rel" value="${esc(e.rel || '')}" placeholder="Mother, brother, mentor" maxlength="40"></label><label class="xlab">Phone or WhatsApp number<input name="phone" type="tel" value="${esc(e.phone || '')}" placeholder="+233 24 123 4567"></label><p class="note" style="margin:-4px 0 0">Include the country code so WhatsApp works.</p><p class="xl">Group</p>${radios('grp', PGRP, e.grp)}<label class="xlab">Keep in touch every<select name="every">${[[0, 'No reminder'], [1, 'Day'], [3, '3 days'], [7, 'Week'], [14, '2 weeks'], [30, 'Month']].map(o => `<option value="${o[0]}" ${+e.every === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label><label class="xlab">Birthday (optional)<input name="bday" type="date" value="${/^\d\d-\d\d$/.test(e.bday || '') ? '2000-' + e.bday : ''}"></label><label class="xlab">Note<input name="note" value="${esc(e.note || '')}" maxlength="120" placeholder="What to ask about next time"></label><button class="btn p wide">${p ? 'Save' : 'Add person'}</button>${p ? `<div class="row" style="justify-content:space-between;margin-top:6px"><button type="button" class="linkb" data-x="pMark" data-id="${p.id}">I talked to them today</button><button type="button" class="linkb danger" data-x="pDel" data-id="${p.id}">Remove</button></div>` : ''}</form>`);
+}
+function groupSheet(g) {
+ const e = g || {kind:'mosque', rep:'week', dow:5, time:'13:00'};
+ sheet(g ? 'Edit group or event' : 'Add a group or event', `<form id="gF" class="xform" data-id="${g ? g.id : ''}"><label class="xlab">Name<input name="name" value="${esc(e.name || '')}" placeholder="Friday halaqa, BaoHope team call" required maxlength="60"></label><p class="xl">Type</p>${radios('kind', GKIND, e.kind)}<p class="xl">When</p>${radios('rep', [['week', 'Every week'], ['once', 'One time']], e.rep)}<label class="xlab" data-rep="week">Day<select name="dow">${DOW.map((d, i) => `<option value="${i}" ${+e.dow === i ? 'selected' : ''}>${d}</option>`).join('')}</select></label><label class="xlab" data-rep="once">Date<input name="date" type="date" value="${e.date || ''}"></label><label class="xlab">Time<input name="time" type="time" value="${e.time || ''}"></label><label class="xlab">Group chat or meeting link (optional)<input name="link" type="url" value="${esc(e.link || '')}" placeholder="https://chat.whatsapp.com/..."></label><label class="xlab">Note<input name="note" value="${esc(e.note || '')}" maxlength="120"></label><button class="btn p wide">${g ? 'Save' : 'Add'}</button>${g ? `<button type="button" class="linkb danger" data-x="gDel" data-id="${g.id}" style="margin-top:6px">Delete</button>` : ''}</form>`);
+ gRepUI();
+}
+function gRepUI() { const f = $('#gF'); if (!f) return; const r = (f.querySelector('input[name=rep]:checked') || {}).value; f.querySelectorAll('[data-rep]').forEach(l => { l.hidden = l.dataset.rep !== r; }); }
+function choreSheet() {
+ sheet('Add a chore', `<form id="chF" class="xform"><label class="xlab">Chore<input name="text" required maxlength="80" placeholder="Groceries, clean the kitchen, call home"></label><label class="xlab">Who (optional)<input name="who" maxlength="40" placeholder="Me, my brother"></label><p class="xl">How often</p>${radios('rep', [['once', 'Once'], ['daily', 'Every day'], ['weekly', 'Every week']], 'once')}<label class="xlab" data-rep="weekly" hidden>Day<select name="dow">${DOW.map((d, i) => `<option value="${i}" ${i === fromKey(todayKey()).getDay() ? 'selected' : ''}>${d}</option>`).join('')}</select></label><button class="btn p wide">Add chore</button></form>`);
+}
+function schedText(k) {
+ const D = S.days[k] || {}, it = [];
+ (D.blocks || []).forEach(b => it.push([b.s, fmtT(b.s) + ' to ' + fmtT(b.e) + ': ' + b.t]));
+ (D.tasks || []).filter(t => !t.done && t.at != null).forEach(t => it.push([t.at, fmtT(t.at) + ': ' + t.text]));
+ it.sort((a, b) => a[0] - b[0]);
+ const un = (D.tasks || []).filter(t => !t.done && t.at == null).map(t => '- ' + t.text);
+ return fromKey(k).toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric'}) + '\n' + (it.length ? it.map(x => '- ' + x[1]).join('\n') : '- Nothing planned yet') + (un.length ? '\n' + un.join('\n') : '');
+}
+function shareSheet(which) {
+ const tk = todayKey();
+ const txt = which === 'week' ? 'My plan for the week\n\n' + [0, 1, 2, 3, 4, 5, 6].map(i => schedText(addDays(tk, i))).join('\n\n') : 'My plan for today\n\n' + schedText(tk);
+ sheet(which === 'week' ? 'Share this week' : 'Share today', `<form id="shF" class="xform"><label class="xlab">You can edit it before sending<textarea name="txt" rows="9">${esc(txt)}</textarea></label><label class="xlab">Send to<select name="to"><option value="">Choose an app (WhatsApp, Messages, email)</option>${peopleL().filter(p => digits(p.phone)).map(p => `<option value="${p.id}" ${$('#shareTo') && $('#shareTo').value === p.id ? 'selected' : ''}>${esc(p.name)} on WhatsApp</option>`).join('')}</select></label><div class="row"><button class="btn p">${icon('share')} Share</button><button type="button" class="btn" data-x="shCopy">Copy</button></div></form>`);
+}
+async function shareText(txt, pid) {
+ const p = pid && peopleL().find(x => x.id === pid);
+ if (p && digits(p.phone)) { window.open(waHref(p, txt), '_blank', 'noopener'); logContact(p, 'wa'); return; }
+ if (navigator.share) { try { await navigator.share({text:txt}); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+ try { await navigator.clipboard.writeText(txt); toast('Copied. Paste it into WhatsApp or a message.'); } catch (e) { window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener'); }
+}
+
+/* =================== TODAY: hero stats, tiles, needs attention =================== */
+function newToday() {
+ if (!NEWREADY || !$('#tiles')) return;
+ const tk = todayKey(), isT = sel === tk, D = day(sel);
+ const left = D.tasks.filter(t => !t.done).length, sp = PRAYERS.filter(x => { const s = stat(D, x); return s && s !== 'missed'; }).length;
+ const H = S.settings.habits || [], hd = H.filter(h => D.habits && D.habits[h.id]).length;
+ const nm = String(S.settings.name || '').trim().split(/\s+/)[0];
+ const h = new Date().getHours();
+ $('#hello').textContent = isT ? (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + (nm ? ', ' + nm : '') + '.' : (sel < tk ? 'Looking back.' : 'Planning ahead.');
+ $('#hstats').innerHTML = [[left, 'to do'], [sp + '/5', 'prayers'], [hd + '/' + H.length, 'habits'], [dur(D.focus || 0), 'focus']].map(x => `<span><b>${x[0]}</b>${x[1]}</span>`).join('');
+ // tiles
+ const I = budgetInfo(), P = peopleL(), due = P.filter(pDue).length, watchM = Math.round((D.watch || 0) / 60);
+ const rWork = r => typeof rStage === 'function' ? rStage(r.status) === 'work' : !/done|submitted|published|accepted/i.test(r.status || '');
+ const R = (S.settings.research || []).filter(r => r.due && r.due >= tk && rWork(r)).sort((a, b) => a.due.localeCompare(b.due))[0];
+ const B = (S.settings.bills || []).map(b => [b, billState(b)]).filter(x => x[1] && !x[1].paid && x[1].days >= 0).sort((a, b) => a[1].days - b[1].days)[0];
+ const nextUp = R && (!B || daysBetween(tk, R.due) <= B[1].days) ? [clip(R.title || 'Deadline', 26), niceDay(R.due), '#researchCard'] : B ? [clip(B[0].name, 26), B[1].days === 0 ? 'due today' : 'due ' + niceDay(key(B[1].d)), '#money'] : ['Nothing due', 'this week', '#today'];
+ const T = [
+  ['salah', 'Prayers', sp + '/5', sp === 5 ? 'All done' : (nextPrayer() ? 'Next ' + nextPrayer().n : ''), sp / 5, '#salahCard', '#14838c', IC.moon],
+  ['watch', 'Lectures', watchM + 'm', 'watched today', Math.min(1, watchM / 30), '#deen', '#b4527a', IC.play],
+  ['focus', 'Focus', dur(D.focus || 0), 'of 2h goal', Math.min(1, (D.focus || 0) / 120), '#focusCard', '#6c7bd1', IC.focus],
+  ['money', 'Money', moneyS().budget ? money(Math.max(0, I.leftToday), true) : money(I.todaySpent, true), moneyS().budget ? 'left today' : 'spent today', moneyS().budget ? Math.max(0, Math.min(1, I.leftToday / (I.perDay || 1))) : 0, '#money', '#3fb56b', IC.money],
+  ['people', 'People', due ? String(due) : P.length ? 'All' : '+', due ? 'to reach out to' : P.length ? 'caught up' : 'add your people', P.length ? (P.length - due) / P.length : 0, '#people', '#e0663a', IC.people],
+  ['next', 'Coming up', nextUp[0], nextUp[1], 0, nextUp[2], '#c98a00', IC.flag]
+ ];
+ $('#tiles').innerHTML = T.map(t => `<button class="tile" data-x="tileGo" data-go="${t[5]}" style="--c:${t[6]}"><span class="tlab"><svg viewBox="0 0 24 24" class="i" aria-hidden="true">${t[7]}</svg>${t[1]}</span><b>${esc(t[2])}</b><small>${esc(t[3])}</small>${t[0] !== 'next' ? `<i class="tb"><i style="width:${Math.round(100 * Math.max(0, Math.min(1, t[4])))}%"></i></i>` : ''}</button>`).join('');
+ // needs attention
+ const A = [];
+ const odn = overdue().length;
+ if (odn) A.push(['alert', 'acc', `${odn} unfinished task${odn > 1 ? 's' : ''} from earlier days`, 'Review', 'attOd', '']);
+ (S.settings.bills || []).forEach(b => { const s = billState(b); if (s && !s.paid && s.days <= 3) A.push(['bill', s.days < 0 ? 'acc' : 'warm', `${b.name}${+b.amt ? ' (' + money(+b.amt) + ')' : ''} ${s.days < 0 ? 'is overdue' : s.days === 0 ? 'is due today' : 'is due ' + niceDay(key(s.d))}`, 'Mark paid', 'attPay', b.id]); });
+ P.forEach(p => { const b = bdayIn(p); if (b != null && b <= 3) A.push(['cake', 'warm', b === 0 ? `It's ${p.name}'s birthday today` : `${p.name}'s birthday is ${b === 1 ? 'tomorrow' : 'in ' + b + ' days'}`, 'Say hello', 'attPerson', p.id]); });
+ P.filter(pDue).slice(0, 3).forEach(p => A.push(['phone', '', `Check in with ${p.name}${lastDays(p) != null ? ', last talked ' + lastDays(p) + ' days ago' : ''}`, 'Reach out', 'attPerson', p.id]));
+ (S.settings.research || []).forEach(r => { if (!r.due || !rWork(r)) return; const d = daysBetween(tk, r.due); if (d >= 0 && d <= 7) A.push(['flag', d <= 2 ? 'acc' : 'warm', `${clip(r.title || 'Research item', 60)} is due ${niceDay(r.due)}`, 'Open', 'attGo', '#researchCard']); });
+ (S.settings.groups || []).forEach(g => { const d = nextMeet(g); if (d && key(d) === tk) A.push(['group', '', `${g.name} ${meetLabel(d).toLowerCase()}`, 'Add to my day', 'attGroup', g.id]); });
+ if (typeof dirty !== 'undefined' && (dirty.size || inflight.size) && typeof fuser !== 'undefined' && fuser && !navigator.onLine) A.push(['sync', '', 'Some changes are waiting to sync. They upload when you are back online.', '', '', '']);
+ $('#attn').innerHTML = A.length ? A.slice(0, 7).map(a => `<div class="att ${a[1]}"><i>${icon(a[0])}</i><span>${esc(a[2])}</span>${a[3] ? `<button class="btn sm" data-x="${a[4]}" data-id="${esc(a[5])}">${esc(a[3])}</button>` : ''}</div>`).join('') : `<div class="att ok"><i>${icon('check')}</i><span>All clear. Nothing needs you right now.</span></div>`;
+ $('#attnN').textContent = A.length ? A.length + ' item' + (A.length > 1 ? 's' : '') : '';
+ sideProg();
+}
+function sideProg() {
+ const el = $('#sprog'); if (!el) return;
+ const D = day(todayKey()), n = D.tasks.length + 5, dn = D.tasks.filter(t => t.done).length + PRAYERS.filter(x => { const s = stat(D, x); return s && s !== 'missed'; }).length, p = n ? Math.round(100 * dn / n) : 0, C = 2 * Math.PI * 16;
+ el.innerHTML = `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="tr"/><circle cx="20" cy="20" r="16" class="fg" stroke-dasharray="${(p / 100 * C).toFixed(1)} ${C.toFixed(1)}"/></svg><span><b>${p}%</b> of today ticked</span>`;
+}
+function newAll() { if (!NEWREADY) return; newToday(); if (page === 'library') renderLibrary(); if (page === 'money') renderMoney(); if (page === 'people') renderPeople(); }
+function moreSheet() {
+ const L = [['people', 'People', 'Family, friends, community, share your plan', IC.people], ['money', 'Money', 'Spending, bills and savings', IC.money], ['review', 'Review', 'Your week, month and year', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['ask', 'Ask', 'Your planner assistant', '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/>'], ['settings', 'Settings', 'Sync, calendar, look and more', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']];
+ sheet('More', `<div class="morel">${L.map(l => `<a href="#${l[0]}" data-x="close" class="${page === l[0] ? 'on' : ''}"><svg viewBox="0 0 24 24" class="i">${l[3]}</svg><span><b>${l[1]}</b><small>${l[2]}</small></span></a>`).join('')}<button type="button" data-act="theme" data-x="close" class="mtheme"><svg viewBox="0 0 24 24" class="i">${IC.moon}</svg><span><b>Day or night look</b><small>Now: ${esc(typeof themeMode === 'function' ? themeMode() : 'auto')}. Tap to switch</small></span></button></div>`, 'more');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-x]'); if (!b) return;
+ const x = b.dataset.x, id = b.dataset.id, L = shelfL(), bk = () => L.find(y => y.id === id);
+ switch (x) {
+  case 'close': if (b.tagName !== 'A' && !b.dataset.act) e.preventDefault(); closeSheet(); return;
+  case 'more': moreSheet(); return;
+  case 'sideAdd': location.hash = '#today'; setTimeout(() => { $('#qa').focus(); $('#qa').scrollIntoView({block:'center'}); }, 120); return;
+  case 'tileGo': { const g = b.dataset.go; if (g.startsWith('#') && $(g) && !$(g).classList.contains('page')) { const el = $(g); if (!$('#p-today').contains(el)) { location.hash = g; return; } el.scrollIntoView({behavior:'smooth', block:'start'}); } else location.hash = g; return; }
+  /* library */
+  case 'libCat': LIB.cat = b.dataset.c; renderLibrary(); if (b.closest('.srh')) $('#libShelfT').scrollIntoView({behavior:'smooth', block:'start'}); return;
+  case 'libSt': LIB.st = b.dataset.s; renderLibrary(); return;
+  case 'libLink': sheet('Add an article or link', `<form id="artF" class="xform"><label class="xlab">Link<input name="url" type="url" required placeholder="https://"></label><label class="xlab">Title<input name="t" required maxlength="200"></label><label class="xlab">Source or authors (optional)<input name="a" maxlength="120"></label><p class="xl">Shelf</p>${radios('cat', SHC, 'articles')}<button class="btn p wide">Add</button></form>`); return;
+  case 'libManual': sheet('Add a book by title', `<form id="manF" class="xform"><label class="xlab">Title<input name="t" required maxlength="200"></label><label class="xlab">Author<input name="a" maxlength="120"></label><p class="xl">Shelf</p>${radios('cat', SHC, LIB.cat !== 'all' ? LIB.cat : 'islamic')}<p class="xl">Status</p>${radios('st', STS, 'want')}<button class="btn p wide">Add</button><p class="note" style="margin:6px 0 0">If you have the PDF or EPUB, open the book after adding it and tap Add a file.</p></form>`); return;
+  case 'resClose': LIB.res = null; LIB.q = ''; $('#libQ').value = ''; renderLibRes(); return;
+  case 'resMore': LIB.resN = (LIB.resN || 8) + 12; renderLibRes(); return;
+  case 'resRead': case 'resAdd': { const o = ((LIB.res || {})[b.dataset.g] || [])[+b.dataset.i]; if (!o) return; if (x === 'resAdd') { addSheet(o, LIB.cat !== 'all' ? LIB.cat : 'other'); return; } const nb = shelfL().find(y => y.ia === o.ia) || {...o, id:'tmp', cat:'other', st:'want', kind:'book'}; if (nb.id === 'tmp') { readTemp(nb); return; } bkRead(nb); return; }
+  case 'recCat': LIB.rec = b.dataset.r; LIB.seed = 0; renderRec(); return;
+  case 'recTopic': btopic = b.dataset.t; LIB.seed = 0; renderRec(); return;
+  case 'recMore': LIB.seed += 12; if (LIB.rec !== 'topic') { LIB.rec = 'topic'; } renderRec(); return;
+  case 'recRead': case 'recAdd': { const o = LIB.recItems[+b.dataset.i]; if (!o) return; const cat = (RECS.find(r => r[0] === LIB.rec) || [])[2] || 'other'; if (x === 'recAdd') { addSheet(o, cat); return; } if (o.ia) { const have = shelfL().find(y => y.ia === o.ia); if (have) bkRead(have); else readTemp({...o, id:'tmp', cat, st:'want', kind:'book'}); } else if (o.url) window.open(o.url, '_blank', 'noopener'); return; }
+  case 'libAddCur': { const o = {t:b.dataset.t, a:b.dataset.a, url:b.dataset.u || ''}; const lk = LLC[o.t + '|' + o.a] || OLC[o.t + '|' + o.a] || {}; addSheet({...o, ol:lk.ol || lk.key || '', cover:lk.cover || null, ia:lk.ia || '', acc:lk.acc || ''}, b.dataset.c || 'islamic'); return; }
+  case 'bkRead': bkRead(bk()); return;
+  case 'bkOpen': { const v = bk(); if (v) bookSheet(v); return; }
+  case 'bkSave': bkSave(bk() || RD.b); return;
+  case 'bkUnsave': IDB.del(id).catch(() => {}); OFF.delete(id); { const v = bk(); if (v && !v.ia && v.src === 'file') {} } closeSheet(); toast('File removed from this device'); renderLibrary(); return;
+  case 'bkDel': { const v = bk(); if (!v) return; ask2(`Remove "${clip(v.t, 60)}" from your shelf?`, 'Remove', 'Keep').then(ok => { if (!ok) return; S.settings.shelf = shelfL().filter(y => y.id !== id); IDB.del(id).catch(() => {}); OFF.delete(id); touch('settings'); closeSheet(); toast('Removed from your shelf'); renderLibrary(); }); return; }
+  case 'rdClose': readerClose(); return;
+  case 'rdPrev': rdGo(-1); return;
+  case 'rdNext': rdGo(1); return;
+  case 'rdZin': rdZoom(1); return;
+  case 'rdZout': rdZoom(-1); return;
+  case 'rdSave': bkSave(shelfL().find(y => y.id === b.dataset.id) || RD.b); return;
+  /* money */
+  case 'spType': MON2.type = b.dataset.t; renderMoney(); return;
+  case 'spCat': MON2.cat = b.dataset.c; $$('#spCats button').forEach(y => y.classList.toggle('on', y === b)); return;
+  case 'spDel': { const k = b.dataset.k, D = S.days[k]; if (!D || !D.spend) return; undo = [[k, JSON.stringify(D)], ['settings', JSON.stringify(S.settings)]]; D.spend = D.spend.filter(y => y.id !== id); (S.settings.bills || []).forEach(bl => Object.keys(bl.paid || {}).forEach(c => { if (bl.paid[c] === id) { delete bl.paid[c]; touch('settings'); } })); touch('d' + k); toast('Removed', true); renderMoney(); return; }
+  case 'spMore': LSHOW.spend = (LSHOW.spend || 8) + 15; renderMoney(); return;
+  case 'billAdd': billSheet(); return;
+  case 'billEdit': billSheet((S.settings.bills || []).find(y => y.id === id)); return;
+  case 'billPay': case 'attPay': { const bl = (S.settings.bills || []).find(y => y.id === id); if (!bl) return; billPay(bl); renderMoney(); newToday(); return; }
+  case 'billDel': S.settings.bills = (S.settings.bills || []).filter(y => y.id !== id); touch('settings'); closeSheet(); renderMoney(); return;
+  case 'goalAdd': if (id) goalSheet((S.settings.goals || []).find(y => y.id === id), true); else goalSheet(); return;
+  case 'goalEdit': goalSheet((S.settings.goals || []).find(y => y.id === id)); return;
+  case 'goalDel': S.settings.goals = (S.settings.goals || []).filter(y => y.id !== id); touch('settings'); closeSheet(); renderMoney(); return;
+  /* people */
+  case 'pAdd': personSheet(); return;
+  case 'pEdit': personSheet(peopleL().find(y => y.id === id)); return;
+  case 'pGrp': PPL.grp = b.dataset.g; renderPeople(); return;
+  case 'pTouch': { const p = peopleL().find(y => y.id === id); if (p) logContact(p, b.dataset.k); return; }
+  case 'pMark': { const p = peopleL().find(y => y.id === id); if (p) { logContact(p, 'talk'); closeSheet(); toast('Marked as talked today'); } return; }
+  case 'pDel': { const p = peopleL().find(y => y.id === id); if (!p) return; ask2(`Remove ${p.name}?`, 'Remove', 'Keep').then(ok => { if (!ok) return; S.settings.people = peopleL().filter(y => y.id !== id); touch('settings'); closeSheet(); renderPeople(); }); return; }
+  case 'gAdd': groupSheet(); return;
+  case 'gEdit': groupSheet((S.settings.groups || []).find(y => y.id === id)); return;
+  case 'gDel': S.settings.groups = (S.settings.groups || []).filter(y => y.id !== id); touch('settings'); closeSheet(); renderPeople(); return;
+  case 'gPlan': case 'attGroup': { const g = (S.settings.groups || []).find(y => y.id === id); const d = g && nextMeet(g); if (!d) return; const k = key(d), D = day(k), s = d.getHours() * 60 + d.getMinutes(); if ((D.blocks || []).some(y => y.t === g.name && y.s === s)) { toast('Already in your plan for ' + niceDay(k)); return; } D.blocks.push({id:uid(), t:g.name, s, e:Math.min(1439, s + 60), c:g.kind === 'mosque' ? 'Ibadah' : 'Meeting'}); touch('d' + k); toast('Added to your plan for ' + niceDay(k) + ' at ' + fmtT(s), false, k); renderToday(); if (page === 'people') renderPeople(); return; }
+  case 'chAdd': choreSheet(); return;
+  case 'chDone': { const c = (S.settings.chores || []).find(y => y.id === id); if (!c) return; const tk = todayKey(); c.done = c.done || {}; if (c.done[tk]) delete c.done[tk]; else { c.done[tk] = true; Object.keys(c.done).forEach(k2 => { if (k2 < addDays(tk, -60)) delete c.done[k2]; }); } touch('settings'); renderPeople(); return; }
+  case 'chDel': S.settings.chores = (S.settings.chores || []).filter(y => y.id !== id); touch('settings'); renderPeople(); return;
+  case 'share': shareSheet(b.dataset.w); return;
+  case 'shCopy': { const t = $('#shF textarea').value; navigator.clipboard && navigator.clipboard.writeText(t).then(() => toast('Copied'), () => toast('Could not copy. Select the text and copy it.')); return; }
+  /* today */
+  case 'attOd': { const el = $('#odue') || $('#tasklist'); if (el) el.scrollIntoView({behavior:'smooth', block:'center'}); const ob = $('#odue [data-act=odOpen]'); if (ob) ob.click(); return; }
+  case 'attPerson': location.hash = '#people'; setTimeout(() => { const p = peopleL().find(y => y.id === id); if (p) personSheet(p); }, 150); return;
+  case 'attGo': { const el = $(id); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); return; }
+ }
+});
+function readTemp(o) { const v = {...o, pct:0, pg:0}; RD.tmp = true; closeSheet(); readerClear(); RD.b = v; readerShell(v); $('#rdSave').hidden = true; $('#rdBody').innerHTML = `<iframe src="https://archive.org/embed/${encodeURIComponent(v.ia)}" title="${esc(v.t)}" allowfullscreen allow="fullscreen"></iframe>`; $('#rdInfo').textContent = 'Reading online. Add it to your shelf to keep your place.'; }
+document.addEventListener('change', e => {
+ const t = e.target;
+ if (t.id === 'libFile') { if (t.files && t.files.length) libUpload(t.files); t.value = ''; return; }
+ if (t.dataset && t.dataset.relink) { const f = t.files && t.files[0]; if (f) { closeSheet(); libUpload([f], t.dataset.relink); } t.value = ''; return; }
+ if (t.closest('#billF') && t.name === 'rep') billRepUI();
+ if (t.closest('#gF') && t.name === 'rep') gRepUI();
+ if (t.closest('#chF') && t.name === 'rep') { const l = $('#chF [data-rep]'); if (l) l.hidden = t.value !== 'weekly'; }
+ if (t.id === 'monCur') { moneyS().cur = t.value; touch('settings'); renderMoney(); newToday(); }
+ if (t.id === 'monBud') { moneyS().budget = num(t.value); touch('settings'); renderMoney(); newToday(); }
+ if (t.id === 'sName') { S.settings.name = t.value.trim().slice(0, 40); touch('settings'); newToday(); }
+});
+document.addEventListener('submit', e => {
+ const f = e.target, id = f.id; if (!['libSearchF', 'addShF', 'bkF', 'artF', 'manF', 'spForm', 'billF', 'goalF', 'goalAddF', 'pF', 'gF', 'chF', 'shF'].includes(id)) return;
+ e.preventDefault(); const v = n => { const el = f.elements[n]; if (!el) return ''; if (el instanceof RadioNodeList) return el.value; return el.type === 'checkbox' ? el.checked : String(el.value || '').trim(); };
+ switch (id) {
+  case 'libSearchF': { const q = v('q'); if (q) { LIB.resN = 8; libSearch(q); setTimeout(() => $('#libRes').scrollIntoView({behavior:'smooth', block:'start'}), 60); } return; }
+  case 'addShF': { const o = LIB.pending; if (!o) return; const nb = addBook({...o, cat:v('cat'), st:v('st'), src:o.src || (o.ia ? 'ia' : o.ol ? 'ol' : o.url ? 'link' : 'manual')}); closeSheet(); renderLibrary(); return; }
+  case 'bkF': { const bk = shelfL().find(y => y.id === f.dataset.id); if (!bk) return; bk.t = v('t') || bk.t; bk.a = v('a'); bk.cat = v('cat') || bk.cat; bk.st = v('st') || bk.st; if (bk.kind === 'article') bk.url = /^https:\/\//.test(v('url')) ? v('url') : bk.url; if (bk.st === 'done') bk.pct = Math.max(bk.pct || 0, bk.kind === 'article' ? 100 : bk.pct || 0); touch('settings'); closeSheet(); toast('Saved'); renderLibrary(); return; }
+  case 'artF': { const u = v('url'); if (!/^https:\/\//.test(u)) { toast('Use a full link that starts with https://'); return; } addBook({t:v('t'), a:v('a'), url:u, kind:'article', src:'link', cat:v('cat')}); closeSheet(); renderLibrary(); return; }
+  case 'manF': addBook({t:v('t'), a:v('a'), cat:v('cat'), st:v('st'), src:'manual'}); closeSheet(); renderLibrary(); return;
+  case 'spForm': { const a = num(v('amt')); if (!(a > 0)) { toast('Enter an amount'); $('#spAmt').focus(); return; } const tk = todayKey(), D = day(tk); D.spend = D.spend || []; D.spend.unshift({id:uid(), amt:a, cat:MON2.type === 'in' ? 'in' : MON2.cat, inc:MON2.type === 'in' || undefined, note:v('note').slice(0, 80), m:Math.round(nowMin())}); if (!D.spend[0].inc) delete D.spend[0].inc; touch('d' + tk); f.reset(); toast((MON2.type === 'in' ? 'Added ' : 'Spent ') + money(a)); renderMoney(); newToday(); return; }
+  case 'billF': { const L = S.settings.bills || (S.settings.bills = []); let bl = L.find(y => y.id === f.dataset.id); const rep = v('rep') || 'month'; const o = {name:v('name'), amt:num(v('amt')), rep, day:Math.min(31, Math.max(1, +v('day') || 1)), md:(v('md') || '').slice(5), date:v('date')}; if (rep === 'once' && !o.date) { toast('Pick the due date'); return; } if (rep === 'year' && !o.md) { toast('Pick the date'); return; } if (bl) Object.assign(bl, o); else L.push({id:uid(), paid:{}, ...o}); touch('settings'); closeSheet(); renderMoney(); newToday(); return; }
+  case 'goalF': { const L = S.settings.goals || (S.settings.goals = []); const g = L.find(y => y.id === f.dataset.id), o = {name:v('name'), target:num(v('target')), saved:num(v('saved'))}; if (g) Object.assign(g, o); else L.push({id:uid(), ...o}); touch('settings'); closeSheet(); renderMoney(); return; }
+  case 'goalAddF': { const g = (S.settings.goals || []).find(y => y.id === f.dataset.id), a = num(v('amt')); if (!g || !(a > 0)) return; g.saved = Math.round(((+g.saved || 0) + a) * 100) / 100; if (v('sp')) { const tk = todayKey(), D = day(tk); D.spend = D.spend || []; D.spend.unshift({id:uid(), amt:a, cat:'other', note:'Saved for ' + g.name, m:Math.round(nowMin())}); touch('d' + tk); } touch('settings'); closeSheet(); toast('Added ' + money(a) + ' to ' + g.name); renderMoney(); return; }
+  case 'pF': { const L = peopleL(); let p = L.find(y => y.id === f.dataset.id); const bd = v('bday'); const o = {name:v('name'), rel:v('rel'), phone:v('phone'), grp:v('grp') || 'family', every:+v('every') || 0, bday:bd ? bd.slice(5) : '', note:v('note')}; if (p) Object.assign(p, o); else L.push({id:uid(), last:'', ...o}); touch('settings'); closeSheet(); toast(p ? 'Saved' : o.name + ' added'); renderPeople(); newToday(); return; }
+  case 'gF': { const L = S.settings.groups || (S.settings.groups = []); const g = L.find(y => y.id === f.dataset.id), rep = v('rep') || 'week'; const o = {name:v('name'), kind:v('kind') || 'other', rep, dow:+v('dow') || 0, date:v('date'), time:v('time') || '12:00', link:/^https:\/\//.test(v('link')) ? v('link') : '', note:v('note')}; if (rep === 'once' && !o.date) { toast('Pick the date'); return; } if (g) Object.assign(g, o); else L.push({id:uid(), ...o}); touch('settings'); closeSheet(); renderPeople(); newToday(); return; }
+  case 'chF': { const L = S.settings.chores || (S.settings.chores = []); L.push({id:uid(), text:v('text'), who:v('who'), rep:v('rep') || 'once', dow:+v('dow') || 0, done:{}}); touch('settings'); closeSheet(); renderPeople(); return; }
+  case 'shF': shareText(v('txt'), v('to')); closeSheet(); return;
+ }
+});
+(function swipeRd() { let x0 = null; const el = () => $('#rdBody'); document.addEventListener('touchstart', e => { if ($('#reader').hidden || RD.kind !== 'pdf' || !el().contains(e.target) || e.touches.length > 1) { x0 = null; return; } x0 = e.touches[0].clientX; }, {passive:true}); document.addEventListener('touchend', e => { if (x0 == null || RD.kind !== 'pdf') return; const w = $('#pdfWrap'); if (w && w.scrollWidth > w.clientWidth + 4) { x0 = null; return; } const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 60) rdGo(dx < 0 ? 1 : -1); }, {passive:true}); })();
+addEventListener('resize', () => { if (RD.kind === 'pdf') { clearTimeout(RD.rz); RD.rz = setTimeout(pdfShow, 200); } });
+NEWREADY = true;
+newAll();
+
 })();
