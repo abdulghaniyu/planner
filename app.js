@@ -86,7 +86,7 @@ async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error
 
 /* ---------- sync (optional Firebase) ---------- */
 const dirty = new Set(), inflight = new Set(); let saving = false, tmr = null, col = null, fuser = null, unsub = null, synced = false;
-function pdSave() { try { localStorage.setItem('pdirty', JSON.stringify([...dirty])); } catch (e) {} }
+function pdSave() { try { localStorage.setItem('pdirty', JSON.stringify([...new Set([...dirty, ...(typeof inflight !== 'undefined' ? inflight : [])])])); } catch (e) {} }
 function touch(id) { dirty.add(id); pdSave(); clearTimeout(tmr); tmr = setTimeout(flush, 700); saveLocal(); }
 function docData(id) { return id === 'settings' ? {type:'settings', ...S.settings} : {type:'day', key:id.slice(1), ...day(id.slice(1))}; }
 /* all changed days are written together in one batch, and stay protected from older cloud copies until the cloud confirms them */
@@ -220,20 +220,20 @@ function syncUI(msg, cls) {
 }
 
 /* ---------- routing ---------- */
-const PAGES = ['today','deen','library','explore','money','people','review','ask','settings'];
+const PAGES = ['today','deen','library','explore','studies','circles','money','people','review','ask','settings'];
 let page = 'today';
 function route() {
  let p = location.hash.slice(1); if (p === 'discover') p = 'explore'; if (!PAGES.includes(p)) p = 'today';
  page = p;
  PAGES.forEach(x => $('#p-' + x).classList.toggle('on', x === p));
- $$('.nav a').forEach(a => { const on = a.dataset.p === p; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+ $$('.nav a').forEach(a => { const on = a.dataset.p === (p === 'people' ? 'circles' : p); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
  window.scrollTo(0, 0); showToast(false);
  if (p === 'today') renderToday();
  requestAnimationFrame(dockPlace);
  if (p === 'deen') loadDeen();
  if (p === 'explore') { openTab(tab); stars.start(); } else stars.stop();
  if (p === 'settings') renderSettings();
- if (typeof NEWREADY !== 'undefined' && NEWREADY) { closeSheet(); $('.navmore').classList.toggle('on', SIDEP.includes(p)); if (p === 'library') renderLibrary(); if (p === 'money') renderMoney(); if (p === 'people') renderPeople(); if (p === 'settings') $('#sName').value = S.settings.name || ''; }
+ if (typeof NEWREADY !== 'undefined' && NEWREADY) { closeSheet(); $('.navmore').classList.toggle('on', SIDEP.includes(p)); if (p === 'library') renderLibrary(); if (p === 'money') renderMoney(); if (p === 'people') renderPeople(); if (p === 'settings') $('#sName').value = S.settings.name || ''; if (p === 'circles' && typeof V27 !== 'undefined' && V27) renderCircles(); if (p === 'studies' && typeof V28 !== 'undefined' && V28) renderStudies(); }
  if (p === 'review') renderReview();
  document.body.classList.toggle('page-ask', p === 'ask');
  if (p === 'ask') { aiClose(); $('#askHome').appendChild($('#aiChat')); aiLoadChat(); aiRender(); }
@@ -2661,7 +2661,7 @@ FUNREADY = true; renderFun();
 var NEWREADY = false;
 var NDEF2 = {name:'Abdul-Ghaniyu', shelf:[], money:{cur:'USD', budget:0}, bills:[], goals:[], people:[], chores:[], groups:[]};
 Object.keys(NDEF2).forEach(k => { DEF[k] = structuredClone(NDEF2[k]); if (S.settings[k] === undefined) S.settings[k] = structuredClone(NDEF2[k]); });
-var SIDEP = ['money', 'people', 'review', 'ask', 'settings'];
+var SIDEP = ['library', 'circles', 'money', 'people', 'review', 'ask', 'settings'];
 var IC = {
  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
  chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
@@ -2744,7 +2744,7 @@ function migrateSaved() {
  bs.forEach(x => addBook({t:x.title, a:x.sub || '', ol:/^b\/works\//.test(x.id) ? x.id.slice(1) : '', img:x.img || '', url:x.url || '', src:'ol', cat:'other', st:x.done ? 'done' : 'want'}, true));
  S.settings.list = L.filter(x => x.kind !== 'book'); touch('settings');
 }
-var canRead = b => OFF.has(b.id) || !!b.ia || (!!b.url && (b.kind === 'article' || /^https:/.test(b.url)));
+var canRead = b => OFF.has(b.id) || !!b.cloud || !!b.ia || (!!b.url && (b.kind === 'article' || /^https:/.test(b.url)));
 function bookStatus(b) {
  if (b.kind === 'article') return b.st === 'done' ? 'Read' : 'Article';
  if (b.st === 'done') return 'Finished';
@@ -2759,6 +2759,7 @@ function renderLibrary() {
  migrateSaved();
  const L = shelfL(), rd = L.filter(b => b.st === 'reading'), dn = L.filter(b => b.st === 'done');
  $('#libSum').textContent = L.length ? `${L.length} on your shelf, ${rd.length} reading, ${dn.length} finished` : 'Search free books, upload your own, or add a pick below.';
+ if (typeof V27 !== 'undefined' && V27 && fuser) { const cu = cloudUsed(); if (cu) $('#libSum').textContent += ` · uploads synced: ${cu < 1e6 ? 'under 1' : Math.round(cu / 1e6)} MB of 700 MB`; }
  const cnt = id => L.filter(b => b.cat === id).length;
  $('#libCats').innerHTML = [['all', 'All'], ...SHC].map(c => `<button data-x="libCat" data-c="${c[0]}" class="${LIB.cat === c[0] ? 'on' : ''}">${esc(c[1])}${c[0] === 'all' ? (L.length ? ' ' + L.length : '') : cnt(c[0]) ? ' ' + cnt(c[0]) : ''}</button>`).join('');
  // continue reading
@@ -2871,7 +2872,7 @@ function addSheet(o, cat) {
 /* book details */
 function bookSheet(b) {
  const off = OFF.has(b.id);
- sheet(b.kind === 'article' ? 'Article' : 'Book', `<form id="bkF" class="xform" data-id="${b.id}"><div class="xbook">${coverHTML(b, 'sm')}<div><b>${esc(b.t)}</b><span>${esc(b.a || '')}</span><small>${esc(bookStatus(b))}${off ? ' · saved on this device' : b.file ? ' · file is on another device' : ''}</small></div></div>
+ sheet(b.kind === 'article' ? 'Article' : 'Book', `<form id="bkF" class="xform" data-id="${b.id}"><div class="xbook">${coverHTML(b, 'sm')}<div><b>${esc(b.t)}</b><span>${esc(b.a || '')}</span><small>${esc(bookStatus(b))}${off ? ' · on this device' : ''}${b.cloud ? ' · synced to your account' : b.cloudSkip === 'big' ? ' · too large to sync (over 25 MB)' : b.cloudSkip === 'full' ? ' · sync space full' : !off && b.file ? ' · file is on another device and not synced yet' : ''}</small></div></div>
   <div class="row xact">${canRead(b) ? `<button type="button" class="btn p" data-x="bkRead" data-id="${b.id}">${icon('play')} ${b.kind === 'article' ? 'Open' : 'Read'}</button>` : ''}${b.ia && !off ? `<button type="button" class="btn" data-x="bkSave" data-id="${b.id}">${icon('down')} Save offline</button>` : ''}${!off && b.kind !== 'article' ? `<label class="btn">${icon('upload')} ${b.file ? 'Add the file here' : 'Add a file'}<input type="file" accept=".pdf,.epub,application/pdf,application/epub+zip" data-relink="${b.id}" hidden></label>` : ''}${!b.ia && !b.url && b.kind !== 'article' ? `<a class="btn" href="${b.ol && b.acc === 'borrowable' ? 'https://openlibrary.org' + esc(b.ol) : esc(umLink(b.t, b.a))}" target="_blank" rel="noopener">${icon('ext')} ${b.ol && b.acc === 'borrowable' ? 'Borrow free' : 'Find in U-M Library'}</a>` : ''}</div>
   <label class="xlab">Title<input name="t" value="${esc(b.t)}" maxlength="200" required></label>
   <label class="xlab">${b.kind === 'article' ? 'Source or authors' : 'Author'}<input name="a" value="${esc(b.a || '')}" maxlength="120"></label>
@@ -2912,6 +2913,7 @@ async function bkRead(b) {
  closeSheet(); readerClear(); RD.b = b; b.last = Date.now(); if (b.st === 'want') b.st = 'reading'; touch('settings');
  readerShell(b);
  if (OFF.has(b.id)) { let f = null; try { f = await IDB.get(b.id); } catch (e) {} if (f) { const ep = /epub/i.test(f.type || '') || /\.epub$/i.test((b.file && b.file.name) || ''); return ep ? openEPUB(b, f) : openPDF(b, f); } OFF.delete(b.id); }
+ if (b.cloud && typeof V27 !== 'undefined' && V27 && bfCol()) { if (await cloudOpen(b)) return; }
  if (b.ia) { $('#rdBody').innerHTML = `<iframe src="https://archive.org/embed/${encodeURIComponent(b.ia)}" title="${esc(b.t)}" allowfullscreen allow="fullscreen"></iframe>`; $('#rdInfo').textContent = 'Reading online from the Internet Archive'; return; }
  readerClose();
 }
@@ -3029,6 +3031,7 @@ async function libUpload(files, relinkId) {
  if (!last) return;
  toast(relinkId ? 'File added. Opening it now.' : 'Added to your shelf. Check the title and shelf.');
  if (page === 'library') renderLibrary();
+ if (typeof V27 !== 'undefined' && V27) cloudKick();
  if (relinkId) bkRead(last); else bookSheet(last);
 }
 
@@ -3222,7 +3225,9 @@ function newToday() {
  const rWork = r => typeof rStage === 'function' ? rStage(r.status) === 'work' : !/done|submitted|published|accepted/i.test(r.status || '');
  const R = (S.settings.research || []).filter(r => r.due && r.due >= tk && rWork(r)).sort((a, b) => a.due.localeCompare(b.due))[0];
  const B = (S.settings.bills || []).map(b => [b, billState(b)]).filter(x => x[1] && !x[1].paid && x[1].days >= 0).sort((a, b) => a[1].days - b[1].days)[0];
- const nextUp = R && (!B || daysBetween(tk, R.due) <= B[1].days) ? [clip(R.title || 'Deadline', 26), niceDay(R.due), '#researchCard'] : B ? [clip(B[0].name, 26), B[1].days === 0 ? 'due today' : 'due ' + niceDay(key(B[1].d)), '#money'] : ['Nothing due', 'this week', '#today'];
+ const SD = typeof V28 !== 'undefined' && V28 ? studyDue(14).filter(x => x.i.due >= tk)[0] : null;
+ let nextUp = R && (!B || daysBetween(tk, R.due) <= B[1].days) ? [clip(R.title || 'Deadline', 26), niceDay(R.due), '#researchCard'] : B ? [clip(B[0].name, 26), B[1].days === 0 ? 'due today' : 'due ' + niceDay(key(B[1].d)), '#money'] : ['Nothing due', 'this week', '#today'];
+ if (SD && (nextUp[2] === '#today' || (R && daysBetween(tk, SD.i.due) < daysBetween(tk, R.due) && (!B || daysBetween(tk, SD.i.due) <= B[1].days)) || (!R && B && daysBetween(tk, SD.i.due) <= B[1].days))) nextUp = [clip((SD.c.code ? SD.c.code + ': ' : '') + SD.i.t, 26), SD.i.due === tk ? 'due today' : 'due ' + niceDay(SD.i.due), '#studies'];
  const T = [
   ['salah', 'Prayers', sp + '/5', sp === 5 ? 'All done' : (nextPrayer() ? 'Next ' + nextPrayer().n : ''), sp / 5, '#salahCard', '#14838c', IC.moon],
   ['watch', 'Lectures', watchM + 'm', 'watched today', Math.min(1, watchM / 30), '#deen', '#b4527a', IC.play],
@@ -3240,6 +3245,7 @@ function newToday() {
  P.forEach(p => { const b = bdayIn(p); if (b != null && b <= 3) A.push(['cake', 'warm', b === 0 ? `It's ${p.name}'s birthday today` : `${p.name}'s birthday is ${b === 1 ? 'tomorrow' : 'in ' + b + ' days'}`, 'Say hello', 'attPerson', p.id]); });
  P.filter(pDue).slice(0, 3).forEach(p => A.push(['phone', '', `Check in with ${p.name}${lastDays(p) != null ? ', last talked ' + lastDays(p) + ' days ago' : ''}`, 'Reach out', 'attPerson', p.id]));
  (S.settings.research || []).forEach(r => { if (!r.due || !rWork(r)) return; const d = daysBetween(tk, r.due); if (d >= 0 && d <= 7) A.push(['flag', d <= 2 ? 'acc' : 'warm', `${clip(r.title || 'Research item', 60)} is due ${niceDay(r.due)}`, 'Open', 'attGo', '#researchCard']); });
+ if (typeof V28 !== 'undefined' && V28) { studyDue(3).slice(0, 4).forEach(x => { const d = daysBetween(tk, x.i.due); A.push(['book', d < 0 ? 'acc' : d <= 1 ? 'acc' : 'warm', `${x.c.code || x.c.title}: ${clip(x.i.t, 60)} ${d < 0 ? 'was due ' + niceDay(x.i.due) : d === 0 ? 'is due today' + (x.i.time ? ' at ' + fmtT(toMin(x.i.time)) : '') : 'is due ' + niceDay(x.i.due)}`, 'Open', 'attCourse', x.c.id]); }); mssL().forEach(m => { if (!m.due || MSTAGES.indexOf(m.stage) >= 5) return; const d = daysBetween(tk, m.due); if (d >= 0 && d <= 7) A.push(['task', d <= 2 ? 'acc' : 'warm', `${clip(m.title, 60)} (${m.stage}) is due ${niceDay(m.due)}`, 'Open', 'attMs', m.id]); }); }
  if (typeof CIRC !== 'undefined' && CIRC.list) CIRC.list.forEach(c => { const u = unread(c.id); if (u) A.push(['chat', 'acc', `${u} new message${u > 1 ? 's' : ''} in ${c.name}`, 'Open', 'attChat', c.id]); });
  (S.settings.groups || []).forEach(g => { const d = nextMeet(g); if (d && key(d) === tk) A.push(['group', '', `${g.name} ${meetLabel(d).toLowerCase()}`, 'Add to my day', 'attGroup', g.id]); });
  if (typeof dirty !== 'undefined' && (dirty.size || inflight.size) && typeof fuser !== 'undefined' && fuser && !navigator.onLine) A.push(['sync', '', 'Some changes are waiting to sync. They upload when you are back online.', '', '', '']);
@@ -3252,10 +3258,10 @@ function sideProg() {
  const D = day(todayKey()), n = D.tasks.length + 5, dn = D.tasks.filter(t => t.done).length + PRAYERS.filter(x => { const s = stat(D, x); return s && s !== 'missed'; }).length, p = n ? Math.round(100 * dn / n) : 0, C = 2 * Math.PI * 16;
  el.innerHTML = `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="tr"/><circle cx="20" cy="20" r="16" class="fg" stroke-dasharray="${(p / 100 * C).toFixed(1)} ${C.toFixed(1)}"/></svg><span><b>${p}%</b> of today ticked</span>`;
 }
-function newAll() { if (!NEWREADY) return; newToday(); if (page === 'library') renderLibrary(); if (page === 'money') renderMoney(); if (page === 'people') renderPeople(); }
+function newAll() { if (!NEWREADY) return; newToday(); if (page === 'library') renderLibrary(); if (page === 'money') renderMoney(); if (page === 'people') renderPeople(); if (page === 'studies' && typeof V28 !== 'undefined' && V28) renderStudies(); }
 function moreSheet() {
- const L = [['people', 'People', 'Family, friends, community, share your plan', IC.people], ['money', 'Money', 'Spending, bills and savings', IC.money], ['review', 'Review', 'Your week, month and year', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['ask', 'Ask', 'Your planner assistant', '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/>'], ['settings', 'Settings', 'Sync, calendar, look and more', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']];
- sheet('More', `<div class="morel">${L.map(l => `<a href="#${l[0]}" data-x="close" class="${page === l[0] ? 'on' : ''}"><svg viewBox="0 0 24 24" class="i">${l[3]}</svg><span><b>${l[1]}</b><small>${l[2]}</small></span></a>`).join('')}<button type="button" data-act="theme" data-x="close" class="mtheme"><svg viewBox="0 0 24 24" class="i">${IC.moon}</svg><span><b>Day or night look</b><small>Now: ${esc(typeof themeMode === 'function' ? themeMode() : 'auto')}. Tap to switch</small></span></button></div>`, 'more');
+ const L = [['library', 'Library', 'Your bookshelf and reader', IC.book], ['circles', 'Community', 'Circle chats, shared items, your people', IC.chat], ['money', 'Money', 'Spending, bills and savings', IC.money], ['review', 'Review', 'Your week, month and year', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['ask', 'Ask', 'Your planner assistant', '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/>'], ['settings', 'Settings', 'Sync, calendar, look and more', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']];
+ sheet('More', `<div class="morel">${L.map(l => `<a href="#${l[0]}" data-x="close" class="${page === l[0] || (l[0] === 'circles' && page === 'people') ? 'on' : ''}"><svg viewBox="0 0 24 24" class="i">${l[3]}</svg><span><b>${l[1]}</b><small>${l[2]}</small></span></a>`).join('')}<button type="button" data-act="theme" data-x="close" class="mtheme"><svg viewBox="0 0 24 24" class="i">${IC.moon}</svg><span><b>Day or night look</b><small>Now: ${esc(typeof themeMode === 'function' ? themeMode() : 'auto')}. Tap to switch</small></span></button></div>`, 'more');
 }
 
 /* ---------- events ---------- */
@@ -3284,7 +3290,7 @@ document.addEventListener('click', e => {
   case 'bkOpen': { const v = bk(); if (v) bookSheet(v); return; }
   case 'bkSave': bkSave(bk() || RD.b); return;
   case 'bkUnsave': IDB.del(id).catch(() => {}); OFF.delete(id); { const v = bk(); if (v && !v.ia && v.src === 'file') {} } closeSheet(); toast('File removed from this device'); renderLibrary(); return;
-  case 'bkDel': { const v = bk(); if (!v) return; ask2(`Remove "${clip(v.t, 60)}" from your shelf?`, 'Remove', 'Keep').then(ok => { if (!ok) return; S.settings.shelf = shelfL().filter(y => y.id !== id); IDB.del(id).catch(() => {}); OFF.delete(id); touch('settings'); closeSheet(); toast('Removed from your shelf'); renderLibrary(); }); return; }
+  case 'bkDel': { const v = bk(); if (!v) return; ask2(`Remove "${clip(v.t, 60)}" from your shelf?`, 'Remove', 'Keep').then(ok => { if (!ok) return; if (typeof V27 !== 'undefined' && V27) cloudDel(v); S.settings.shelf = shelfL().filter(y => y.id !== id); IDB.del(id).catch(() => {}); OFF.delete(id); touch('settings'); closeSheet(); toast('Removed from your shelf'); renderLibrary(); }); return; }
   case 'rdClose': readerClose(); return;
   case 'rdPrev': rdGo(-1); return;
   case 'rdNext': rdGo(1); return;
@@ -3322,7 +3328,9 @@ document.addEventListener('click', e => {
   /* today */
   case 'attOd': { const el = $('#odue') || $('#tasklist'); if (el) el.scrollIntoView({behavior:'smooth', block:'center'}); const ob = $('#odue [data-act=odOpen]'); if (ob) ob.click(); return; }
   case 'attPerson': location.hash = '#people'; setTimeout(() => { const p = peopleL().find(y => y.id === id); if (p) personSheet(p); }, 150); return;
-  case 'attChat': location.hash = '#people'; setTimeout(() => chatOpen(id), 150); return;
+  case 'attCourse': STU.open = 'c:' + id; STU.ctab = 'schedule'; location.hash = '#studies'; return;
+  case 'attMs': STU.open = 'm:' + id; STU.tab = 'mss'; location.hash = '#studies'; return;
+  case 'attChat': location.hash = '#circles'; setTimeout(() => chatOpen(id), 150); return;
   case 'attGo': { const el = $(id); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); return; }
  }
 });
@@ -3689,130 +3697,18 @@ var cRead = (() => { try { return JSON.parse(localStorage.getItem('circRead')) |
 function cReadSave() { try { localStorage.setItem('circRead', JSON.stringify(cRead)); } catch (e) {} }
 var db = () => firebase.firestore();
 function myName() { const u = fuser || {}; return String(u.displayName || S.settings.name || (u.email || '').split('@')[0] || 'Me').slice(0, 40); }
-function circStart() {
- if (!fuser || typeof firebase === 'undefined' || !firebase.firestore) return;
- if (CIRC.uid === fuser.uid) return;
- circStop(); CIRC.uid = fuser.uid; CIRC.name = myName();
- try {
-  CIRC.unsub = db().collection('circles').where('members', 'array-contains', CIRC.uid).onSnapshot(s => {
-   CIRC.list = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a, b) => (b.last || b.created || 0) - (a.last || a.created || 0));
-   const ids = new Set(CIRC.list.map(c => c.id));
-   Object.keys(CIRC.msub).forEach(id => { if (!ids.has(id)) { CIRC.msub[id](); delete CIRC.msub[id]; delete CIRC.msgs[id]; } });
-   CIRC.list.forEach(c => { if (!CIRC.msub[c.id]) circListen(c.id); });
-   circUI(); circJoinCheck();
-  }, e => { CIRC.err = e.code === 'permission-denied' ? 'rules' : 'net'; circUI(); });
- } catch (e) { CIRC.err = 'net'; }
-}
 function circStop() { if (CIRC.unsub) CIRC.unsub(); Object.values(CIRC.msub).forEach(f => f()); Object.assign(CIRC, {uid:'', list:[], unsub:null, msgs:{}, msub:{}, err:''}); }
-function circListen(id) {
- CIRC.first[id] = true;
- CIRC.msub[id] = db().collection('circles').doc(id).collection('msgs').orderBy('ts').limitToLast(80).onSnapshot(s => {
-  const prev = CIRC.msgs[id] || [], seen = new Set(prev.map(m => m.id));
-  CIRC.msgs[id] = s.docs.map(d => ({id:d.id, pend:d.metadata && d.metadata.hasPendingWrites, ...d.data()}));
-  if (!CIRC.first[id]) { const nw = CIRC.msgs[id].filter(m => !seen.has(m.id) && m.uid !== CIRC.uid); if (nw.length && CIRC.open !== id) { const c = CIRC.list.find(x => x.id === id); toast(`${nw[nw.length - 1].name || 'Someone'} in ${c ? c.name : 'a circle'}: ${clip(msgPreview(nw[nw.length - 1]), 60)}`); } }
-  CIRC.first[id] = false;
-  if (CIRC.open === id) { chatMsgs(); cRead[id] = Date.now(); cReadSave(); }
-  circUI();
- }, () => {});
-}
 var unread = id => (CIRC.msgs[id] || []).filter(m => m.uid !== CIRC.uid && (m.ts || 0) > (cRead[id] || 0)).length;
 function msgPreview(m) { if (!m) return ''; const k = {event:'Shared an event', book:'Shared a book', paper:'Shared a paper', opp:'Shared an opportunity', plan:'Shared a plan', link:'Shared a link'}; return m.kind && m.kind !== 'text' ? (k[m.kind] || 'Shared something') + ': ' + ((m.data && (m.data.t || m.data.title)) || '') : m.text || ''; }
-function circUI() {
- const el = $('#circList'); if (!el || !V26) return;
- if (!fuser) { el.innerHTML = `<div class="lempty sm">${icon('people')}<p>Circles are small group chats with friends. Sign in under Settings, Sync between devices, then create a circle and invite people with a link.</p></div><a class="btn sm" href="#settings" style="margin-top:8px">Go to sign in</a>`; return; }
- if (CIRC.err === 'rules') { el.innerHTML = `<p class="err">Circles need one more setup step: update the database rules in Firebase (README, step 8). Your planner keeps working meanwhile.</p>`; return; }
- el.innerHTML = (CIRC.list.length ? CIRC.list.map(c => { const ms = CIRC.msgs[c.id] || [], lm = ms[ms.length - 1], u = unread(c.id); return `<button class="circ" data-x="chatOpen" data-id="${esc(c.id)}"><i class="cav" style="--h:${hue(c.name)}">${esc(initials(c.name))}</i><span><b>${esc(c.name)}</b><small>${lm ? esc((lm.uid === CIRC.uid ? 'You' : (lm.name || '').split(' ')[0]) + ': ' + clip(msgPreview(lm), 50)) : (c.members || []).length + ' member' + ((c.members || []).length > 1 ? 's' : '') + ' · say salaam'}</small></span>${u ? `<em class="ubadge">${u}</em>` : ''}</button>`; }).join('') : `<div class="lempty sm">${icon('people')}<p>No circles yet. Make one for your friends, your study group or BaoHope, then invite people with a link.</p></div>`) + `<div class="row" style="margin-top:10px;gap:8px"><button class="btn sm p" data-x="circNew">${icon('plus')} New circle</button><button class="btn sm" data-x="circJoinAsk">Join with a code</button></div>`;
- const tot = CIRC.list.reduce((n, c) => n + unread(c.id), 0);
- $$('.nav a[data-p=people], .navmore').forEach(a => a.classList.toggle('dot', tot > 0));
- if (page === 'today' && CIRC.lastTot !== tot) newToday(); CIRC.lastTot = tot;
-}
-function newCode() { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(10)); r.forEach(v => s += a[v % a.length]); return s; }
+function newCode() { const a = 'abcdefghjkmnpqrstuvwyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(10)); r.forEach(v => s += a[v % a.length]); return s; }
 async function circCreate(name, desc) {
  try {
   const ref = await db().collection('circles').add({name:name.slice(0, 50), desc:(desc || '').slice(0, 200), owner:CIRC.uid, members:[CIRC.uid], names:{[CIRC.uid]:myName()}, created:Date.now(), last:Date.now()});
   toast('Circle created. Invite your people.'); closeSheet(); setTimeout(() => chatOpen(ref.id), 300); setTimeout(() => inviteSheet(ref.id), 700);
  } catch (e) { toast(e.code === 'permission-denied' ? 'Update the database rules first (README, step 8).' : 'Could not create the circle. Check your connection.'); }
 }
-async function inviteLink(gid) {
- const c = CIRC.list.find(x => x.id === gid); if (!c) return '';
- if (CIRC.inv && CIRC.inv[gid]) return CIRC.inv[gid];
- const code = newCode();
- await db().collection('invites').doc(code).set({gid, by:CIRC.uid, name:c.name, at:Date.now()});
- CIRC.inv = CIRC.inv || {}; CIRC.inv[gid] = code;
- return code;
-}
-async function inviteSheet(gid) {
- const c = CIRC.list.find(x => x.id === gid); if (!c) return;
- sheet('Invite to ' + c.name, '<p class="loading">Making an invite link</p>');
- let code = '';
- try { code = await inviteLink(gid); } catch (e) { const b = $('#xsheet .xbd'); if (b) b.innerHTML = '<p class="err">Could not make an invite. Check your connection, or update the database rules (README, step 8).</p>'; return; }
- const url = location.origin + location.pathname + '#join=' + code, msg = `Assalamu alaikum! Join my circle "${c.name}" on my Daily Planner: ${url}\nOr open the app, go to People, Join with a code, and enter ${code}`;
- const b = $('#xsheet .xbd'); if (!b) return;
- b.innerHTML = `<div class="invbox"><span>Invite code</span><b>${esc(code)}</b></div><p class="note" style="margin:0">Anyone with this link or code can join after signing in. Friends need the same app link: ${esc(location.origin + location.pathname)}</p><div class="row xact"><button class="btn p" data-x="invShare" data-t="${esc(msg)}">${icon('share')} Share invite</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${icon('chat')} WhatsApp</a><button class="btn" data-x="invCopy" data-t="${esc(msg)}">Copy</button></div>`;
-}
-function circJoinCheck() {
- const code = sessionStorage.getItem('joinCode'); if (!code || !fuser || CIRC.joinTried) return;
- CIRC.joinTried = true; joinSheet(code);
-}
-async function joinSheet(code) {
- code = String(code || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
- if (!fuser) { sessionStorage.setItem('joinCode', code); sheet('Join a circle', `<p>Sign in first, then the invite opens by itself.</p><a class="btn p" href="#settings" data-x="close">Go to sign in</a>`); return; }
- sheet('Join a circle', '<p class="loading">Checking the invite</p>');
- let inv = null;
- try { const s = await db().collection('invites').doc(code).get(); inv = s.exists ? s.data() : null; } catch (e) {}
- const b = $('#xsheet .xbd'); if (!b) return;
- if (!inv) { sessionStorage.removeItem('joinCode'); b.innerHTML = '<p class="err">This invite was not found. Ask for a new link.</p>'; return; }
- if (CIRC.list.some(c => c.id === inv.gid)) { sessionStorage.removeItem('joinCode'); closeSheet(); chatOpen(inv.gid); return; }
- b.innerHTML = `<div class="xbook"><i class="cav" style="--h:${hue(inv.name)}">${esc(initials(inv.name))}</i><div><b>${esc(inv.name)}</b><span>You were invited to this circle</span></div></div><button class="btn p wide" data-x="joinGo" data-code="${esc(code)}" data-gid="${esc(inv.gid)}">Join circle</button>`;
-}
-async function joinGo(code, gid) {
- try {
-  await db().collection('circles').doc(gid).update({members:firebase.firestore.FieldValue.arrayUnion(CIRC.uid), ['names.' + CIRC.uid]:myName(), joinCode:code});
-  sessionStorage.removeItem('joinCode'); closeSheet(); toast('You joined the circle');
-  await db().collection('circles').doc(gid).collection('msgs').add({uid:CIRC.uid, name:myName(), kind:'text', text:'Assalamu alaikum, I just joined.', ts:Date.now()});
-  setTimeout(() => chatOpen(gid), 400);
- } catch (e) { toast('Could not join. The invite may be old, or the database rules need updating.'); }
-}
 /* chat screen */
-function chatOpen(id) {
- const c = CIRC.list.find(x => x.id === id); if (!c) { toast('Circle not loaded yet'); return; }
- CIRC.open = id; cRead[id] = Date.now(); cReadSave();
- const el = $('#chat'); el.hidden = false; document.body.classList.add('reading');
- $('#chT').textContent = c.name; $('#chS').textContent = Object.values(c.names || {}).slice(0, 6).join(', ') + ((c.members || []).length > 6 ? ' +' + ((c.members || []).length - 6) : '');
- $('#chAv').textContent = initials(c.name); $('#chAv').style.setProperty('--h', hue(c.name));
- if (!history.state || !history.state.chat) history.pushState({chat:1}, '');
- chatMsgs(true); circUI();
-}
-function chatClose(fromPop) { if ($('#chat').hidden) return; $('#chat').hidden = true; document.body.classList.remove('reading'); CIRC.open = ''; if (!fromPop && history.state && history.state.chat) history.back(); circUI(); }
 function linkify(s) { return esc(s).replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.length > 50 ? u.slice(0, 48) + '\u2026' : u}</a>`).replace(/\n/g, '<br>'); }
-function shareCard(m) {
- const d = m.data || {};
- if (m.kind === 'event') return `<div class="scard ev"><i>${icon('clock')}</i><div><em>Event</em><b>${esc(d.t || '')}</b><span>${esc(niceDay(d.date || todayKey()))}${d.s != null ? ' · ' + fmtT(d.s) + (d.e ? ' to ' + fmtT(d.e) : '') : ''}</span></div>${m.uid !== CIRC.uid ? `<button class="btn sm" data-x="scAddEv" data-m="${esc(m.id)}">Add to my plan</button>` : ''}</div>`;
- if (m.kind === 'book') return `<div class="scard bk2">${coverHTML(d, 'sm')}<div><em>Book</em><b>${esc(d.t || '')}</b><span>${esc(d.a || '')}</span></div><div class="row">${d.ia ? `<button class="btn sm" data-x="scRead" data-m="${esc(m.id)}">Read</button>` : ''}<button class="btn sm" data-x="scShelf" data-m="${esc(m.id)}">Add to shelf</button></div></div>`;
- if (m.kind === 'paper' || m.kind === 'opp' || m.kind === 'link') return `<div class="scard ${m.kind}"><i>${icon(m.kind === 'opp' ? 'flag' : m.kind === 'paper' ? 'book' : 'link')}</i><div><em>${m.kind === 'opp' ? 'Opportunity' : m.kind === 'paper' ? 'Paper' : 'Link'}</em><b>${esc(d.title || d.t || '')}</b><span>${esc([d.sub, d.due ? 'Due ' + niceDay(d.due) : ''].filter(Boolean).join(' · '))}</span></div><div class="row">${/^https:\/\//.test(d.url || '') ? `<a class="btn sm" href="${esc(d.url)}" target="_blank" rel="noopener">Open</a>` : ''}${m.kind === 'paper' ? `<button class="btn sm" data-x="scSave" data-m="${esc(m.id)}">Save</button>` : m.kind === 'opp' ? `<button class="btn sm" data-x="scTrack" data-m="${esc(m.id)}">Track it</button>` : ''}</div></div>`;
- if (m.kind === 'plan') return `<div class="scard plan"><em>${esc(niceDay(d.date || todayKey()))}</em><b>${esc(d.title || 'Plan')}</b>${(d.items || []).slice(0, 8).map(q => `<div class="pli"><span>${fmtT(q[0])}</span>${esc(q[2])}</div>`).join('') || '<div class="pli">An open day</div>'}${(d.items || []).length > 8 ? `<small>+${d.items.length - 8} more</small>` : ''}</div>`;
- return '';
-}
-function chatMsgs(jump) {
- const box = $('#chMsgs'), id = CIRC.open; if (!box || !id) return;
- const ms = CIRC.msgs[id] || [], c = CIRC.list.find(x => x.id === id) || {};
- const near = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
- let last = '', h = '';
- ms.forEach((m, i) => {
-  const dk = m.ts ? key(new Date(m.ts)) : ''; if (dk && dk !== last) { h += `<div class="chday">${esc(niceDay(dk))}</div>`; last = dk; }
-  const me = m.uid === CIRC.uid, prevSame = i && ms[i - 1].uid === m.uid && (m.ts - ms[i - 1].ts) < 5 * 60000;
-  h += `<div class="msg ${me ? 'me' : ''} ${prevSame ? 'cont' : ''} ${m.pend ? 'pend' : ''}">${!me && !prevSame ? `<i class="mav" style="--h:${hue(m.name || m.uid)}">${esc(initials(m.name || '?'))}</i>` : '<i class="mav sp"></i>'}<div class="mb">${!me && !prevSame ? `<b class="mn">${esc(m.name || 'Member')}</b>` : ''}${m.kind && m.kind !== 'text' ? shareCard(m) : ''}${m.text ? `<p>${linkify(m.text)}</p>` : ''}<small>${m.ts ? fmtT(new Date(m.ts).getHours() * 60 + new Date(m.ts).getMinutes()) : ''}${m.pend ? ' · sending' : ''}${me ? ` <button class="mdel" data-x="msgDel" data-m="${esc(m.id)}" aria-label="Delete message">&times;</button>` : ''}</small></div></div>`;
- });
- box.innerHTML = h || `<div class="chempty"><b>Start the conversation</b><span>Say salaam, share an event from your plan, a book, a paper or a scholarship. Tap + to share.</span><button class="btn sm" data-x="invOpen">Invite people</button></div>`;
- if (jump || near) box.scrollTop = box.scrollHeight;
-}
-async function sendMsg(o) {
- const id = CIRC.open; if (!id || !CIRC.uid) return;
- const m = {uid:CIRC.uid, name:myName(), kind:o.kind || 'text', ts:Date.now()};
- if (o.text) m.text = String(o.text).slice(0, 4000);
- if (o.data) m.data = JSON.parse(JSON.stringify(o.data));
- try { db().collection('circles').doc(id).collection('msgs').add(m).catch(() => toast('Message not sent. Check your connection.')); db().collection('circles').doc(id).update({last:m.ts}).catch(() => {}); } catch (e) { toast('Message not sent'); }
-}
 function pickSheet(kind) {
  let rows = [], title = '';
  const tk = todayKey();
@@ -3826,12 +3722,6 @@ function pickSheet(kind) {
 function shareMenu() {
  sheet('Share in this circle', `<div class="morel">${[['event', 'An event from my plan', 'Friends can add it to their plan', IC.clock], ['plan', 'My plan for today', 'Your schedule as a card', IC.task], ['book', 'A book from my shelf', 'They can add it to their shelf', IC.book], ['paper', 'A paper I saved', 'From Explore', IC.book], ['opp', 'A scholarship, call or deadline', 'From your tracker and Explore', IC.flag], ['link', 'A link', 'Any article, event page or form', IC.link]].map(o => `<button type="button" data-x="shPick" data-k="${o[0]}"><svg viewBox="0 0 24 24" class="i">${o[3]}</svg><span><b>${o[1]}</b><small>${o[2]}</small></span></button>`).join('')}</div>`);
 }
-function circInfo(id) {
- const c = CIRC.list.find(x => x.id === id); if (!c) return;
- const own = c.owner === CIRC.uid;
- sheet(c.name, `<form id="circF" class="xform" data-id="${esc(id)}">${own ? `<label class="xlab">Name<input name="name" value="${esc(c.name)}" maxlength="50" required></label><label class="xlab">About<input name="desc" value="${esc(c.desc || '')}" maxlength="200"></label><button class="btn p">Save</button>` : c.desc ? `<p>${esc(c.desc)}</p>` : ''}<p class="xl">Members</p><div class="mems">${(c.members || []).map(u => `<span><i class="mav" style="--h:${hue((c.names || {})[u] || u)}">${esc(initials((c.names || {})[u] || '?'))}</i>${esc((c.names || {})[u] || 'Member')}${u === c.owner ? ' <small>owner</small>' : ''}${own && u !== CIRC.uid ? ` <button type="button" class="linkb danger" data-x="memRm" data-u="${esc(u)}" data-id="${esc(id)}">Remove</button>` : ''}</span>`).join('')}</div><button type="button" class="btn" data-x="invOpen">${icon('plus')} Invite people</button><div class="row" style="justify-content:space-between;margin-top:6px">${own ? `<button type="button" class="linkb danger" data-x="circDel" data-id="${esc(id)}">Delete circle</button>` : `<button type="button" class="linkb danger" data-x="circLeave" data-id="${esc(id)}">Leave circle</button>`}</div></form>`);
-}
-
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
  const b = e.target.closest('[data-x]'); if (!b) return;
@@ -3869,10 +3759,10 @@ document.addEventListener('click', e => {
   case 'shPick': { const k = b.dataset.k; if (k === 'plan') { const tk = todayKey(); sendMsg({kind:'plan', data:{date:tk, title:'My plan for ' + niceDay(tk), items:planItems(tk).map(q => [q.s, q.e, q.t])}}); closeSheet(); return; } if (k === 'link') { sheet('Share a link', `<form id="lnkF" class="xform"><label class="xlab">Link<input name="url" type="url" required placeholder="https://"></label><label class="xlab">Title<input name="t" required maxlength="140"></label><p class="xl">What is it</p>${radios('kind', [['link', 'Link'], ['paper', 'Paper'], ['opp', 'Scholarship or call'], ['event', 'Event page']], 'link')}<button class="btn p wide">Share</button></form>`); return; } pickSheet(k); return; }
   case 'pickGo': { const r = (CIRC.pick || [])[+b.dataset.i]; if (!r) return; sendMsg({kind:b.dataset.k, data:r.data}); closeSheet(); return; }
   case 'msgDel': { const id = CIRC.open, mid = b.dataset.m; ask2('Delete this message?', 'Delete', 'Keep').then(ok => { if (ok) db().collection('circles').doc(id).collection('msgs').doc(mid).delete().catch(() => toast('Could not delete')); }); return; }
-  case 'scAddEv': { const m = (CIRC.msgs[CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; const k = d.date || todayKey(), D = day(k); if ((D.blocks || []).some(y => y.t === d.t && y.s === d.s)) { toast('Already in your plan'); return; } D.blocks.push({id:uid(), t:String(d.t).slice(0, 120), s:+d.s || 540, e:+d.e || (+d.s || 540) + 60, c:'Meeting'}); touch('d' + k); toast('Added to your plan for ' + niceDay(k), false, k); renderToday(); return; }
-  case 'scShelf': case 'scRead': { const m = (CIRC.msgs[CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; if (x === 'scShelf') { addBook({...d, src:d.ia ? 'ia' : d.ol ? 'ol' : 'manual', st:'want'}); return; } const have = shelfL().find(y => y.ia === d.ia); chatClose(); setTimeout(() => { if (have) bkRead(have); else readTemp({...d, id:'tmp', st:'want', kind:'book', cat:d.cat || 'other'}); }, 200); return; }
-  case 'scSave': { const m = (CIRC.msgs[CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; const L = S.settings.list || (S.settings.list = []); if (L.some(y => y.url === d.url && y.title === d.title)) { toast('Already saved'); return; } L.unshift({id:'p' + uid(), kind:'paper', title:d.title, sub:d.sub || '', img:'', url:d.url || '', done:false}); touch('settings'); toast('Saved to Explore, Saved'); return; }
-  case 'scTrack': { const m = (CIRC.msgs[CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; S.settings.research = [...(S.settings.research || []), {id:uid(), created:todayKey(), type:'application', status:'Idea', title:String(d.title).slice(0, 200), venue:clip(String(d.sub || ''), 120), due:d.due || '', link:/^https:\/\//.test(d.url || '') ? d.url : '', notes:'Shared in a circle', log:[{s:'Idea', d:todayKey()}]}]; touch('settings'); toast('Added to your research tracker'); return; }
+  case 'scAddEv': { const m = (CIRC.msgs[b.dataset.g || CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; const k = d.date || todayKey(), D = day(k); if ((D.blocks || []).some(y => y.t === d.t && y.s === d.s)) { toast('Already in your plan'); return; } D.blocks.push({id:uid(), t:String(d.t).slice(0, 120), s:+d.s || 540, e:+d.e || (+d.s || 540) + 60, c:'Meeting'}); touch('d' + k); toast('Added to your plan for ' + niceDay(k), false, k); renderToday(); return; }
+  case 'scShelf': case 'scRead': { const m = (CIRC.msgs[b.dataset.g || CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; if (x === 'scShelf') { addBook({...d, src:d.ia ? 'ia' : d.ol ? 'ol' : 'manual', st:'want'}); return; } const have = shelfL().find(y => y.ia === d.ia); chatClose(); setTimeout(() => { if (have) bkRead(have); else readTemp({...d, id:'tmp', st:'want', kind:'book', cat:d.cat || 'other'}); }, 200); return; }
+  case 'scSave': { const m = (CIRC.msgs[b.dataset.g || CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; const L = S.settings.list || (S.settings.list = []); if (L.some(y => y.url === d.url && y.title === d.title)) { toast('Already saved'); return; } L.unshift({id:'p' + uid(), kind:'paper', title:d.title, sub:d.sub || '', img:'', url:d.url || '', done:false}); touch('settings'); toast('Saved to Explore, Saved'); return; }
+  case 'scTrack': { const m = (CIRC.msgs[b.dataset.g || CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; S.settings.research = [...(S.settings.research || []), {id:uid(), created:todayKey(), type:'application', status:'Idea', title:String(d.title).slice(0, 200), venue:clip(String(d.sub || ''), 120), due:d.due || '', link:/^https:\/\//.test(d.url || '') ? d.url : '', notes:'Shared in a circle', log:[{s:'Idea', d:todayKey()}]}]; touch('settings'); toast('Added to your research tracker'); return; }
   case 'memRm': { const gid = b.dataset.id, u = b.dataset.u; ask2('Remove this member?', 'Remove', 'Keep').then(ok => { if (ok) db().collection('circles').doc(gid).update({members:firebase.firestore.FieldValue.arrayRemove(u)}).then(() => { closeSheet(); toast('Removed'); }, () => toast('Could not remove')); }); return; }
   case 'circLeave': { const gid = b.dataset.id; ask2('Leave this circle?', 'Leave', 'Stay').then(ok => { if (!ok) return; db().collection('circles').doc(gid).update({members:firebase.firestore.FieldValue.arrayRemove(CIRC.uid)}).then(() => { closeSheet(); chatClose(); toast('You left the circle'); }, () => toast('Could not leave')); }); return; }
   case 'circDel': { const gid = b.dataset.id; ask2('Delete this circle for everyone? Messages will no longer be visible.', 'Delete', 'Keep').then(ok => { if (!ok) return; db().collection('circles').doc(gid).delete().then(() => { closeSheet(); chatClose(); toast('Circle deleted'); }, () => toast('Could not delete')); }); return; }
@@ -3906,7 +3796,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('keydown', e => { if (e.target.id === 'chIn' && e.key === 'Enter' && !e.shiftKey && matchMedia('(min-width:700px)').matches) { e.preventDefault(); $('#chF2').requestSubmit(); } });
 addEventListener('popstate', () => { if (!$('#chat').hidden) chatClose(true); });
-function joinFromHash() { const m = location.hash.match(/^#join=([a-z0-9]+)/i); if (!m) return; sessionStorage.setItem('joinCode', m[1].toLowerCase()); CIRC.joinTried = false; history.replaceState(null, '', location.pathname + location.search + '#people'); route(); circJoinCheck(); if (!fuser) setTimeout(() => { if (!fuser) joinSheet(m[1]); }, 2500); }
+function joinFromHash() { const m = location.hash.match(/^#join=([a-z0-9]+)/i); if (!m) return; CIRC.joinTried = true; history.replaceState(null, '', location.pathname + location.search + '#circles'); route(); setTimeout(() => joinSheet(m[1]), 50); }
 addEventListener('hashchange', joinFromHash);
 setInterval(() => { if (fuser && CIRC.uid !== fuser.uid) circStart(); if (!fuser && CIRC.uid) { circStop(); circUI(); } }, 1500);
 addEventListener('pagehide', () => { auFlush(); auSavePos(); });
@@ -3914,5 +3804,545 @@ V26 = true;
 joinFromHash();
 if (page === 'deen') renderListen();
 if (page === 'people') circUI();
+
+
+/* ===================== v27: circles page, interactive chat, invite links, synced book files ===================== */
+var V27 = false;
+var REACTS = [['like', '\u{1F44D}'], ['love', '\u2764\uFE0F'], ['haha', '\u{1F602}'], ['wow', '\u{1F62E}'], ['sad', '\u{1F622}'], ['pray', '\u{1F932}']];
+var CUI = {tab:'chats', q:'', fil:'all', reply:null, seenAt:0};
+function circStart() {
+ if (!fuser || typeof firebase === 'undefined' || !firebase.firestore) return;
+ if (CIRC.uid === fuser.uid) return;
+ circStop(); CIRC.uid = fuser.uid; CIRC.name = myName();
+ try {
+  CIRC.unsub = db().collection('circles').where('members', 'array-contains', CIRC.uid).onSnapshot(s => {
+   CIRC.list = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a, b) => (b.last || b.created || 0) - (a.last || a.created || 0));
+   const ids = new Set(CIRC.list.map(c => c.id));
+   Object.keys(CIRC.msub).forEach(id => { if (!ids.has(id)) { CIRC.msub[id](); delete CIRC.msub[id]; delete CIRC.msgs[id]; } });
+   CIRC.list.forEach(c => { if (!CIRC.msub[c.id]) circListen(c.id); });
+   CIRC.err = ''; circUI(); circJoinCheck();
+   if (CIRC.open) chatHead();
+  }, e => { CIRC.err = e.code === 'permission-denied' ? 'rules' : 'net'; circUI(); });
+ } catch (e) { CIRC.err = 'net'; }
+}
+function circListen(id) {
+ CIRC.first[id] = true;
+ CIRC.msub[id] = db().collection('circles').doc(id).collection('msgs').orderBy('ts').limitToLast(100).onSnapshot({includeMetadataChanges:true}, s => {
+  const prev = CIRC.msgs[id] || [], seen = new Set(prev.map(m => m.id));
+  CIRC.msgs[id] = s.docs.map(d => ({id:d.id, pend:!!(d.metadata && d.metadata.hasPendingWrites), ...d.data()}));
+  if (!CIRC.first[id]) { const nw = CIRC.msgs[id].filter(m => !seen.has(m.id) && m.uid !== CIRC.uid); if (nw.length && CIRC.open !== id) { const c = CIRC.list.find(x => x.id === id); toast(`${nw[nw.length - 1].name || 'Someone'} in ${c ? c.name : 'a circle'}: ${clip(msgPreview(nw[nw.length - 1]), 60)}`); } }
+  CIRC.first[id] = false;
+  if (CIRC.open === id) { chatMsgs(); cRead[id] = Date.now(); cReadSave(); markSeen(); }
+  circUI();
+ }, () => {});
+}
+function markSeen(force) {
+ const id = CIRC.open; if (!id || document.hidden) return;
+ if (!force && Date.now() - CUI.seenAt < 15000) return; CUI.seenAt = Date.now();
+ db().collection('circles').doc(id).update({['seen.' + CIRC.uid]:Date.now()}).catch(() => {});
+}
+var whenLabel = ts => { if (!ts) return ''; const d = new Date(ts), k = key(d); return k === todayKey() ? fmtT(d.getHours() * 60 + d.getMinutes()) : k === addDays(todayKey(), -1) ? 'Yesterday' : (todayKey().slice(0, 4) === k.slice(0, 4) ? d.toLocaleDateString('en-US', {month:'short', day:'numeric'}) : k); };
+function circUI() {
+ if (!V26) return;
+ const tot = CIRC.list.reduce((n, c) => n + unread(c.id), 0);
+ $$('.nav a[data-p=circles], .navmore').forEach(a => a.classList.toggle('dot', tot > 0));
+ const pl = $('#circLink'); if (pl) pl.innerHTML = `<a class="circlink" href="#circles"><i>${icon('chat')}</i><span><b>Circles</b><small>${!fuser ? 'Group chats with friends. Sign in to start.' : CIRC.list.length ? CIRC.list.length + ' circle' + (CIRC.list.length > 1 ? 's' : '') + (tot ? ' · ' + tot + ' new message' + (tot > 1 ? 's' : '') : '') : 'Create a circle and invite friends'}</small></span>${tot ? `<em class="ubadge">${tot}</em>` : ''}<svg viewBox="0 0 24 24" class="i chev"><path d="M9 5l7 7-7 7"/></svg></a>`;
+ if (page === 'today' && CIRC.lastTot !== tot) newToday(); CIRC.lastTot = tot;
+ if (page === 'circles') renderCircles();
+}
+function renderCircles() {
+ const el = $('#circList'); if (!el || !V27) return;
+ const tot = CIRC.list.reduce((n, c) => n + unread(c.id), 0);
+ $('#cirSum').textContent = !fuser ? 'Group chats with your friends, family and teams.' : CIRC.list.length ? `${CIRC.list.length} circle${CIRC.list.length > 1 ? 's' : ''}${tot ? ', ' + tot + ' unread' : ''}` : 'Start a circle and invite your people.';
+ $('#cirActs').hidden = !fuser;
+ $$('#cirSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === CUI.tab));
+ $('#cirChats').hidden = CUI.tab !== 'chats'; $('#cirShared').hidden = CUI.tab !== 'shared';
+ if (!fuser) { el.innerHTML = `<div class="cempty"><svg viewBox="0 0 120 80" class="cill"><circle cx="40" cy="34" r="16"/><circle cx="80" cy="34" r="16"/><circle cx="60" cy="24" r="18"/><path d="M14 78a26 26 0 0 1 52 0M54 78a26 26 0 0 1 52 0M30 78a30 30 0 0 1 60 0"/></svg><b>Chat with your people</b><p>Circles are private group chats inside your planner. Share events from your plan, books, papers and scholarships with friends.</p><button class="btn p" data-x="circSignIn">Sign in with Google</button><a class="linkb" href="#settings">Use email and password instead</a></div>`; return; }
+ if (CIRC.err === 'rules') { el.innerHTML = `<p class="err" style="padding:16px">Circles need the database rules from README step 8. Paste them in Firebase, Firestore, Rules, then reopen this page.</p>`; return; }
+ if (CUI.tab === 'shared') { renderShared(); return; }
+ const q = CUI.q.toLowerCase(), L = CIRC.list.filter(c => !q || c.name.toLowerCase().includes(q));
+ el.innerHTML = CIRC.list.length ? (L.length ? L.map(c => { const ms = CIRC.msgs[c.id] || [], lm = ms[ms.length - 1], u = unread(c.id), who = lm ? (lm.uid === CIRC.uid ? 'You' : String(lm.name || '').split(' ')[0]) : ''; return `<button class="cirow ${u ? 'un' : ''}" data-x="chatOpen" data-id="${esc(c.id)}">${cAvatar(c)}<span class="crm"><span class="crt"><b>${esc(c.name)}</b><small>${esc(whenLabel(lm ? lm.ts : c.created))}</small></span><span class="crp"><small>${lm ? esc(who + ': ' + clip(msgPreview(lm), 70)) : esc((c.members || []).length + ' member' + ((c.members || []).length > 1 ? 's' : '') + '. Say salaam.')}</small>${u ? `<em class="ubadge">${u}</em>` : ''}</span></span></button>`; }).join('') : '<p class="empty" style="padding:16px">No circle with that name.</p>') : `<div class="cempty"><svg viewBox="0 0 120 80" class="cill"><circle cx="40" cy="34" r="16"/><circle cx="80" cy="34" r="16"/><circle cx="60" cy="24" r="18"/><path d="M14 78a26 26 0 0 1 52 0M54 78a26 26 0 0 1 52 0M30 78a30 30 0 0 1 60 0"/></svg><b>No circles yet</b><p>Make one for your PhD friends, your study group, family or BaoHope, then send the invite link.</p><div class="row" style="justify-content:center;gap:8px"><button class="btn p" data-x="circNew">${icon('plus')} New circle</button><button class="btn" data-x="circJoinAsk">Join with a code</button></div></div>`;
+}
+function cAvatar(c, cls) { const n = (c.members || []).length; return `<span class="cav2 ${cls || ''}" style="--h:${hue(c.name)}"><i>${esc(initials(c.name))}</i>${n > 1 ? `<em>${n}</em>` : ''}</span>`; }
+function sharedItems() { const out = []; CIRC.list.forEach(c => (CIRC.msgs[c.id] || []).forEach(m => { if (m.kind && m.kind !== 'text') out.push([c, m]); })); return out.sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0)); }
+function renderShared() {
+ const F = [['all', 'All'], ['event', 'Events'], ['book', 'Books'], ['paper', 'Papers'], ['opp', 'Opportunities'], ['plan', 'Plans']];
+ $('#shFil').innerHTML = F.map(f => `<button data-x="shFil" data-f="${f[0]}" class="${CUI.fil === f[0] ? 'on' : ''}">${f[1]}</button>`).join('');
+ const L = sharedItems().filter(([c, m]) => CUI.fil === 'all' || m.kind === CUI.fil || (CUI.fil === 'paper' && m.kind === 'link'));
+ $('#shFeed').innerHTML = L.length ? L.slice(0, 60).map(([c, m]) => `<div class="shitem"><div class="shh">${cAvatar(c, 'sm')}<span><b>${esc(m.uid === CIRC.uid ? 'You' : m.name || 'Member')}</b> shared in <button class="linkb" data-x="chatOpen" data-id="${esc(c.id)}">${esc(c.name)}</button></span><small>${esc(whenLabel(m.ts))}</small></div>${shareCard(m, c.id, true)}</div>`).join('') : `<div class="cempty sm"><b>Nothing shared yet</b><p>Events, books, papers and opportunities shared in your circles collect here so they are easy to find later.</p></div>`;
+}
+function shareCard(m, gid, feed) {
+ const d = m.data || {}, other = m.uid !== CIRC.uid || feed, g = esc(gid || CIRC.open), mid = esc(m.id);
+ if (m.kind === 'event') return `<div class="scard ev"><i>${icon('clock')}</i><div><em>Event</em><b>${esc(d.t || '')}</b><span>${esc(niceDay(d.date || todayKey()))}${d.s != null ? ' · ' + fmtT(d.s) + (d.e ? ' to ' + fmtT(d.e) : '') : ''}</span></div>${other ? `<button class="btn sm" data-x="scAddEv" data-g="${g}" data-m="${mid}">Add to my plan</button>` : ''}</div>`;
+ if (m.kind === 'book') return `<div class="scard bk2">${coverHTML(d, 'sm')}<div><em>Book</em><b>${esc(d.t || '')}</b><span>${esc(d.a || '')}</span></div><div class="row">${d.ia ? `<button class="btn sm" data-x="scRead" data-g="${g}" data-m="${mid}">Read</button>` : ''}${other ? `<button class="btn sm" data-x="scShelf" data-g="${g}" data-m="${mid}">Add to shelf</button>` : ''}</div></div>`;
+ if (m.kind === 'paper' || m.kind === 'opp' || m.kind === 'link') return `<div class="scard ${m.kind}"><i>${icon(m.kind === 'opp' ? 'flag' : m.kind === 'paper' ? 'book' : 'link')}</i><div><em>${m.kind === 'opp' ? 'Opportunity' : m.kind === 'paper' ? 'Paper' : d.sub === 'Event' ? 'Event page' : 'Link'}</em><b>${esc(d.title || d.t || '')}</b><span>${esc([d.sub !== 'Event' ? d.sub : '', d.due ? 'Due ' + niceDay(d.due) : ''].filter(Boolean).join(' · '))}</span></div><div class="row">${/^https:\/\//.test(d.url || '') ? `<a class="btn sm" href="${esc(d.url)}" target="_blank" rel="noopener">Open</a>` : ''}${other && m.kind === 'paper' ? `<button class="btn sm" data-x="scSave" data-g="${g}" data-m="${mid}">Save</button>` : other && m.kind === 'opp' ? `<button class="btn sm" data-x="scTrack" data-g="${g}" data-m="${mid}">Track it</button>` : ''}</div></div>`;
+ if (m.kind === 'plan') return `<div class="scard plan"><em>${esc(niceDay(d.date || todayKey()))}</em><b>${esc(d.title || 'Plan')}</b>${(d.items || []).slice(0, 8).map(q => `<div class="pli"><span>${fmtT(q[0])}</span>${esc(q[2])}</div>`).join('') || '<div class="pli">An open day</div>'}${(d.items || []).length > 8 ? `<small>+${d.items.length - 8} more</small>` : ''}</div>`;
+ return '';
+}
+var findMsg = (g, mid) => (CIRC.msgs[g] || []).find(y => y.id === mid);
+/* chat */
+function chatHead() {
+ const c = CIRC.list.find(x => x.id === CIRC.open); if (!c) return;
+ const names = (c.members || []).filter(u => u !== CIRC.uid).map(u => String((c.names || {})[u] || 'Member').split(' ')[0]);
+ $('#chT').textContent = c.name;
+ $('#chS').textContent = names.length ? (names.slice(0, 4).join(', ') + (names.length > 4 ? ' +' + (names.length - 4) : '') + ' and you') : 'Only you so far. Invite people.';
+ $('#chAv').outerHTML = cAvatar(c).replace('<span class="cav2', '<span id="chAv" class="cav2');
+ const p = c.pin, pb = $('#chPin');
+ pb.hidden = !p; if (p) pb.innerHTML = `<button class="pinb" data-x="pinGo" data-m="${esc(p.id)}"><svg viewBox="0 0 24 24" class="i"><path d="M15 3l6 6-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg><span><b>Pinned</b><small>${esc(clip((p.name ? p.name.split(' ')[0] + ': ' : '') + p.text, 90))}</small></span></button>${c.owner === CIRC.uid || true ? `<button class="ic xs" data-x="unpin" aria-label="Unpin">&times;</button>` : ''}`;
+}
+function chatOpen(id) {
+ const c = CIRC.list.find(x => x.id === id); if (!c) { toast('Circle not loaded yet'); return; }
+ CIRC.open = id; cRead[id] = Date.now(); cReadSave(); CUI.reply = null; repBar();
+ const el = $('#chat'); el.hidden = false; document.body.classList.add('reading');
+ if (!history.state || !history.state.chat) history.pushState({chat:1}, '');
+ chatHead(); chatMsgs(true); circUI(); markSeen(true);
+}
+function chatClose(fromPop) { if ($('#chat').hidden) return; $('#chat').hidden = true; document.body.classList.remove('reading'); CIRC.open = ''; CUI.reply = null; if (!fromPop && history.state && history.state.chat) history.back(); circUI(); }
+function chatMsgs(jump) {
+ const box = $('#chMsgs'), id = CIRC.open; if (!box || !id) return;
+ const ms = CIRC.msgs[id] || [], c = CIRC.list.find(x => x.id === id) || {}, seen = c.seen || {};
+ const near = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+ const lastMine = [...ms].reverse().find(m => m.uid === CIRC.uid);
+ let last = '', h = '';
+ ms.forEach((m, i) => {
+  const dk = m.ts ? key(new Date(m.ts)) : ''; if (dk && dk !== last) { h += `<div class="chday">${esc(dk === todayKey() ? 'Today' : dk === addDays(todayKey(), -1) ? 'Yesterday' : niceDay(dk))}</div>`; last = dk; }
+  const me = m.uid === CIRC.uid, prev = ms[i - 1], next = ms[i + 1], cont = prev && prev.uid === m.uid && (m.ts - prev.ts) < 5 * 60000 && key(new Date(prev.ts)) === dk, tail = !(next && next.uid === m.uid && (next.ts - m.ts) < 5 * 60000);
+  const seenBy = me ? Object.keys(seen).filter(u => u !== CIRC.uid && seen[u] >= m.ts) : [];
+  const st = me ? (m.pend ? `<svg viewBox="0 0 24 24" class="tk"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>` : seenBy.length ? `<svg viewBox="0 0 24 24" class="tk seen"><path d="M2 13l4 4 8-9M10 17l1 1 9-10"/></svg>` : `<svg viewBox="0 0 24 24" class="tk"><path d="M5 13l4 4 10-11"/></svg>`) : '';
+  const rx = Object.entries(m.re || {}).filter(([k, v]) => Array.isArray(v) && v.length);
+  h += `<div class="msg ${me ? 'me' : ''} ${cont ? 'cont' : ''} ${tail ? 'tail' : ''}" data-mid="${esc(m.id)}">${!me ? (tail ? `<i class="mav" style="--h:${hue(m.name || m.uid)}">${esc(initials(m.name || '?'))}</i>` : '<i class="mav sp"></i>') : ''}<div class="mb">${!me && !cont ? `<b class="mn" style="--h:${hue(m.name || m.uid)}">${esc(m.name || 'Member')}</b>` : ''}${m.rep ? `<button class="mq" data-x="pinGo" data-m="${esc(m.rep.id)}"><b>${esc(m.rep.uid === CIRC.uid ? 'You' : m.rep.name || 'Member')}</b><span>${esc(clip(m.rep.t || '', 100))}</span></button>` : ''}${m.kind && m.kind !== 'text' ? shareCard(m) : ''}${m.text ? `<p>${linkify(m.text)}</p>` : ''}<small class="mt">${m.ts ? esc(fmtT(new Date(m.ts).getHours() * 60 + new Date(m.ts).getMinutes())) : ''}${st}</small><button class="mmore" data-x="msgAct" data-m="${esc(m.id)}" aria-label="Message options">&#8964;</button></div>${rx.length ? `<div class="mrx">${rx.map(([k, v]) => `<button data-x="react" data-m="${esc(m.id)}" data-r="${k}" class="${v.includes(CIRC.uid) ? 'mine' : ''}" aria-label="${esc(k)} ${v.length}">${(REACTS.find(r => r[0] === k) || ['', '\u2022'])[1]}${v.length > 1 ? `<b>${v.length}</b>` : ''}</button>`).join('')}</div>` : ''}${me && lastMine === m && seenBy.length ? `<small class="seenby">Seen by ${esc(seenBy.map(u => String((c.names || {})[u] || 'Member').split(' ')[0]).slice(0, 3).join(', '))}${seenBy.length > 3 ? ' +' + (seenBy.length - 3) : ''}</small>` : ''}</div>`;
+ });
+ box.innerHTML = h || `<div class="chempty">${cAvatar(c, 'big')}<b>Welcome to ${esc(c.name || 'your circle')}</b><span>Say salaam, or tap + to share an event from your plan, a book, a paper or a scholarship.</span><button class="btn sm p" data-x="invOpen">${icon('plus')} Invite people</button></div>`;
+ if (jump || near) box.scrollTop = box.scrollHeight;
+}
+function repBar() {
+ const r = CUI.reply, el = $('#chRep'); if (!el) return;
+ el.hidden = !r; if (r) el.innerHTML = `<div><b>Replying to ${esc(r.uid === CIRC.uid ? 'yourself' : r.name || 'Member')}</b><span>${esc(clip(r.t, 90))}</span></div><button class="ic xs" data-x="repX" aria-label="Cancel reply">&times;</button>`;
+}
+function startReply(m) { CUI.reply = {id:m.id, uid:m.uid, name:m.name || '', t:m.text || msgPreview(m)}; repBar(); const i = $('#chIn'); if (i) i.focus(); }
+async function sendMsg(o) {
+ const id = CIRC.open; if (!id || !CIRC.uid) return;
+ const m = {uid:CIRC.uid, name:myName(), kind:o.kind || 'text', ts:Date.now()};
+ if (o.text) m.text = String(o.text).slice(0, 4000);
+ if (o.data) m.data = JSON.parse(JSON.stringify(o.data));
+ if (CUI.reply && !o.noReply) { m.rep = {id:CUI.reply.id, uid:CUI.reply.uid, name:CUI.reply.name, t:String(CUI.reply.t || '').slice(0, 200)}; CUI.reply = null; repBar(); }
+ try { db().collection('circles').doc(id).collection('msgs').add(m).catch(() => toast('Message not sent. Check your connection.')); db().collection('circles').doc(id).update({last:m.ts, ['seen.' + CIRC.uid]:m.ts}).catch(() => {}); } catch (e) { toast('Message not sent'); }
+}
+function react(mid, r) {
+ const id = CIRC.open, m = findMsg(id, mid); if (!m) return;
+ const has = ((m.re || {})[r] || []).includes(CIRC.uid), FV = firebase.firestore.FieldValue;
+ const up = {['re.' + r]:has ? FV.arrayRemove(CIRC.uid) : FV.arrayUnion(CIRC.uid)};
+ if (!has) REACTS.forEach(([k]) => { if (k !== r && ((m.re || {})[k] || []).includes(CIRC.uid)) up['re.' + k] = FV.arrayRemove(CIRC.uid); });
+ m.re = m.re || {}; Object.keys(up).forEach(k => { const kk = k.slice(3); const a = (m.re[kk] || []).filter(u => u !== CIRC.uid); if (kk === r && !has) a.push(CIRC.uid); m.re[kk] = a; }); chatMsgs();
+ db().collection('circles').doc(id).collection('msgs').doc(mid).update(up).catch(e => toast(e && e.code === 'permission-denied' ? 'Reactions need the updated database rules (README step 8).' : 'Could not react'));
+}
+function msgActions(mid) {
+ const id = CIRC.open, m = findMsg(id, mid); if (!m) return;
+ const me = m.uid === CIRC.uid, txt = m.text || msgPreview(m);
+ sheet('Message', `<div class="rxbar">${REACTS.map(([k, e]) => `<button data-x="react" data-m="${esc(mid)}" data-r="${k}" data-close="1" class="${((m.re || {})[k] || []).includes(CIRC.uid) ? 'mine' : ''}" aria-label="${k}">${e}</button>`).join('')}</div><p class="mprev">${esc(clip(txt, 160))}</p><div class="morel"><button type="button" data-x="msgReply" data-m="${esc(mid)}"><svg viewBox="0 0 24 24" class="i"><path d="M10 9V5l-7 7 7 7v-4c5 0 8 1 11 5-1-6-4-10-11-11z"/></svg><span><b>Reply</b></span></button>${txt ? `<button type="button" data-x="msgCopy" data-m="${esc(mid)}"><svg viewBox="0 0 24 24" class="i"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg><span><b>Copy text</b></span></button>` : ''}<button type="button" data-x="msgPin" data-m="${esc(mid)}"><svg viewBox="0 0 24 24" class="i"><path d="M15 3l6 6-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg><span><b>Pin for everyone</b><small>Shows at the top of the chat</small></span></button>${me ? `<button type="button" data-x="msgDel" data-m="${esc(mid)}"><svg viewBox="0 0 24 24" class="i"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span><b>Delete</b></span></button>` : ''}</div>`, 'msgsheet');
+}
+function hiMsg(mid) { const el = $(`#chMsgs .msg[data-mid="${CSS.escape(mid)}"]`); if (!el) { toast('That message is older than what is loaded'); return; } el.scrollIntoView({block:'center', behavior:'smooth'}); el.classList.remove('hl'); void el.offsetWidth; el.classList.add('hl'); }
+/* invites */
+function waitFb(ms) { return new Promise(res => { const t0 = Date.now(); (function ck() { if (typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length !== 0) return res(true); if (typeof firebase !== 'undefined' && firebase.firestore && !firebase.apps) return res(true); if (Date.now() - t0 > ms) return res(false); setTimeout(ck, 200); })(); }); }
+async function inviteLink(gid) {
+ const c = CIRC.list.find(x => x.id === gid); if (!c) return '';
+ if (CIRC.inv && CIRC.inv[gid]) return CIRC.inv[gid];
+ const code = newCode();
+ await db().collection('invites').doc(code).set({gid, by:CIRC.uid, byName:myName(), name:c.name, at:Date.now()});
+ CIRC.inv = CIRC.inv || {}; CIRC.inv[gid] = code;
+ return code;
+}
+async function needQR() { if (!window.qrcode) await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'); return window.qrcode; }
+async function inviteSheet(gid) {
+ const c = CIRC.list.find(x => x.id === gid); if (!c) return;
+ sheet('Invite to ' + c.name, '<p class="loading">Making your invite link</p>', 'invsheet');
+ let code = '';
+ try { code = await inviteLink(gid); } catch (e) { const b = $('#xsheet .xbd'); if (b) b.innerHTML = '<p class="err">Could not make an invite. Check your connection, or paste the database rules from README step 8.</p>'; return; }
+ const url = location.origin + location.pathname + '#join=' + code;
+ const msg = `${myName().split(' ')[0]} invites you to join "${c.name}" on Daily Planner.\nTap to join: ${url}`;
+ const b = $('#xsheet .xbd'); if (!b) return;
+ b.innerHTML = `<div class="invcard" style="--h:${hue(c.name)}">${cAvatar(c, 'big')}<b>${esc(c.name)}</b><span>Tap the link to open the app and join. People who are not signed in are asked to sign in first.</span><div class="invlink"><code>${esc(url.replace(/^https?:\/\//, ''))}</code></div><div id="invQR" class="invqr"></div><small>Or scan this code, or enter <b>${esc(code)}</b> under Join with a code.</small></div><div class="row xact"><button class="btn p" data-x="invShare" data-t="${esc(msg)}" data-u="${esc(url)}">${icon('share')} Share invite</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${icon('chat')} WhatsApp</a><button class="btn" data-x="invCopy" data-t="${esc(url)}">Copy link</button></div>`;
+ try { const qr = await needQR(); const q = qr(0, 'M'); q.addData(url); q.make(); const box = $('#invQR'); if (box) box.innerHTML = q.createSvgTag({cellSize:4, margin:2, scalable:true}); } catch (e) { const box = $('#invQR'); if (box) box.remove(); }
+}
+function circJoinCheck() {
+ const code = sessionStorage.getItem('joinCode'); if (!code || !fuser) return;
+ if (sessionStorage.getItem('autojoin')) { sessionStorage.removeItem('autojoin'); CIRC.joinTried = true; closeSheet(); joinAuto(code); return; }
+ if (CIRC.joinTried) return; CIRC.joinTried = true; joinSheet(code);
+}
+async function getInvite(code) { await waitFb(8000); try { const s = await db().collection('invites').doc(code).get(); return s.exists ? s.data() : null; } catch (e) { return null; } }
+async function joinSheet(code) {
+ code = String(code || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+ if (!code) return;
+ sessionStorage.setItem('joinCode', code);
+ if (page !== 'circles') { history.replaceState(null, '', location.pathname + location.search + '#circles'); route(); }
+ sheet('Join a circle', '<p class="loading">Opening the invite</p>', 'joinsheet');
+ const inv = await getInvite(code), b = $('#xsheet .xbd'); if (!b) return;
+ if (!inv) { sessionStorage.removeItem('joinCode'); b.innerHTML = '<p class="err">This invite was not found. Ask for a new link.</p>'; return; }
+ if (fuser && CIRC.list.some(c => c.id === inv.gid)) { sessionStorage.removeItem('joinCode'); closeSheet(); chatOpen(inv.gid); return; }
+ b.innerHTML = `<div class="invcard" style="--h:${hue(inv.name)}">${cAvatar({name:inv.name}, 'big')}<span>${esc(inv.byName || 'A friend')} invited you to join</span><b>${esc(inv.name)}</b></div>${fuser ? `<button class="btn p wide" data-x="joinGo" data-code="${esc(code)}" data-gid="${esc(inv.gid)}">Join circle</button><small class="note" style="text-align:center">You join as ${esc(myName())}.</small>` : `<button class="btn p wide" data-x="circSignIn" data-join="1">Sign in with Google and join</button><a class="btn wide" href="#settings" data-x="close">Sign in with email instead</a><small class="note" style="text-align:center">After you sign in, the circle opens by itself.</small>`}`;
+}
+async function joinAuto(code) {
+ const inv = await getInvite(code);
+ if (!inv) { toast('This invite was not found. Ask for a new link.'); sessionStorage.removeItem('joinCode'); return; }
+ if (CIRC.list.some(c => c.id === inv.gid)) { sessionStorage.removeItem('joinCode'); chatOpen(inv.gid); return; }
+ joinGo(code, inv.gid);
+}
+async function joinGo(code, gid) {
+ try {
+  await db().collection('circles').doc(gid).update({members:firebase.firestore.FieldValue.arrayUnion(CIRC.uid), ['names.' + CIRC.uid]:myName(), joinCode:code});
+  sessionStorage.removeItem('joinCode'); closeSheet(); toast('You joined the circle');
+  db().collection('circles').doc(gid).collection('msgs').add({uid:CIRC.uid, name:myName(), kind:'text', text:'Assalamu alaikum, I just joined.', ts:Date.now()}).catch(() => {});
+  let n = 0; (function wait() { if (CIRC.list.some(c => c.id === gid)) chatOpen(gid); else if (n++ < 20) setTimeout(wait, 250); })();
+ } catch (e) { toast('Could not join. The invite may be old, or the database rules need updating.'); }
+}
+async function circSignIn(forJoin) {
+ if (!(await waitFb(8000))) { toast('Sign-in is not set up in this app copy'); return; }
+ if (forJoin) sessionStorage.setItem('autojoin', '1');
+ const p = new firebase.auth.GoogleAuthProvider();
+ try { await firebase.auth().signInWithPopup(p); closeSheet(); }
+ catch (x) { if (/popup-blocked|operation-not-supported|web-storage|popup-closed/.test(x.code || '') && !/popup-closed/.test(x.code || '')) firebase.auth().signInWithRedirect(p); else if (!/popup-closed|cancelled/.test(x.code || '')) toast(authMsg(x)); }
+}
+function circInfo(id) {
+ const c = CIRC.list.find(x => x.id === id); if (!c) return;
+ const own = c.owner === CIRC.uid, shared = (CIRC.msgs[id] || []).filter(m => m.kind && m.kind !== 'text').length;
+ sheet('Circle', `<div class="invcard" style="--h:${hue(c.name)}">${cAvatar(c, 'big')}<b>${esc(c.name)}</b><span>${esc(c.desc || (c.members || []).length + ' members')}</span></div><div class="row xact" style="justify-content:center"><button type="button" class="btn p" data-x="invOpen">${icon('plus')} Invite</button><button type="button" class="btn" data-x="cirShowShared" data-id="${esc(id)}">Shared items (${shared})</button></div>${own ? `<form id="circF" class="xform" data-id="${esc(id)}"><label class="xlab">Name<input name="name" value="${esc(c.name)}" maxlength="50" required></label><label class="xlab">About<input name="desc" value="${esc(c.desc || '')}" maxlength="200" placeholder="What this circle is for"></label><button class="btn">Save changes</button></form>` : ''}<p class="xl">${(c.members || []).length} members</p><div class="mems">${(c.members || []).map(u => `<span><i class="mav" style="--h:${hue((c.names || {})[u] || u)}">${esc(initials((c.names || {})[u] || '?'))}</i><b>${esc((c.names || {})[u] || 'Member')}${u === CIRC.uid ? ' (you)' : ''}</b>${u === c.owner ? '<small>Owner</small>' : ''}${own && u !== CIRC.uid ? `<button type="button" class="linkb danger" data-x="memRm" data-u="${esc(u)}" data-id="${esc(id)}">Remove</button>` : ''}</span>`).join('')}</div><div class="row" style="justify-content:center;margin-top:10px">${own ? `<button type="button" class="linkb danger" data-x="circDel" data-id="${esc(id)}">Delete circle</button>` : `<button type="button" class="linkb danger" data-x="circLeave" data-id="${esc(id)}">Leave circle</button>`}</div>`, 'infosheet');
+}
+
+/* ---------- uploaded books sync to the account (Firestore, 1 GiB no-cost storage) ---------- */
+var CLOUD = {max:25e6, cap:700e6, busy:false, tried:new Set(), kicked:0};
+var bfCol = () => fuser && typeof firebase !== 'undefined' && firebase.firestore ? db().collection('users').doc(fuser.uid).collection('bookfiles') : null;
+var cloudUsed = () => shelfL().reduce((n, b) => n + (b.cloud ? +b.cloud.size || 0 : 0), 0);
+function b64(blob) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(blob); }); }
+async function cloudPut(b, blob, quiet) {
+ const c = bfCol(); if (!c || !blob) return false;
+ if (blob.size > CLOUD.max) { b.cloudSkip = 'big'; touch('settings'); return false; }
+ if (cloudUsed() + blob.size > CLOUD.cap) { b.cloudSkip = 'full'; touch('settings'); return false; }
+ const s = await b64(blob), CH = 700000, n = Math.max(1, Math.ceil(s.length / CH));
+ for (let i = 0; i < n; i++) { await c.doc(b.id + '_' + i).set({i, n, d:s.slice(i * CH, (i + 1) * CH)}); if (!quiet && n > 1) toast('Syncing "' + clip(b.t, 30) + '" ' + Math.round(100 * (i + 1) / n) + '%'); }
+ b.cloud = {n, size:blob.size, type:blob.type || 'application/pdf', at:Date.now()}; delete b.cloudSkip; touch('settings');
+ if (page === 'library') renderLibrary();
+ return true;
+}
+async function cloudGet(b) {
+ const c = bfCol(); if (!c || !b.cloud) return null;
+ const parts = [];
+ for (let i = 0; i < b.cloud.n; i++) {
+  const s = await c.doc(b.id + '_' + i).get(); if (!s.exists) throw new Error('missing');
+  const bin = atob(s.data().d || ''), u = new Uint8Array(bin.length); for (let j = 0; j < bin.length; j++) u[j] = bin.charCodeAt(j);
+  parts.push(u); if (b.cloud.n > 1) toast('Downloading "' + clip(b.t, 30) + '" ' + Math.round(100 * (i + 1) / b.cloud.n) + '%');
+ }
+ return new Blob(parts, {type:b.cloud.type || 'application/pdf'});
+}
+function cloudDel(b) { const c = bfCol(); if (!c || !b || !b.cloud) return; for (let i = 0; i < b.cloud.n; i++) c.doc(b.id + '_' + i).delete().catch(() => {}); }
+async function cloudSyncAll() {
+ if (CLOUD.busy || !bfCol()) return; CLOUD.busy = true;
+ try {
+  for (const b of shelfL()) {
+   if (b.cloud || b.cloudSkip || CLOUD.tried.has(b.id) || !OFF.has(b.id) || (b.ia && b.src !== 'file')) continue;
+   CLOUD.tried.add(b.id);
+   let f = null; try { f = await IDB.get(b.id); } catch (e) {}
+   if (f) await cloudPut(b, f, true);
+  }
+ } catch (e) {}
+ CLOUD.busy = false;
+}
+function cloudKick() { clearTimeout(CLOUD.t); CLOUD.t = setTimeout(cloudSyncAll, 1500); }
+async function cloudOpen(b) {
+ if (!b.cloud || !bfCol()) return false;
+ $('#rdBody').innerHTML = '<p class="loading rdload">Downloading your book</p>';
+ try { const f = await cloudGet(b); if (!f) return false; await IDB.put(b.id, f); OFF.add(b.id); if (RD.b !== b) return true; const ep = /epub/i.test(f.type || '') || /\.epub$/i.test((b.file && b.file.name) || ''); if (ep) openEPUB(b, f); else openPDF(b, f); return true; }
+ catch (e) { $('#rdBody').innerHTML = '<div class="rdmsg"><p>Could not download this book right now. Check your connection and try again.</p></div>'; return true; }
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-x]'); if (!b) return;
+ const x = b.dataset.x;
+ switch (x) {
+  case 'cirTab': if (b.dataset.t === 'people') { if (page !== 'people') location.hash = '#people'; return; } CUI.tab = b.dataset.t; if (page === 'people') { location.hash = '#circles'; return; } renderCircles(); return;
+  case 'shFil': CUI.fil = b.dataset.f; renderShared(); return;
+  case 'cirShowShared': closeSheet(); chatClose(); location.hash = '#circles'; CUI.tab = 'shared'; setTimeout(renderCircles, 100); return;
+  case 'circSignIn': circSignIn(!!b.dataset.join || !!sessionStorage.getItem('joinCode')); return;
+  case 'msgAct': e.stopPropagation(); msgActions(b.dataset.m); return;
+  case 'react': react(b.dataset.m, b.dataset.r); if (b.dataset.close) closeSheet(); return;
+  case 'msgReply': { const m = findMsg(CIRC.open, b.dataset.m); closeSheet(); if (m) startReply(m); return; }
+  case 'msgCopy': { const m = findMsg(CIRC.open, b.dataset.m); closeSheet(); if (m) navigator.clipboard && navigator.clipboard.writeText(m.text || msgPreview(m)).then(() => toast('Copied'), () => toast('Could not copy')); return; }
+  case 'msgPin': { const m = findMsg(CIRC.open, b.dataset.m); closeSheet(); if (!m) return; db().collection('circles').doc(CIRC.open).update({pin:{id:m.id, name:m.name || '', text:String(m.text || msgPreview(m)).slice(0, 200)}}).then(() => toast('Pinned'), () => toast('Could not pin')); return; }
+  case 'unpin': db().collection('circles').doc(CIRC.open).update({pin:null}).catch(() => {}); return;
+  case 'pinGo': hiMsg(b.dataset.m); return;
+  case 'repX': CUI.reply = null; repBar(); return;
+ }
+}, true);
+/* long press, double tap and swipe on messages */
+(function msgGestures() {
+ let t = null, sx = 0, sy = 0, el = null, dx = 0, lastTap = 0, moved = false;
+ const box = () => $('#chMsgs');
+ document.addEventListener('pointerdown', e => {
+  const m = e.target.closest('#chMsgs .msg'); if (!m || e.target.closest('a,button:not(.mmore)')) return;
+  el = m; sx = e.clientX; sy = e.clientY; dx = 0; moved = false;
+  clearTimeout(t); t = setTimeout(() => { if (!moved && el) { if (navigator.vibrate) navigator.vibrate(15); msgActions(el.dataset.mid); el = null; } }, 480);
+ });
+ document.addEventListener('pointermove', e => {
+  if (!el) return; const ddx = e.clientX - sx, ddy = e.clientY - sy;
+  if (Math.abs(ddx) > 8 || Math.abs(ddy) > 8) { moved = true; clearTimeout(t); }
+  if (e.pointerType !== 'mouse' && ddx > 0 && Math.abs(ddx) > Math.abs(ddy) * 1.5) { dx = Math.min(80, ddx); el.style.transform = `translateX(${dx}px)`; el.classList.toggle('swr', dx > 55); }
+ });
+ const end = () => { clearTimeout(t); if (el) { if (dx > 55) { const m = findMsg(CIRC.open, el.dataset.mid); if (m) startReply(m); } el.style.transform = ''; el.classList.remove('swr'); } el = null; };
+ document.addEventListener('pointerup', e => {
+  const m = e.target.closest('#chMsgs .msg');
+  if (m && !moved && !e.target.closest('a,button')) { const now = Date.now(); if (now - lastTap < 320 && m.dataset.mid === (m._lt || '')) { react(m.dataset.mid, 'love'); lastTap = 0; } else { lastTap = now; m._lt = m.dataset.mid; } }
+  end();
+ });
+ document.addEventListener('pointercancel', end);
+ document.addEventListener('contextmenu', e => { if (e.target.closest('#chMsgs .msg') && matchMedia('(pointer:coarse)').matches) e.preventDefault(); });
+})();
+document.addEventListener('input', e => { if (e.target.id === 'cirQ') { CUI.q = e.target.value; renderCircles(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && CIRC.open) markSeen(true); });
+setInterval(() => { if (fuser && V27 && !CLOUD.kicked) { CLOUD.kicked = 1; setTimeout(cloudSyncAll, 4000); } if (!fuser) CLOUD.kicked = 0; }, 2000);
+V27 = true;
+if (page === 'circles') renderCircles();
+circUI();
+
+
+/* ===================== v28: Studies (courses and manuscripts) ===================== */
+var V28 = false, CTAB0 = null;
+var ITYPES = [['class', 'Class', 210], ['reading', 'Reading', 265], ['assignment', 'Assignment', 20], ['quiz', 'Quiz', 40], ['exam', 'Exam', 0], ['presentation', 'Presentation', 300], ['project', 'Project', 160], ['activity', 'Activity', 190], ['other', 'Other', 230]];
+var GRADED = ['assignment', 'quiz', 'exam', 'presentation', 'project'];
+var ity = id => ITYPES.find(t => t[0] === id) || ITYPES[ITYPES.length - 1];
+var MSTAGES = ['Idea', 'Outline', 'Drafting', 'Co-author review', 'Ready to submit', 'Submitted', 'Under review', 'Revise and resubmit', 'Accepted', 'Published'];
+var MSECS = ['Title page', 'Abstract', 'Introduction', 'Methods', 'Results', 'Discussion', 'Conclusion', 'References', 'Tables and figures', 'Cover letter'];
+var STU = {tab:'courses', open:'', ctab:'schedule', busy:false, draft:null};
+var coursesL = () => Array.isArray(S.settings.courses) ? S.settings.courses : (S.settings.courses = []);
+var mssL = () => Array.isArray(S.settings.mss) ? S.settings.mss : (S.settings.mss = []);
+function curSem() {
+ if (S.settings.sem) return S.settings.sem;
+ const d = fromKey(todayKey()), m = d.getMonth(), y = d.getFullYear();
+ if (m === 11 && d.getDate() >= 15) return 'Winter ' + (y + 1);
+ return (m <= 3 ? 'Winter ' : m <= 7 ? 'Spring/Summer ' : 'Fall ') + y;
+}
+function semList() { const s = new Set(coursesL().map(c => c.sem).filter(Boolean)); s.add(curSem()); return [...s]; }
+function cProg(c) { const it = c.items || []; const n = it.length, d = it.filter(i => i.done).length; return {n, d, pct:n ? Math.round(100 * d / n) : 0}; }
+function cNext(c) { const tk = todayKey(); return (c.items || []).filter(i => !i.done && i.due && i.due >= tk).sort((a, b) => (a.due + (a.time || '')).localeCompare(b.due + (b.time || '')))[0]; }
+function mPct(m) { const si = MSTAGES.indexOf(m.stage); if (si >= 5) return 100; const s = m.secs || []; if (!s.length) return Math.round(100 * Math.max(0, si) / 5); return Math.round(100 * s.reduce((n, x) => n + (x.st === 2 ? 1 : x.st === 1 ? .5 : 0), 0) / s.length); }
+function ring(p, col, sz) { const r = 16, C = 2 * Math.PI * r; return `<svg viewBox="0 0 40 40" class="pring" style="width:${sz || 56}px;height:${sz || 56}px"><circle cx="20" cy="20" r="${r}" class="tr"/><circle cx="20" cy="20" r="${r}" class="fg" style="stroke:${col}" stroke-dasharray="${(p / 100 * C).toFixed(1)} ${C.toFixed(1)}"/><text x="20" y="20" dy=".35em" text-anchor="middle">${p}%</text></svg>`; }
+var dueLab = (due, time) => { if (!due) return 'No date'; const d = daysBetween(todayKey(), due); const t = time ? ' ' + fmtT(toMin(time)) : ''; return (d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : d === -1 ? 'Yesterday' : d < 0 ? niceDay(due) : d < 7 ? fromKey(due).toLocaleDateString('en-US', {weekday:'short'}) : niceDay(due)) + t; };
+function studyDue(days) {
+ const tk = todayKey(), lim = addDays(tk, days), out = [];
+ coursesL().filter(c => c.sem === curSem()).forEach(c => (c.items || []).forEach(i => { if (!i.done && i.due && i.due <= lim && i.due >= addDays(tk, -7)) out.push({c, i}); }));
+ return out.sort((a, b) => (a.i.due + (a.i.time || '')).localeCompare(b.i.due + (b.i.time || '')));
+}
+/* ---------- render ---------- */
+function renderStudies() {
+ if (!V28 || !$('#stBody')) return;
+ $$('#stSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === STU.tab));
+ const cs = coursesL().filter(c => c.sem === curSem()), ms = mssL();
+ $('#stSem').textContent = curSem();
+ const wk = studyDue(7).filter(x => x.i.due >= todayKey()).length, active = ms.filter(m => MSTAGES.indexOf(m.stage) < 8).length;
+ $('#stSum').textContent = `${cs.length} course${cs.length === 1 ? '' : 's'}${cs.length ? ', ' + wk + ' due this week' : ''} · ${active} manuscript${active === 1 ? '' : 's'} in progress`;
+ if (STU.open) { const [k, id] = STU.open.split(':'); if (k === 'c') { const c = coursesL().find(x => x.id === id); if (c) return courseView(c); } if (k === 'm') { const m = mssL().find(x => x.id === id); if (m) return msView(m); } STU.open = ''; }
+ if (STU.tab === 'courses') coursesView(); else mssView();
+}
+function coursesView() {
+ const sem = curSem(), cs = coursesL().filter(c => c.sem === sem);
+ const all = cs.reduce((a, c) => { const p = cProg(c); a.n += p.n; a.d += p.d; return a; }, {n:0, d:0});
+ const up = studyDue(14).filter(x => x.i.due >= addDays(todayKey(), -7));
+ const nx = up.find(x => x.i.due >= todayKey());
+ $('#stBody').innerHTML = `<div class="topics">${semList().map(s => `<button data-x="stSem" data-s="${esc(s)}" class="${s === sem ? 'on' : ''}">${esc(s)}</button>`).join('')}<button data-x="stSemNew">+ Semester</button></div>
+  ${cs.length ? `<div class="ststats"><div><b>${all.n ? Math.round(100 * all.d / all.n) : 0}%</b><span>of this semester done</span></div><div><b>${up.filter(x => x.i.due >= todayKey() && x.i.due <= addDays(todayKey(), 6)).length}</b><span>due in the next 7 days</span></div><div><b>${nx ? esc(clip(nx.i.t, 26)) : 'All clear'}</b><span>${nx ? esc(nx.c.code || nx.c.title) + ' · ' + esc(dueLab(nx.i.due, nx.i.time)) : 'nothing due soon'}</span></div></div>` : ''}
+  <div class="row stadd"><button class="btn p" data-x="stAi">${icon('upload')} Add a course from the syllabus</button><button class="btn" data-x="stCourseNew">${icon('plus')} Add by hand</button></div>
+  ${cs.length ? `<div class="cgrid">${cs.map(c => { const p = cProg(c), n = cNext(c), h = c.hue != null ? c.hue : hue(c.code || c.title); return `<button class="ccard" data-x="stOpenC" data-id="${c.id}" style="--h:${h}"><span class="cctop"><em>${esc(c.code || 'Course')}</em>${ring(p.pct, '#fff', 48)}</span><b>${esc(c.title || c.code)}</b><small>${esc([c.instr, c.meets].filter(Boolean).join(' · ') || 'Tap to add details')}</small><span class="ccbar"><i style="width:${p.pct}%"></i></span><span class="ccfoot"><span>${p.d} of ${p.n} done</span><span>${n ? 'Next: ' + esc(clip(n.t, 30)) + ', ' + esc(dueLab(n.due, n.time)) : p.n ? 'Nothing due' : 'No items yet'}</span></span></button>`; }).join('')}</div>` : `<div class="lempty">${icon('book')}<p><b>No courses for ${esc(sem)} yet.</b> Upload a syllabus (PDF, Word or text) and the assistant builds the course with weeks, readings, assignments and due dates. Or add a course by hand.</p></div>`}
+  ${up.length ? `<section class="card" style="margin-top:16px"><div class="ch"><h2>Coming up</h2><span>Next two weeks</span></div>${up.slice(0, 12).map(x => itemRow(x.i, x.c, true)).join('')}</section>` : ''}`;
+}
+function itemRow(i, c, showC) {
+ const t = ity(i.type), late = !i.done && i.due && i.due < todayKey();
+ return `<div class="sitem ${i.done ? 'done' : ''} ${late ? 'late' : ''}"><button class="chk" data-x="stItemDone" data-c="${c.id}" data-i="${i.id}" aria-label="${i.done ? 'Mark not done' : 'Mark done'}" aria-pressed="${!!i.done}"></button><button class="sit" data-x="stItemEdit" data-c="${c.id}" data-i="${i.id}"><b>${esc(i.t)}</b><span><em class="ity" style="--h:${t[2]}">${t[1]}</em>${showC ? `<em class="icrs" style="--h:${c.hue != null ? c.hue : hue(c.code || c.title)}">${esc(c.code || clip(c.title, 14))}</em>` : ''}${esc(dueLab(i.due, i.time))}${i.weight ? ' · ' + esc(String(i.weight)) + '%' : ''}</span></button>${!i.done && i.due ? `<button class="ic xs" data-x="stItemPlan" data-c="${c.id}" data-i="${i.id}" aria-label="Add to my plan" title="Add to my plan">${icon('plus')}</button>` : ''}</div>`;
+}
+function courseView(c) {
+ const p = cProg(c), h = c.hue != null ? c.hue : hue(c.code || c.title), it = c.items || [];
+ const tabs = [['schedule', 'Schedule'], ['graded', 'Assignments and exams'], ['all', 'All items'], ['materials', 'Materials and notes']];
+ let body = '';
+ if (STU.ctab === 'schedule') {
+  const weeks = [...(c.weeks || [])].sort((a, b) => a.n - b.n), byW = {};
+  it.forEach(i => { const k = i.week != null && i.week !== '' ? +i.week : 'x'; (byW[k] = byW[k] || []).push(i); });
+  const wn = new Set([...weeks.map(w => w.n), ...Object.keys(byW).filter(k => k !== 'x').map(Number)]);
+  const tk = todayKey();
+  body = [...wn].sort((a, b) => a - b).map(n => { const w = weeks.find(x => x.n === n) || {n}, L = (byW[n] || []).sort((a, b) => (a.due || '').localeCompare(b.due || '')), dn = L.filter(i => i.done).length, now = w.start && w.start <= tk && addDays(w.start, 6) >= tk; return `<div class="wk2 ${now ? 'now' : ''}"><div class="swkh"><b>Week ${n}</b>${w.start ? `<span>${esc(niceDay(w.start))}</span>` : ''}${now ? '<em>This week</em>' : ''}<small>${L.length ? dn + '/' + L.length : ''}</small></div>${w.topic ? `<p class="wkt">${esc(w.topic)}</p>` : ''}${L.map(i => itemRow(i, c)).join('')}</div>`; }).join('') + (byW.x ? `<div class="wk2"><div class="swkh"><b>Other items</b></div>${byW.x.sort((a, b) => (a.due || 'z').localeCompare(b.due || 'z')).map(i => itemRow(i, c)).join('')}</div>` : '');
+  if (!body) body = '<p class="empty">No schedule yet. Add items, or rebuild the course from the syllabus.</p>';
+ } else if (STU.ctab === 'graded' || STU.ctab === 'all') {
+  const L = it.filter(i => STU.ctab === 'all' || GRADED.includes(i.type)).sort((a, b) => (a.due || 'z').localeCompare(b.due || 'z'));
+  const wsum = L.reduce((n, i) => n + (+i.weight || 0), 0), wdone = L.filter(i => i.done).reduce((n, i) => n + (+i.weight || 0), 0);
+  body = (STU.ctab === 'graded' && wsum ? `<p class="note" style="margin:0 0 6px">Weights listed add up to ${wsum}%. Done so far: ${wdone}% of the grade.</p>` : '') + (L.map(i => itemRow(i, c)).join('') || '<p class="empty">Nothing here yet.</p>');
+ } else {
+  body = `<div class="mats">${(c.mats || []).map((m, k) => `<div class="mat"><a href="${esc(m.u)}" target="_blank" rel="noopener">${icon('link')}<span>${esc(m.t || m.u)}</span></a><button class="ic xs" data-x="stMatDel" data-c="${c.id}" data-k="${k}" aria-label="Remove">&times;</button></div>`).join('') || '<p class="empty">Add links to Canvas, readings, slides or recordings.</p>'}</div><form id="stMatF" class="row" data-c="${c.id}" style="gap:8px;margin:8px 0 14px"><input name="u" type="url" placeholder="https://" required style="flex:2 1 160px"><input name="t" placeholder="Name" style="flex:1 1 120px"><button class="btn sm">Add link</button></form><label class="xlab">Notes<textarea id="stNotes" data-c="${c.id}" rows="6" placeholder="Office hours, grading rules, what the instructor emphasised">${esc(c.notes || '')}</textarea></label>`;
+ }
+ $('#stBody').innerHTML = `<button class="linkb stback" data-x="stBack">${icon('left')} All courses</button>
+  <div class="chero" style="--h:${h}"><div><em>${esc(c.code || 'Course')} · ${esc(c.sem || '')}</em><b>${esc(c.title || c.code)}</b><span>${esc([c.instr, c.meets, c.room].filter(Boolean).join(' · '))}</span>${c.link ? `<a class="btn sm" href="${esc(c.link)}" target="_blank" rel="noopener">${icon('ext')} Course site</a>` : ''}</div>${ring(p.pct, '#fff', 84)}</div>
+  <div class="ststats"><div><b>${p.d}/${p.n}</b><span>items done</span></div><div><b>${it.filter(i => !i.done && i.due && i.due < todayKey()).length}</b><span>past due</span></div><div><b>${(() => { const n = cNext(c); return n ? esc(dueLab(n.due, n.time)) : '—'; })()}</b><span>${(() => { const n = cNext(c); return n ? esc(clip(n.t, 30)) : 'nothing due'; })()}</span></div></div>
+  <div class="topics">${tabs.map(t => `<button data-x="stCtab" data-t="${t[0]}" class="${STU.ctab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
+  <section class="card">${body}<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn sm p" data-x="stItemNew" data-c="${c.id}">${icon('plus')} Add item</button><button class="btn sm" data-x="stCourseEdit" data-c="${c.id}">Edit course</button><button class="btn sm" data-x="stAi" data-c="${c.id}">Update from syllabus</button><button class="btn sm" data-x="stPlanWeek" data-c="${c.id}">Add this week to my plan</button></div></section>`;
+}
+function mssView() {
+ const ms = mssL(), R = (S.settings.research || []).filter(r => r.type === 'article' && !ms.some(m => m.rid === r.id));
+ $('#stBody').innerHTML = `<div class="row stadd"><button class="btn p" data-x="stMsNew">${icon('plus')} New manuscript</button>${R.length ? `<button class="btn" data-x="stMsImport">From my research pipeline (${R.length})</button>` : ''}</div>
+  ${ms.length ? `<div class="mgrid">${ms.map(m => { const p = mPct(m), si = Math.max(0, MSTAGES.indexOf(m.stage)), h = hue(m.title); const done = (m.secs || []).filter(s => s.st === 2).length; return `<button class="mscard" data-x="stOpenM" data-id="${m.id}" style="--h:${h}"><span class="mctop">${ring(p, `hsl(${h} 55% 42%)`, 56)}<span><em>${esc(m.stage || 'Idea')}</em><b>${esc(m.title)}</b><small>${esc([m.journal, m.due ? 'due ' + niceDay(m.due) : ''].filter(Boolean).join(' · ') || 'Add a target journal')}</small></span></span><span class="mstep">${MSTAGES.map((s, k) => `<i class="${k < si ? 'on' : k === si ? 'cur' : ''}" title="${esc(s)}"></i>`).join('')}</span><span class="ccfoot"><span>${done} of ${(m.secs || []).length} sections done</span><span>${m.next ? 'Next: ' + esc(clip(m.next, 40)) : ''}</span></span></button>`; }).join('')}</div>` : `<div class="lempty">${icon('task')}<p><b>No manuscripts yet.</b> Track each paper from idea to publication: sections, stage, target journal, co-authors, writing sessions and the next small step.</p></div>`}`;
+}
+function msView(m) {
+ const p = mPct(m), si = Math.max(0, MSTAGES.indexOf(m.stage)), h = hue(m.title), L = m.log || [];
+ const words = L.reduce((n, x) => n + (+x.w || 0), 0), mins = L.reduce((n, x) => n + (+x.min || 0), 0);
+ const ST = ['Not started', 'Drafting', 'Done'];
+ $('#stBody').innerHTML = `<button class="linkb stback" data-x="stBack">${icon('left')} All manuscripts</button>
+  <div class="chero" style="--h:${h}"><div><em>${esc(m.stage || 'Idea')}${m.due ? ' · due ' + esc(niceDay(m.due)) : ''}</em><b>${esc(m.title)}</b><span>${esc([m.journal, m.coauth].filter(Boolean).join(' · '))}</span>${m.link ? `<a class="btn sm" href="${esc(m.link)}" target="_blank" rel="noopener">${icon('ext')} Open draft</a>` : ''}</div>${ring(p, '#fff', 84)}</div>
+  <section class="card"><div class="ch"><h2>Stage</h2><span>Tap to move</span></div><div class="stagel">${MSTAGES.map((s, k) => `<button data-x="stStage" data-m="${m.id}" data-k="${k}" class="${k < si ? 'past' : k === si ? 'on' : ''}"><i>${k < si ? icon('check') : k + 1}</i><span>${esc(s)}</span></button>`).join('')}</div></section>
+  <section class="card"><div class="ch"><h2>Sections</h2><span>${(m.secs || []).filter(s => s.st === 2).length} of ${(m.secs || []).length} done</span></div>${(m.secs || []).map((s, k) => `<div class="msec st${s.st || 0}"><button class="mss" data-x="stSec" data-m="${m.id}" data-k="${k}" aria-label="${esc(s.t)}: ${ST[s.st || 0]}. Tap to change"><i></i><b>${esc(s.t)}</b><em>${ST[s.st || 0]}</em></button><button class="ic xs" data-x="stSecDel" data-m="${m.id}" data-k="${k}" aria-label="Remove section">&times;</button></div>`).join('')}<form id="stSecF" class="row" data-m="${m.id}" style="gap:8px;margin-top:8px"><input name="t" placeholder="Add a section, for example Supplementary file" required style="flex:1"><button class="btn sm">Add</button></form></section>
+  <section class="card"><div class="ch"><h2>Next small step</h2></div><input id="stNext" data-m="${m.id}" value="${esc(m.next || '')}" placeholder="For example: write the first paragraph of the Methods" maxlength="160"><div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm p" data-x="stWriteBlock" data-m="${m.id}">${icon('clock')} Plan a writing hour today</button><button class="btn sm" data-x="stLog" data-m="${m.id}">Log a writing session</button></div></section>
+  <section class="card"><div class="ch"><h2>Writing sessions</h2><span>${L.length ? dur(mins) + ', ' + words.toLocaleString() + ' words' : ''}</span></div>${L.length ? [...L].reverse().slice(0, 12).map(x => `<div class="mlog"><b>${esc(niceDay(x.d))}</b><span>${[x.min ? dur(+x.min) : '', x.w ? (+x.w).toLocaleString() + ' words' : '', x.note || ''].filter(Boolean).map(esc).join(' · ')}</span></div>`).join('') : '<p class="empty">Log each writing session to see your momentum.</p>'}</section>
+  <section class="card"><label class="xlab">Notes<textarea id="stMNotes" data-m="${m.id}" rows="5" placeholder="Reviewer comments, co-author feedback, journal requirements">${esc(m.notes || '')}</textarea></label><div class="row" style="gap:8px;margin-top:10px"><button class="btn sm" data-x="stMsEdit" data-m="${m.id}">Edit details</button><button class="linkb danger" data-x="stMsDel" data-m="${m.id}">Delete manuscript</button></div></section>`;
+}
+/* ---------- sheets ---------- */
+function courseSheet(c) {
+ const e = c || {sem:curSem()};
+ sheet(c ? 'Edit course' : 'Add a course', `<form id="stCF" class="xform" data-c="${c ? c.id : ''}"><div class="row2"><label class="xlab">Code<input name="code" value="${esc(e.code || '')}" placeholder="N806" maxlength="20"></label><label class="xlab">Semester<input name="sem" value="${esc(e.sem || curSem())}" list="semL" maxlength="30"></label></div><datalist id="semL">${semList().map(s => `<option value="${esc(s)}">`).join('')}</datalist><label class="xlab">Title<input name="title" value="${esc(e.title || '')}" required maxlength="120" placeholder="Preparing Publications"></label><label class="xlab">Instructor<input name="instr" value="${esc(e.instr || '')}" maxlength="80"></label><div class="row2"><label class="xlab">Meets<input name="meets" value="${esc(e.meets || '')}" placeholder="Tue 9 to 12" maxlength="60"></label><label class="xlab">Room<input name="room" value="${esc(e.room || '')}" maxlength="60"></label></div><label class="xlab">Course site (optional)<input name="link" type="url" value="${esc(e.link || '')}" placeholder="https://"></label><button class="btn p wide">${c ? 'Save' : 'Add course'}</button>${c ? `<button type="button" class="linkb danger" data-x="stCourseDel" data-c="${c.id}" style="margin-top:6px">Delete course</button>` : ''}</form>`);
+}
+function itemSheet(c, i) {
+ const e = i || {type:'assignment'};
+ sheet(i ? 'Edit item' : 'Add an item', `<form id="stIF" class="xform" data-c="${c.id}" data-i="${i ? i.id : ''}"><label class="xlab">Title<input name="t" value="${esc(e.t || '')}" required maxlength="160"></label><p class="xl">Type</p>${radios('type', ITYPES.map(t => [t[0], t[1]]), e.type)}<div class="row2"><label class="xlab">Due date<input name="due" type="date" value="${esc(e.due || '')}"></label><label class="xlab">Time<input name="time" type="time" value="${esc(e.time || '')}"></label></div><div class="row2"><label class="xlab">Week<input name="week" type="number" min="0" max="30" value="${e.week != null ? esc(String(e.week)) : ''}"></label><label class="xlab">Weight (% of grade)<input name="weight" inputmode="decimal" value="${e.weight != null ? esc(String(e.weight)) : ''}"></label></div><label class="xlab">Notes<input name="notes" value="${esc(e.notes || '')}" maxlength="300"></label><button class="btn p wide">${i ? 'Save' : 'Add'}</button>${i ? `<button type="button" class="linkb danger" data-x="stItemDel" data-c="${c.id}" data-i="${i.id}" style="margin-top:6px">Delete item</button>` : ''}</form>`);
+}
+function msSheet(m) {
+ const e = m || {stage:'Idea'};
+ sheet(m ? 'Edit manuscript' : 'New manuscript', `<form id="stMF" class="xform" data-m="${m ? m.id : ''}"><label class="xlab">Working title<input name="title" value="${esc(e.title || '')}" required maxlength="200"></label><label class="xlab">Target journal<input name="journal" value="${esc(e.journal || '')}" maxlength="120"></label><label class="xlab">Co-authors<input name="coauth" value="${esc(e.coauth || '')}" maxlength="200" placeholder="Dr. Jiang, Dr. Veliz"></label><div class="row2"><label class="xlab">Target date<input name="due" type="date" value="${esc(e.due || '')}"></label><label class="xlab">Stage<select name="stage">${MSTAGES.map(s => `<option ${s === e.stage ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label></div><label class="xlab">Link to the draft (optional)<input name="link" type="url" value="${esc(e.link || '')}" placeholder="Google Docs, Overleaf or OneDrive link"></label><button class="btn p wide">${m ? 'Save' : 'Create'}</button></form>`);
+}
+/* ---------- AI: syllabus to course ---------- */
+function aiSheet(cid) {
+ const c = cid && coursesL().find(x => x.id === cid);
+ STU.draft = null;
+ sheet(c ? 'Update ' + (c.code || c.title) + ' from the syllabus' : 'Add a course from the syllabus', `<form id="stAiF" class="xform" data-c="${c ? c.id : ''}"><p class="note" style="margin:0">Upload the syllabus or course schedule (PDF, Word or text), or paste it. The assistant reads it and builds the course: weeks, topics, readings, assignments, exams, weights and due dates. You check it before it is saved.</p><label class="btn">${icon('upload')} Choose files<input type="file" id="stFiles" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" multiple hidden></label><div id="stFileL" class="note" style="margin:0"></div><label class="xlab">Or paste the text<textarea name="txt" rows="5" placeholder="Paste the syllabus or schedule here"></textarea></label><div class="row2"><label class="xlab">Semester<input name="sem" value="${esc(c ? c.sem : curSem())}" maxlength="30"></label><label class="xlab">First day of classes<input name="start" type="date" value="${esc(S.settings.semStart || '')}"></label></div><button class="btn p wide" id="stAiGo">Build my course</button><div id="stAiOut"></div></form>`, 'aisheet');
+}
+async function fileText(f) {
+ const n = f.name.toLowerCase();
+ if (/\.pdf$/.test(n) || f.type === 'application/pdf') { const lib = await needPDF(); const doc = await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise; let t = ''; for (let p = 1; p <= Math.min(doc.numPages, 40); p++) { const pg = await doc.getPage(p), tc = await pg.getTextContent(); let lastY = null; tc.items.forEach(it => { const y = it.transform ? Math.round(it.transform[5]) : 0; t += (lastY != null && Math.abs(y - lastY) > 2 ? '\n' : ' ') + it.str; lastY = y; }); t += '\n\n'; } try { doc.destroy(); } catch (e) {} return t; }
+ if (/\.docx$/.test(n)) { if (!window.mammoth) await loadScript('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js'); const r = await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()}); return r.value || ''; }
+ return await f.text();
+}
+var AI_COURSE_SYS = 'You turn a university course syllabus or schedule into json for a student planner. Return only a json object, no prose. Use the exact names and titles from the text. Dates must be YYYY-MM-DD; work out the year from the semester and first day of classes the user gives. Leave a field empty when the text does not state it. Never invent assignments, readings, dates or weights that are not in the text.';
+var AI_COURSE_SCHEMA = '{"course":{"code":"","title":"","instructor":"","meets":"","room":"","link":""},"weeks":[{"n":1,"start":"YYYY-MM-DD","topic":""}],"items":[{"title":"","type":"class|reading|assignment|quiz|exam|presentation|project|activity|other","due":"YYYY-MM-DD","time":"HH:MM","week":1,"weight":10,"notes":""}]}';
+function jsonFrom(s) { if (!s) return null; try { return JSON.parse(s); } catch (e) {} const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b <= a) return null; try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; } }
+async function aiJSON(sys, user, key) {
+ const base = {messages:[{role:'system', content:sys}, {role:'user', content:user}], temperature:0.1};
+ const tries = [{...base, model:AI_MODELS[0], response_format:{type:'json_object'}}, {...base, model:AI_MODELS[0]}, {...base, model:AI_MODELS[1], response_format:{type:'json_object'}}];
+ let last = null;
+ for (let k = 0; k < tries.length; k++) {
+  try { const j = await aiCall(tries[k], key); const o = jsonFrom(((j.choices || [])[0] || {}).message ? j.choices[0].message.content : ''); if (o) return o; last = new Error('The answer was not readable'); }
+  catch (e) { last = e; if (e.status === 401 || e.status === 403) break; if (e.status === 429) { await new Promise(r => setTimeout(r, 15000)); } }
+ }
+ throw last || new Error('No answer');
+}
+function splitText(t, n) { const out = []; let cur = ''; t.split(/\n{2,}/).forEach(p => { if ((cur + '\n\n' + p).length > n && cur) { out.push(cur); cur = p; } else cur = cur ? cur + '\n\n' + p : p; }); if (cur) out.push(cur); return out.flatMap(x => x.length > n ? x.match(new RegExp('[\\s\\S]{1,' + n + '}', 'g')) : [x]); }
+async function aiBuild(f) {
+ if (STU.busy) return;
+ const out = $('#stAiOut'), say = (h, cls) => { if (out) out.innerHTML = `<p class="${cls || 'loading'}">${h}</p>`; };
+ const key = await aiKey();
+ if (!key) { say('Add your free Groq key in Settings, AI assistant, first. The assistant uses it to read the syllabus.', 'err'); return; }
+ STU.busy = true; $('#stAiGo').disabled = true;
+ try {
+  let text = String(f.elements.txt.value || '');
+  const files = [...(($('#stFiles') || {}).files || [])];
+  for (const fl of files) { say('Reading ' + esc(fl.name)); try { text += '\n\n' + await fileText(fl); } catch (e) { say('Could not read ' + esc(fl.name) + '. Try a PDF with selectable text, a Word file, or paste the text.', 'err'); STU.busy = false; $('#stAiGo').disabled = false; return; } }
+  text = text.replace(/[ \t]+/g, ' ').replace(/\n\s*\n\s*\n+/g, '\n\n').trim();
+  if (text.length < 80) { say(files.length ? 'This file has almost no readable text. It may be a scanned image: paste the text instead.' : 'Add the syllabus first: choose a file or paste the text.', 'err'); STU.busy = false; $('#stAiGo').disabled = false; return; }
+  const sem = f.elements.sem.value.trim() || curSem(), start = f.elements.start.value;
+  if (start) { S.settings.semStart = start; touch('settings'); }
+  const parts = splitText(text.slice(0, 60000), 14000), res = {course:{}, weeks:[], items:[]};
+  for (let k = 0; k < parts.length; k++) {
+   say(parts.length > 1 ? `The assistant is reading part ${k + 1} of ${parts.length}` : 'The assistant is reading the syllabus');
+   const o = await aiJSON(AI_COURSE_SYS, `Semester: ${sem}. First day of classes: ${start || 'not given'}. Today: ${todayKey()}.\nReturn json in exactly this shape: ${AI_COURSE_SCHEMA}\n${k ? 'This is a later part of the same syllabus: course details may be missing here; return what this part contains.\n' : ''}SYLLABUS TEXT:\n${parts[k]}`, key);
+   const co = o.course || {}; Object.keys(co).forEach(x => { if (co[x] && !res.course[x]) res.course[x] = String(co[x]).slice(0, 160); });
+   (Array.isArray(o.weeks) ? o.weeks : []).forEach(w => { const n = parseInt(w.n, 10); if (!isNaN(n) && !res.weeks.some(x => x.n === n)) res.weeks.push({n, start:/^\d{4}-\d\d-\d\d$/.test(w.start || '') ? w.start : '', topic:String(w.topic || '').slice(0, 240)}); });
+   (Array.isArray(o.items) ? o.items : []).forEach(i => { const t = String(i.title || '').trim().slice(0, 200); if (!t) return; const due = /^\d{4}-\d\d-\d\d$/.test(i.due || '') ? i.due : ''; if (res.items.some(x => x.t.toLowerCase() === t.toLowerCase() && x.due === due)) return; res.items.push({id:uid(), t, type:ITYPES.some(y => y[0] === i.type) ? i.type : 'other', due, time:/^\d\d:\d\d$/.test(i.time || '') ? i.time : '', week:i.week != null && !isNaN(parseInt(i.week, 10)) ? parseInt(i.week, 10) : null, weight:i.weight != null && !isNaN(parseFloat(i.weight)) ? parseFloat(i.weight) : null, notes:String(i.notes || '').slice(0, 300), done:false}); });
+  }
+  STU.draft = {...res, sem, cid:f.dataset.c};
+  const gr = res.items.filter(i => GRADED.includes(i.type)), nodate = res.items.filter(i => !i.due).length;
+  out.innerHTML = `<div class="aiprev"><b>${esc(res.course.code || '')} ${esc(res.course.title || 'Course')}</b><span>${esc([res.course.instructor, res.course.meets].filter(Boolean).join(' · '))}</span><div class="ststats"><div><b>${res.weeks.length}</b><span>weeks</span></div><div><b>${res.items.length}</b><span>items</span></div><div><b>${gr.length}</b><span>graded</span></div></div>${nodate ? `<p class="note" style="margin:0">${nodate} item${nodate > 1 ? 's have' : ' has'} no date in the syllabus. You can add dates later.</p>` : ''}<div class="aiitems">${res.items.slice(0, 40).map(i => `<div><em class="ity" style="--h:${ity(i.type)[2]}">${ity(i.type)[1]}</em><span>${esc(clip(i.t, 70))}</span><small>${esc(i.due ? niceDay(i.due) : 'no date')}${i.weight ? ' · ' + i.weight + '%' : ''}</small></div>`).join('')}${res.items.length > 40 ? `<small>and ${res.items.length - 40} more</small>` : ''}</div><p class="note" style="margin:0">The assistant can misread a syllabus. Check the dates against the original; you can edit any item after saving.</p><button type="button" class="btn p wide" data-x="stAiSave">${f.dataset.c ? 'Update the course' : 'Save the course'}</button></div>`;
+  setTimeout(() => { const pv = out.querySelector('.aiprev'); if (pv) pv.scrollIntoView({block:'start', behavior:'smooth'}); }, 50);
+ } catch (e) {
+  const s = e.status; say(s === 401 ? 'Groq did not accept the key. Check it in Settings, AI assistant.' : s === 429 ? 'The free Groq limit is used up for now. Wait a minute and try again.' : s === 413 ? 'The syllabus was too long for one request. Paste only the schedule and assignments part.' : 'The assistant could not read this syllabus right now. Try again, or paste just the schedule.', 'err');
+ }
+ STU.busy = false; const g = $('#stAiGo'); if (g) g.disabled = false;
+}
+function aiSave() {
+ const d = STU.draft; if (!d) return;
+ let c = d.cid && coursesL().find(x => x.id === d.cid);
+ if (!c) { c = {id:uid(), sem:d.sem, code:d.course.code || '', title:d.course.title || d.course.code || 'New course', instr:d.course.instructor || '', meets:d.course.meets || '', room:d.course.room || '', link:/^https:\/\//.test(d.course.link || '') ? d.course.link : '', items:[], weeks:[], mats:[], notes:''}; coursesL().push(c); }
+ else { ['code', 'title', 'meets', 'room'].forEach(k => { if (!c[k] && d.course[k]) c[k] = d.course[k]; }); if (!c.instr && d.course.instructor) c.instr = d.course.instructor; }
+ d.weeks.forEach(w => { const ex = (c.weeks || (c.weeks = [])).find(x => x.n === w.n); if (ex) { if (!ex.start) ex.start = w.start; if (!ex.topic) ex.topic = w.topic; } else c.weeks.push(w); });
+ let added = 0; d.items.forEach(i => { if ((c.items || (c.items = [])).some(x => x.t.toLowerCase() === i.t.toLowerCase() && (x.due || '') === (i.due || ''))) return; c.items.push(i); added++; });
+ if (!S.settings.sem) S.settings.sem = d.sem;
+ touch('settings'); closeSheet(); STU.tab = 'courses'; STU.open = 'c:' + c.id; STU.ctab = 'schedule'; renderStudies();
+ toast(d.cid ? added + ' new item' + (added === 1 ? '' : 's') + ' added' : (c.code || c.title) + ' is ready with ' + c.items.length + ' items');
+}
+function planItem(c, i, quiet) {
+ if (!i.due) { if (!quiet) toast('Give this item a due date first'); return false; }
+ const k = i.due, D = day(k), t = (c.code ? c.code + ': ' : '') + i.t;
+ if (D.tasks.some(x => x.text === t)) { if (!quiet) toast('Already in your plan for ' + niceDay(k)); return false; }
+ newTask(k, t, i.time ? {at:toMin(i.time)} : {}); touch('d' + k); if (!quiet) toast('Added to your plan for ' + niceDay(k), false, k); if (sel === k) renderToday(); return true;
+}
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-x]'); if (!b) return;
+ const x = b.dataset.x, C = id => coursesL().find(y => y.id === id), M = id => mssL().find(y => y.id === id);
+ switch (x) {
+  case 'stTab': STU.tab = b.dataset.t; STU.open = ''; renderStudies(); return;
+  case 'stSem': S.settings.sem = b.dataset.s; touch('settings'); renderStudies(); return;
+  case 'stSemNew': sheet('New semester', `<form id="stSemF" class="xform"><label class="xlab">Name<input name="s" required maxlength="30" placeholder="Fall 2027"></label><label class="xlab">First day of classes (optional)<input name="d" type="date"></label><button class="btn p wide">Start this semester</button></form>`); return;
+  case 'stAi': aiSheet(b.dataset.c); return;
+  case 'stAiSave': aiSave(); return;
+  case 'stCourseNew': courseSheet(); return;
+  case 'stCourseEdit': courseSheet(C(b.dataset.c)); return;
+  case 'stCourseDel': { const c = C(b.dataset.c); if (!c) return; ask2(`Delete ${esc(c.code || c.title)} and its ${(c.items || []).length} items?`, 'Delete', 'Keep').then(ok => { if (!ok) return; S.settings.courses = coursesL().filter(y => y.id !== c.id); touch('settings'); closeSheet(); STU.open = ''; renderStudies(); }); return; }
+  case 'stOpenC': STU.open = 'c:' + b.dataset.id; STU.ctab = 'schedule'; renderStudies(); scrollTo({top:0}); return;
+  case 'stOpenM': STU.open = 'm:' + b.dataset.id; renderStudies(); scrollTo({top:0}); return;
+  case 'stBack': STU.open = ''; renderStudies(); return;
+  case 'stCtab': STU.ctab = b.dataset.t; renderStudies(); return;
+  case 'stItemNew': itemSheet(C(b.dataset.c)); return;
+  case 'stItemEdit': { const c = C(b.dataset.c); const i = c && (c.items || []).find(y => y.id === b.dataset.i); if (i) itemSheet(c, i); return; }
+  case 'stItemDone': { const c = C(b.dataset.c); const i = c && (c.items || []).find(y => y.id === b.dataset.i); if (!i) return; i.done = !i.done; i.doneAt = i.done ? todayKey() : ''; touch('settings'); renderStudies(); if (i.done && cProg(c).pct === 100) toast('Every item in ' + (c.code || c.title) + ' is done. Masha Allah.'); newToday(); return; }
+  case 'stItemDel': { const c = C(b.dataset.c); if (!c) return; c.items = (c.items || []).filter(y => y.id !== b.dataset.i); touch('settings'); closeSheet(); renderStudies(); return; }
+  case 'stItemPlan': { const c = C(b.dataset.c); const i = c && (c.items || []).find(y => y.id === b.dataset.i); if (i) planItem(c, i); return; }
+  case 'stPlanWeek': { const c = C(b.dataset.c); if (!c) return; const tk = todayKey(), L = (c.items || []).filter(i => !i.done && i.due && i.due >= tk && i.due <= addDays(tk, 6)); if (!L.length) { toast('Nothing due in the next 7 days'); return; } const n = L.filter(i => planItem(c, i, true)).length; toast(n ? n + ' item' + (n > 1 ? 's' : '') + ' added to your plan' : 'These are already in your plan'); return; }
+  case 'stMatDel': { const c = C(b.dataset.c); if (!c) return; c.mats.splice(+b.dataset.k, 1); touch('settings'); renderStudies(); return; }
+  case 'stMsNew': msSheet(); return;
+  case 'stMsEdit': msSheet(M(b.dataset.m)); return;
+  case 'stMsImport': { const R = (S.settings.research || []).filter(r => r.type === 'article' && !mssL().some(m => m.rid === r.id)); sheet('From your research pipeline', `<div class="picklist">${R.map(r => `<button data-x="stMsImp" data-r="${r.id}"><b>${esc(r.title)}</b><small>${esc([r.status, r.venue, r.due ? 'due ' + niceDay(r.due) : ''].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>`); return; }
+  case 'stMsImp': { const r = (S.settings.research || []).find(y => y.id === b.dataset.r); if (!r) return; const map = {'Idea':'Idea', 'Drafting':'Drafting', 'Ready to submit':'Ready to submit', 'Submitted':'Submitted', 'Under review':'Under review', 'Revise and resubmit':'Revise and resubmit', 'Accepted':'Accepted'}; const m = {id:uid(), rid:r.id, title:r.title, journal:r.venue || '', due:r.due || '', link:r.link || '', stage:map[r.status] || 'Drafting', coauth:'', secs:MSECS.map(t => ({t, st:0})), log:[], next:'', notes:'', created:todayKey()}; mssL().push(m); touch('settings'); closeSheet(); STU.open = 'm:' + m.id; renderStudies(); return; }
+  case 'stMsDel': { const m = M(b.dataset.m); if (!m) return; ask2('Delete this manuscript?', 'Delete', 'Keep').then(ok => { if (!ok) return; S.settings.mss = mssL().filter(y => y.id !== m.id); touch('settings'); STU.open = ''; renderStudies(); }); return; }
+  case 'stStage': { const m = M(b.dataset.m); if (!m) return; m.stage = MSTAGES[+b.dataset.k]; (m.log = m.log || []).push({d:todayKey(), note:'Stage: ' + m.stage}); if (m.rid) { const r = (S.settings.research || []).find(y => y.id === m.rid); const rs = {Idea:'Idea', Outline:'Drafting', Drafting:'Drafting', 'Co-author review':'Drafting', 'Ready to submit':'Ready to submit', Submitted:'Submitted', 'Under review':'Under review', 'Revise and resubmit':'Revise and resubmit', Accepted:'Accepted', Published:'Accepted'}[m.stage]; if (r && rs && r.status !== rs) { r.status = rs; (r.log = r.log || []).push({s:rs, d:todayKey()}); } } touch('settings'); renderStudies(); toast('Stage: ' + m.stage); return; }
+  case 'stSec': { const m = M(b.dataset.m); if (!m) return; const s = m.secs[+b.dataset.k]; s.st = ((s.st || 0) + 1) % 3; if (s.st === 2) (m.log = m.log || []).push({d:todayKey(), note:s.t + ' done'}); touch('settings'); renderStudies(); return; }
+  case 'stSecDel': { const m = M(b.dataset.m); if (!m) return; m.secs.splice(+b.dataset.k, 1); touch('settings'); renderStudies(); return; }
+  case 'stLog': { const m = M(b.dataset.m); if (!m) return; sheet('Log a writing session', `<form id="stLogF" class="xform" data-m="${m.id}"><div class="row2"><label class="xlab">Minutes<input name="min" type="number" min="0" max="900" inputmode="numeric"></label><label class="xlab">Words written<input name="w" type="number" min="0" max="50000" inputmode="numeric"></label></div><label class="xlab">What did you work on?<input name="note" maxlength="160" placeholder="Drafted the Results"></label><button class="btn p wide">Save session</button></form>`); return; }
+  case 'stWriteBlock': { const m = M(b.dataset.m); if (!m) return; const k = todayKey(), D = day(k), s = findSlot(k, 60, Math.max(nowMin() + 5, 8 * 60)); if (s == null || s < nowMin() || s + 60 > S.settings.sleep * 60) { toast('No free hour left today. Try tomorrow.'); return; } D.blocks.push({id:uid(), t:'Write: ' + clip(m.title, 40), s, e:s + 60, c:'Research'}); touch('d' + k); toast('Writing hour added at ' + fmtT(s), false, k); if (sel === k) renderToday(); return; }
+ }
+});
+document.addEventListener('submit', e => {
+ const f = e.target, id = f.id; if (!['stCF', 'stIF', 'stMF', 'stAiF', 'stSemF', 'stMatF', 'stSecF', 'stLogF'].includes(id)) return;
+ e.preventDefault();
+ const v = n => { const el = f.elements[n]; if (!el) return ''; if (el instanceof RadioNodeList) return el.value; return String(el.value || '').trim(); };
+ if (id === 'stAiF') { aiBuild(f); return; }
+ if (id === 'stSemF') { S.settings.sem = v('s'); if (v('d')) S.settings.semStart = v('d'); touch('settings'); closeSheet(); renderStudies(); return; }
+ if (id === 'stCF') { let c = coursesL().find(y => y.id === f.dataset.c); const o = {code:v('code'), sem:v('sem') || curSem(), title:v('title'), instr:v('instr'), meets:v('meets'), room:v('room'), link:/^https:\/\//.test(v('link')) ? v('link') : ''}; if (c) Object.assign(c, o); else { c = {id:uid(), items:[], weeks:[], mats:[], notes:'', ...o}; coursesL().push(c); STU.open = 'c:' + c.id; } if (!S.settings.sem) S.settings.sem = c.sem; touch('settings'); closeSheet(); renderStudies(); return; }
+ if (id === 'stIF') { const c = coursesL().find(y => y.id === f.dataset.c); if (!c) return; let i = (c.items || []).find(y => y.id === f.dataset.i); const w = parseInt(v('week'), 10), wt = parseFloat(v('weight')); const o = {t:v('t'), type:v('type') || 'other', due:v('due'), time:v('time'), week:isNaN(w) ? null : w, weight:isNaN(wt) ? null : wt, notes:v('notes')}; if (i) Object.assign(i, o); else (c.items = c.items || []).push({id:uid(), done:false, ...o}); touch('settings'); closeSheet(); renderStudies(); return; }
+ if (id === 'stMF') { let m = mssL().find(y => y.id === f.dataset.m); const o = {title:v('title'), journal:v('journal'), coauth:v('coauth'), due:v('due'), stage:v('stage') || 'Idea', link:/^https:\/\//.test(v('link')) ? v('link') : ''}; if (m) Object.assign(m, o); else { m = {id:uid(), secs:MSECS.map(t => ({t, st:0})), log:[], next:'', notes:'', created:todayKey(), ...o}; mssL().push(m); STU.open = 'm:' + m.id; } touch('settings'); closeSheet(); STU.tab = 'mss'; renderStudies(); return; }
+ if (id === 'stMatF') { const c = coursesL().find(y => y.id === f.dataset.c); if (!c) return; if (!/^https:\/\//.test(v('u'))) { toast('Use a link that starts with https://'); return; } (c.mats = c.mats || []).push({u:v('u'), t:v('t')}); touch('settings'); renderStudies(); return; }
+ if (id === 'stSecF') { const m = mssL().find(y => y.id === f.dataset.m); if (!m) return; (m.secs = m.secs || []).push({t:v('t'), st:0}); touch('settings'); renderStudies(); return; }
+ if (id === 'stLogF') { const m = mssL().find(y => y.id === f.dataset.m); if (!m) return; (m.log = m.log || []).push({d:todayKey(), min:+v('min') || 0, w:+v('w') || 0, note:v('note')}); touch('settings'); closeSheet(); renderStudies(); toast('Session logged'); return; }
+});
+document.addEventListener('change', e => {
+ const t = e.target;
+ if (t.id === 'stFiles') { const L = [...(t.files || [])]; $('#stFileL').textContent = L.map(f => f.name).join(', '); }
+ if (t.id === 'stNotes') { const c = coursesL().find(y => y.id === t.dataset.c); if (c) { c.notes = t.value.slice(0, 5000); touch('settings'); } }
+ if (t.id === 'stMNotes') { const m = mssL().find(y => y.id === t.dataset.m); if (m) { m.notes = t.value.slice(0, 5000); touch('settings'); } }
+ if (t.id === 'stNext') { const m = mssL().find(y => y.id === t.dataset.m); if (m) { m.next = t.value.slice(0, 160); touch('settings'); } }
+});
+V28 = true;
+if (page === 'studies') renderStudies();
+
 
 })();
