@@ -1,5 +1,6 @@
 'use strict';
 (() => {
+var FUNREADY = false;
 /* =========================================================
    Daily Planner v2
    Plain JavaScript. Data lives in localStorage, and in Firebase
@@ -583,7 +584,7 @@ setInterval(() => { if (!F.run) return; F.left = (F.end - Date.now()) / 1000;
  if (F.left <= 0) { F.run = false; F.left = 0; beep(); buzz([200, 100, 200]);
   if (!F.brk) { const k = todayKey(); day(k).focus = (day(k).focus || 0) + F.len; touch('d' + k); toast('Focus session done. ' + F.len + ' minutes added.'); } else toast('Break over');
   renderToday(); } else focusUI(); }, 250);
-function renderToday() { applyHide(); applyTheme(); hdr(); week(); tasks(); research(); blocks(); habits(); salahToday(); review(); focusUI(); }
+function renderToday() { applyHide(); applyTheme(); hdr(); week(); tasks(); research(); blocks(); habits(); salahToday(); review(); focusUI(); if (FUNREADY) renderFun(); }
 
 /* ---------- DEEN ---------- */
 let AY = null, HD = null, QB = null, EVS = null, NM = null;
@@ -842,7 +843,7 @@ const DEF_NEWS = [
  {id:'ghhealth', name:'Ghana health', q:'Ghana health OR hospital OR NHIS', r:'GH'},
  {id:'ghedu', name:'Ghana education', q:'Ghana education OR university OR students', r:'GH'}];
 const REGIONS = {US:['United States', 'hl=en-US&gl=US&ceid=US:en'], GH:['Ghana', 'hl=en-GH&gl=GH&ceid=GH:en'], GB:['United Kingdom', 'hl=en-GB&gl=GB&ceid=GB:en'], WORLD:['World', 'hl=en-US&gl=US&ceid=US:en']};
-const TODAY_CARDS = [['top', 'Top three priorities'], ['tasks', 'Tasks'], ['research', 'Research pipeline'], ['blocks', 'Time blocks'], ['salah', 'Salah'], ['focus', 'Focus timer'], ['habits', 'Habits'], ['evening', 'Evening review']];
+const TODAY_CARDS = [['grow', 'Baobab and points'], ['energy', 'Energy check-in'], ['top', 'Top three priorities'], ['tasks', 'Tasks'], ['research', 'Research pipeline'], ['blocks', 'Time blocks'], ['salah', 'Salah'], ['discover', 'Discover (science image and quiz)'], ['boost', 'Boost list'], ['focus', 'Focus timer'], ['habits', 'Habits'], ['evening', 'Evening review']];
 const CUST = () => { const c = S.settings.custom || {}; return {news:c.news || DEF_NEWS, topics:c.topics || PTOPICS_DEF.map(t => ({id:t[0], name:t[1], q:t[2]})), opps:c.opps || [], books:c.books || [], per:c.per || 5, hide:c.hide || {}}; };
 const setCust = patch => { S.settings.custom = {...(S.settings.custom || {}), ...patch}; touch('settings'); };
 const PER = () => CUST().per;
@@ -1395,6 +1396,7 @@ function renderReview() {
  const zp = rStats(pr);
  $$('#rseg button').forEach(b => { const on = b.dataset.rp === rp; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
  $('#rLabel').textContent = r.label; $('#rNextB').disabled = r.e >= t;
+ if (FUNREADY && $('#rIns')) $('#rIns').innerHTML = insights(rDays(r).filter(x => x.past).map(x => x.k)).map(s => '<p>' + s + '</p>').join('');
  $('#revSub').textContent = z.days ? z.active + ' of ' + z.days + ' days with entries' + (r.e >= t ? ' so far' : '') : 'This ' + r.noun + ' has not started yet.';
  const RV = S.settings.reviews || {};
  const prevKey = rRange(rp, rShift(rp, t, -1));
@@ -1886,11 +1888,13 @@ document.addEventListener('click', async e => {
   case 'resFil': rFil = b.dataset.f; research(); return;
   case 'wk': sel = addDays(sel, +b.dataset.n); renderToday(); return;
   case 'ex': $('#qa').value = b.dataset.x; quickPreview(); $('#qa').focus(); return;
-  case 'done': { const t = T(); if (!t) return; t.done = !t.done; if (t.done) buzz(15); gPush(t, sel); break; }
+  case 'done': { const t = T(); if (!t) return; t.done = !t.done; gPush(t, sel);
+   if (t.done) { buzz(15); burstAt(b, t.top ? 40 : 22); chime(false); askFeel(t.id); const tops = D.tasks.filter(x => x.top); if (t.top && tops.length && tops.every(x => x.done) && !D.card && sel === todayKey()) { touch('d' + sel); awardCard(sel); } }
+   break; }
   case 'top': { const t = T(); if (!t) return; if (!t.top && D.tasks.filter(x => x.top).length >= 3) { toast('Three priorities at most. Unstar one first.'); return; } t.top = !t.top; break; }
   case 'del': { keep([sel]); const t = T(); if (t) gDel(t); D.tasks = D.tasks.filter(t => t.id !== id); toast('Task deleted', true); break; }
   case 'eb': { const x = D.blocks.find(x => x.id === id); if (!x) return; editB = id; $('#bt').value = x.t; $('#bs').value = toVal(x.s); $('#be').value = toVal(x.e); $('#bc').value = x.c; $('#bsave').textContent = 'Save block'; $('#bdel').hidden = false; $('#bdet').open = true; $('#bt').scrollIntoView({block:'center', behavior:'smooth'}); $('#bt').focus({preventScroll:true}); return; }
-  case 'hab': if (D.habits[id]) delete D.habits[id]; else { D.habits[id] = true; buzz(15); } break;
+  case 'hab': if (D.habits[id]) delete D.habits[id]; else { D.habits[id] = true; buzz(15); burstAt(b, 18); chime(false); } break;
   case 'edith': editH = !editH; habits(); if (editH) $('#newhab').focus(); return;
   case 'delh': keep(['settings']); S.settings.habits = S.settings.habits.filter(h => h.id !== id); doc = 'settings'; toast('Habit removed', true); break;
   case 'salah': { const n = b.dataset.n, cur = stat(D, n), nx = STATUS[(STATUS.indexOf(cur) + 1) % STATUS.length]; D.salah = {...(D.salah || {})}; if (nx) D.salah[n] = nx; else delete D.salah[n]; buzz(15); if (nx === 'jamaah') toast('Logged in jamaah. May Allah accept it.'); break; }
@@ -2256,4 +2260,380 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ch
 setInterval(() => { if (!document.hidden && Object.keys(FEEDQ()).some(feedDue)) feedAll(); }, 30 * 60000);
 setTimeout(() => { if (Object.keys(FEEDQ()).some(feedDue)) feedAll(); }, 6000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ===== growth, rewards, mood boost, daily knowledge, weekly story ===== */
+/* Daily Planner: growth, rewards, mood boost, daily knowledge and weekly story.
+   Loaded after app.js and uses its helpers ($, S, day, sel, todayKey, addDays, touch, toast, esc, fmtT, dur, PRAYERS, stat, MOODS). */
+
+/* ---------- content ---------- */
+const CARDS = [
+ ['q1', 'Quran 94:6', 'Indeed, with hardship comes ease.', 'deen'],
+ ['q2', 'Quran 2:286', 'Allah does not burden a soul beyond what it can bear.', 'deen'],
+ ['h1', 'Sahih al-Bukhari 1; Sahih Muslim 1907', 'Actions are judged by intentions, and everyone will have what they intended.', 'deen'],
+ ['h2', 'Sahih Muslim 2699', 'Whoever takes a path in search of knowledge, Allah makes easy for him a path to Paradise.', 'deen'],
+ ['h3', 'Sahih al-Bukhari 6464; Sahih Muslim 783', 'The most beloved deeds to Allah are those done consistently, even if they are small.', 'deen'],
+ ['h4', 'Sahih Muslim 2664', 'The strong believer is better and more beloved to Allah than the weak believer, and there is good in both.', 'deen'],
+ ['h5', 'Sahih al-Bukhari 13; Sahih Muslim 45', 'None of you truly believes until he loves for his brother what he loves for himself.', 'deen'],
+ ['h6', 'Sahih al-Bukhari 69', 'Make things easy and do not make them difficult; give good news and do not drive people away.', 'deen'],
+ ['h7', 'Sahih al-Bukhari 5678', 'Allah has not sent down a disease without sending down a cure for it.', 'deen'],
+ ['s1', 'Cell biology', 'Your body has roughly 37 trillion cells, according to a 2013 estimate in Annals of Human Biology.', 'sci'],
+ ['s2', 'Blood', 'A red blood cell circulates for about 120 days before the spleen and liver recycle it.', 'sci'],
+ ['s3', 'Genetics', 'Stretched out, the DNA in a single human cell would be about 2 metres long.', 'sci'],
+ ['s4', 'Brain', 'The brain is about 2% of body weight but uses roughly 20% of the body\u2019s resting energy.', 'sci'],
+ ['s5', 'Neuroscience', 'Dopamine is tied more to wanting and anticipating a reward than to the pleasure itself, which is why starting a task can be the hardest part.', 'sci'],
+ ['s6', 'Nerves', 'Myelinated nerve fibres can carry signals at up to about 120 metres per second.', 'sci'],
+ ['s7', 'Sleep', 'In 2013, Xie and colleagues showed in mice that the brain clears waste products faster during sleep.', 'sci'],
+ ['s8', 'History of medicine', 'In the 13th century, Ibn al-Nafis described how blood passes through the lungs, centuries before William Harvey.', 'sci'],
+ ['s9', 'History of medicine', 'Al-Razi (Rhazes) wrote the first clear clinical account separating smallpox from measles, in the 10th century.', 'sci'],
+ ['s10', 'History of medicine', 'Ibn Sina\u2019s Canon of Medicine was taught in European universities into the 17th century.', 'sci'],
+ ['s11', 'Public health', 'In 1854, John Snow linked a London cholera outbreak to the Broad Street water pump by mapping cases.', 'sci'],
+ ['s12', 'Nursing', 'Florence Nightingale used polar area diagrams in 1858 to show that most soldiers\u2019 deaths came from preventable disease.', 'sci'],
+ ['s13', 'Vaccines', 'The WHO declared smallpox eradicated in 1980, about 184 years after Edward Jenner\u2019s first vaccine in 1796.', 'sci'],
+ ['s14', 'Nobel Prize 2023', 'Katalin Karik\u00f3 and Drew Weissman won the Nobel Prize for the mRNA modifications that made the COVID-19 vaccines possible.', 'sci'],
+ ['s15', 'Nobel Prize 2020', 'Jennifer Doudna and Emmanuelle Charpentier won the chemistry Nobel for CRISPR-Cas9 gene editing.', 'sci'],
+ ['s16', 'Cancer research', 'HeLa cells, taken from Henrietta Lacks in 1951 without her consent, became the first immortal human cell line.', 'sci'],
+ ['s17', 'Medicine', 'Insulin was first isolated for treatment in 1921\u20131922 by Banting and Best in Toronto.', 'sci'],
+ ['s18', 'Eye', 'The cornea has no blood vessels; it takes much of its oxygen straight from the air.', 'sci'],
+ ['s19', 'Microbiome', 'A 2016 estimate found bacterial cells in the body roughly match human cells in number, about 1.3 to 1.', 'sci'],
+ ['s20', 'Behaviour', 'Planning pleasant activities, called behavioral activation, works about as well as cognitive therapy for low mood in trials.', 'sci']];
+
+const QUIZ = [
+ ['Which organelle produces most of a cell\u2019s ATP?', ['Mitochondria', 'Ribosome', 'Golgi apparatus', 'Lysosome'], 'Mitochondria make most ATP through oxidative phosphorylation.'],
+ ['About how long does a human red blood cell circulate?', ['About 120 days', 'About 7 days', 'About one year', 'About 30 days'], 'After about 120 days, red cells are recycled, mostly in the spleen.'],
+ ['Which neurotransmitter is most linked to motivation and anticipating reward?', ['Dopamine', 'Acetylcholine', 'Glycine', 'Histamine'], 'Dopamine signals expected reward and drives "wanting".'],
+ ['Which part of a neuron insulates the axon and speeds conduction?', ['Myelin sheath', 'Dendrite', 'Synaptic cleft', 'Soma'], 'Myelin lets signals jump between nodes of Ranvier.'],
+ ['Which are the most abundant white blood cells in adults?', ['Neutrophils', 'Basophils', 'Eosinophils', 'Monocytes'], 'Neutrophils are usually about half or more of white cells.'],
+ ['Which cells make insulin?', ['Beta cells of the pancreas', 'Hepatocytes in the liver', 'Cells of the adrenal cortex', 'Kidney tubule cells'], 'Beta cells in the islets of Langerhans make insulin.'],
+ ['Who discovered penicillin in 1928?', ['Alexander Fleming', 'Louis Pasteur', 'Joseph Lister', 'Robert Koch'], 'Fleming noticed mould killing bacteria on a culture plate.'],
+ ['Who described the pulmonary circulation in the 13th century?', ['Ibn al-Nafis', 'Ibn Sina', 'Al-Razi', 'Al-Zahrawi'], 'Ibn al-Nafis described blood passing through the lungs.'],
+ ['Al-Razi is known for the first clear clinical distinction between which two diseases?', ['Smallpox and measles', 'Malaria and typhoid', 'Leprosy and syphilis', 'Cholera and dysentery'], 'His treatise on smallpox and measles is a classic of clinical description.'],
+ ['What does neutropenia mean?', ['A low neutrophil count', 'A low platelet count', 'A low red cell count', 'A high white cell count'], 'Neutropenia is common after chemotherapy and raises infection risk.'],
+ ['Which vitamin does the skin make with sunlight?', ['Vitamin D', 'Vitamin C', 'Vitamin B12', 'Vitamin K'], 'UVB light turns a cholesterol precursor in the skin into vitamin D3.'],
+ ['In 1854, who mapped cholera cases around London\u2019s Broad Street pump?', ['John Snow', 'Edward Jenner', 'Florence Nightingale', 'Ignaz Semmelweis'], 'Snow\u2019s map is a founding moment of epidemiology.'],
+ ['Who developed the first vaccine, against smallpox, in 1796?', ['Edward Jenner', 'Louis Pasteur', 'Jonas Salk', 'Albert Sabin'], 'Jenner used cowpox to protect against smallpox.'],
+ ['In which year did the WHO declare smallpox eradicated?', ['1980', '1965', '1995', '2001'], 'Smallpox is the only human disease eradicated so far.'],
+ ['The 2023 Nobel Prize to Karik\u00f3 and Weissman was for work enabling which vaccines?', ['mRNA vaccines', 'Polio vaccines', 'HPV vaccines', 'BCG vaccines'], 'Their base modifications stopped mRNA from triggering harmful inflammation.'],
+ ['Which tool did Doudna and Charpentier adapt for gene editing?', ['CRISPR-Cas9', 'Taq polymerase', 'Reverse transcriptase', 'DNA ligase'], 'They won the 2020 Nobel Prize in Chemistry.'],
+ ['Which hormone rises in darkness and helps regulate sleep?', ['Melatonin', 'Cortisol', 'Oxytocin', 'Thyroxine'], 'The pineal gland releases melatonin in the evening.'],
+ ['What resting heart rate range is usually cited as normal for adults?', ['60\u2013100 beats per minute', '40\u201350 beats per minute', '100\u2013140 beats per minute', '30\u201360 beats per minute'], 'Trained athletes can sit below 60 without disease.'],
+ ['Which was the first immortal human cell line, from 1951?', ['HeLa', 'HEK293', 'Jurkat', 'MCF-7'], 'HeLa cells came from Henrietta Lacks\u2019s cervical cancer.'],
+ ['A p-value of 0.03 means:', ['If there were no true effect, results this extreme would appear about 3% of the time', 'There is a 3% chance the null hypothesis is true', 'The effect is large', 'There is a 97% chance the result will replicate'], 'A p-value is about the data, assuming the null is true. It is not the probability the null is true.'],
+ ['An odds ratio of 1.0 means:', ['No association', 'Twice the odds', 'A strong protective effect', 'The outcome is certain'], 'An OR of 1 means equal odds in both groups.'],
+ ['A variable linked to both exposure and outcome that distorts their association is a:', ['Confounder', 'Mediator', 'Moderator', 'Instrument'], 'Adjusting for confounders reduces this bias.'],
+ ['In multilevel models, the intraclass correlation (ICC) shows:', ['The share of outcome variance between clusters', 'The strength of a predictor', 'The number of levels', 'The sample size per cluster'], 'A higher ICC means more clustering, so a multilevel model matters more.'],
+ ['Which regression suits a binary outcome?', ['Logistic regression', 'Linear regression', 'Poisson regression', 'Cox regression'], 'Logistic regression models the log odds of the outcome.'],
+ ['Which design best tests whether an intervention causes an effect?', ['Randomized controlled trial', 'Cross-sectional survey', 'Case series', 'Ecological study'], 'Randomization balances known and unknown confounders on average.'],
+ ['In a JBI scoping review, critical appraisal of included sources is:', ['Generally not required', 'Always required', 'Not allowed', 'Required only for qualitative studies'], 'Scoping reviews map evidence; PRISMA-ScR asks you to report appraisal only if you did it.'],
+ ['Which reporting checklist is used for scoping reviews?', ['PRISMA-ScR', 'CONSORT', 'STROBE', 'COREQ'], 'PRISMA-ScR was published in 2018 by Tricco and colleagues.'],
+ ['Which checklist guides reporting of cross-sectional and other observational studies?', ['STROBE', 'CONSORT', 'PRISMA', 'SRQR'], 'STROBE covers cohort, case-control and cross-sectional designs.'],
+ ['How many phases are in Braun and Clarke\u2019s thematic analysis?', ['Six', 'Three', 'Four', 'Ten'], 'Familiarisation, coding, generating themes, reviewing, defining and naming, writing up.'],
+ ['A 95% confidence interval for a risk ratio that includes 1 suggests:', ['No statistically significant difference at the 0.05 level', 'A significant increase', 'A significant decrease', 'The sample is biased'], 'An interval including 1 is compatible with no difference.'],
+ ['Cronbach\u2019s alpha assesses:', ['Internal consistency reliability', 'Test-retest reliability', 'Construct validity', 'Effect size'], 'Alpha shows how closely the items of a scale hang together.'],
+ ['"Read in the name of your Lord" opens which surah?', ['Al-Alaq (96)', 'Al-Fatiha (1)', 'Al-Ikhlas (112)', 'Al-Qalam (68)'], 'These were the first verses revealed.'],
+ ['Who wrote The Canon of Medicine?', ['Ibn Sina', 'Ibn Rushd', 'Al-Ghazali', 'Ibn Khaldun'], 'Ibn Sina finished the Canon in the early 11th century.'],
+ ['Al-Zahrawi is best known as a pioneer of:', ['Surgery', 'Optics', 'Algebra', 'Astronomy'], 'His Kitab al-Tasrif illustrated hundreds of surgical instruments.'],
+ ['Ibn al-Haytham showed that we see because light:', ['Travels from objects into the eye', 'Leaves the eye and touches objects', 'Is made inside the brain', 'Comes only from the sun'], 'His Book of Optics overturned the emission theory of vision.'],
+ ['Which English word comes from the name of al-Khwarizmi?', ['Algorithm', 'Alchemy', 'Almanac', 'Alcohol'], '"Algebra" comes from the title of his book, al-jabr.']];
+
+const BOOSTS = ['Walk outside for 10 minutes', 'Call family or a friend', 'Listen to Quran for 10 minutes', 'Watch a short lecture', 'Stretch for 5 minutes', 'Tidy one small space', 'Make a good cup of tea', 'Read 10 pages for fun'];
+const SCI_Q = ['microscope', 'neuron', 'DNA', 'heart anatomy', 'cell', 'bacteria', 'blood', 'brain', 'vaccination', 'pharmacy', 'anatomy', 'virus', 'immune system', 'skeleton', 'lungs', 'eye anatomy', 'surgery history', 'medicinal plants', 'chemistry laboratory', 'nursing'];
+const OPEN_LIC = ['cc-by', 'cc-by-nc', 'cc-0', 'pdm', 'cc-by-nc-nd', 'cc-by-nd', 'cc-by-sa', 'cc-by-nc-sa', 'ogl'];
+const TITLES = ['Seed', 'Sprout', 'Seeker', 'Learner', 'Explorer', 'Builder', 'Scholar', 'Pathfinder', 'Mentor', 'Sage', 'Baobab'];
+
+/* ---------- helpers ---------- */
+const dayIdx = k => Math.round(fromKey(k) / 864e5);
+const rng = seed => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+const shuffle = (arr, r) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+/* ---------- points, levels and runs (worked out from your data, so they sync and never drift) ---------- */
+function dayXP(D) {
+ if (!D) return 0;
+ let x = 0;
+ (D.tasks || []).forEach(t => { if (t.done) x += 10 + (t.top ? 5 : 0) + (t.feel != null ? 2 : 0); });
+ PRAYERS.forEach(n => { const s = stat(D, n); if (s && s !== 'missed') x += 10; });
+ x += Object.values(D.habits || {}).filter(Boolean).length * 5;
+ x += Math.floor((D.focus || 0) / 10) * 2;
+ x += Math.floor((D.watch || 0) / 600);
+ if (D.mood != null) x += 5;
+ if (D.energy) x += 3;
+ x += (D.good || []).filter(s => s && String(s).trim()).length * 2;
+ x += (D.quiz || []).filter(v => v === 1).length * 5;
+ return x;
+}
+const need = n => 50 * n * (n - 1);
+function totals() {
+ let xp = 0; Object.values(S.days).forEach(D => { xp += dayXP(D); });
+ let lvl = 1; while (need(lvl + 1) <= xp) lvl++;
+ return {xp, lvl, cur:xp - need(lvl), next:need(lvl + 1) - need(lvl)};
+}
+const actDay = k => dayXP(S.days[k]) >= 20;
+/* a run of actDay days; one rest day in any 7 does not end it */
+function runs() {
+ const t = todayKey();
+ let k = actDay(t) ? t : addDays(t, -1), n = 0, rest = 0, lastRest = -99, i = 0;
+ while (i < 400) {
+  if (actDay(k)) n++;
+  else if (i - lastRest >= 7 && n > 0 && actDay(addDays(k, -1))) { rest++; lastRest = i; }
+  else break;
+  k = addDays(k, -1); i++;
+ }
+ let best = lsGet('bestRun', 0); if (n > best) { best = n; lsSet('bestRun', n); }
+ const back = actDay(t) && !actDay(addDays(t, -1)) && !actDay(addDays(t, -2)) && Object.keys(S.days).some(x => x < addDays(t, -2) && actDay(x));
+ return {n, best, back};
+}
+const lvTitle = l => TITLES[Math.min(TITLES.length - 1, Math.floor((l - 1) / 2))];
+
+/* ---------- the baobab: grows with your level, leafs out with today's points, never wilts ---------- */
+function treeSVG(lvl, todayXp, cards) {
+ const g = Math.min(1, Math.sqrt((lvl - 1) / 14)), h = 30 + 70 * g, w = 8 + 26 * g, base = 150, top = base - h;
+ const leaves = Math.min(30, 6 + Math.floor(todayXp / 6) + Math.floor(lvl * 1.2)), r = rng(lvl * 97 + 3), L = [];
+ const arms = lvl < 3 ? 0 : Math.min(5, 1 + Math.floor(lvl / 3));
+ let branches = '';
+ for (let a = 0; a < arms; a++) {
+  const dir = a % 2 ? 1 : -1, sx = 100 + dir * (w * 0.25), ex = 100 + dir * (18 + a * 9 + 20 * g), ey = top - 8 - (a % 3) * 9;
+  branches += `<path d="M${sx} ${top + 6} Q${(sx + ex) / 2} ${top - 2} ${ex} ${ey}" stroke="url(#bark)" stroke-width="${3 + 4 * g}" fill="none" stroke-linecap="round"/>`;
+  L.push([ex, ey]);
+ }
+ if (!L.length) L.push([100, top]);
+ let leafs = '';
+ for (let i = 0; i < leaves; i++) {
+  const c = L[i % L.length], x = c[0] + (r() - 0.5) * (22 + 26 * g), y = c[1] + (r() - 0.6) * (16 + 14 * g), s = 5 + r() * (6 + 6 * g);
+  leafs += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s.toFixed(1)}" fill="${['#3f9b6b', '#4fb873', '#2f7d57', '#6cc58a'][i % 4]}" opacity=".92"/>`;
+ }
+ let fruit = '';
+ if (lvl >= 8) for (let i = 0; i < Math.min(10, cards); i++) { const c = L[i % L.length]; fruit += `<ellipse cx="${(c[0] + (r() - 0.5) * 30).toFixed(1)}" cy="${(c[1] + 10 + r() * 12).toFixed(1)}" rx="3" ry="5" fill="#c9a46b"/>`; }
+ if (lvl >= 12) for (let i = 0; i < 6; i++) { const c = L[i % L.length]; fruit += `<circle cx="${(c[0] + (r() - 0.5) * 28).toFixed(1)}" cy="${(c[1] - 6 + r() * 10).toFixed(1)}" r="3.5" fill="#fff" opacity=".95"/>`; }
+ const trunk = lvl < 2 ? `<path d="M100 ${base} q-2 -18 0 -30" stroke="#5aa66f" stroke-width="3" fill="none"/>`
+  : `<path d="M${100 - w * 0.55} ${base} C${100 - w * 0.75} ${base - h * 0.45} ${100 - w * 0.45} ${top + 12} ${100 - w * 0.22} ${top} L${100 + w * 0.22} ${top} C${100 + w * 0.45} ${top + 12} ${100 + w * 0.75} ${base - h * 0.45} ${100 + w * 0.55} ${base} Z" fill="url(#bark)"/>`;
+ return `<svg viewBox="0 0 200 170" class="tree" role="img" aria-label="Your baobab, level ${lvl}"><defs><linearGradient id="bark" x1="0" x2="1"><stop offset="0" stop-color="#8a6a4f"/><stop offset=".55" stop-color="#a98466"/><stop offset="1" stop-color="#6f533d"/></linearGradient><radialGradient id="glow" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="90" r="80" fill="url(#glow)"/><ellipse cx="100" cy="${base + 4}" rx="70" ry="9" fill="#b9915f" opacity=".35"/>${branches}${trunk}${leafs}${fruit}</svg>`;
+}
+
+/* ---------- celebrations ---------- */
+let cv = null, fxParts = [], fxRaf = 0;
+function confetti(x, y, n) {
+ if (RM.matches || S.settings.fx === false) return;
+ if (!cv) { cv = document.createElement('canvas'); cv.className = 'fxcv'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv); }
+ cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+ const cols = ['#ff6a3d', '#1f6f78', '#ffd76a', '#4fb873', '#8a4fd1', '#3fc1cc'];
+ for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 6; fxParts.push({x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 4, r:3 + Math.random() * 4, c:cols[i % cols.length], life:60 + Math.random() * 30, rot:Math.random() * 6}); }
+ if (!fxRaf) fxRaf = requestAnimationFrame(tick);
+}
+function tick() {
+ const c = cv.getContext('2d'), d = devicePixelRatio; c.clearRect(0, 0, cv.width, cv.height);
+ fxParts = fxParts.filter(p => p.life > 0);
+ fxParts.forEach(p => { p.vy += 0.25; p.x += p.vx; p.y += p.vy; p.vx *= 0.98; p.life--; p.rot += 0.2; c.save(); c.translate(p.x * d, p.y * d); c.rotate(p.rot); c.fillStyle = p.c; c.globalAlpha = Math.min(1, p.life / 30); c.fillRect(-p.r * d, -p.r * d / 2, p.r * 2 * d, p.r * d); c.restore(); });
+ if (fxParts.length) fxRaf = requestAnimationFrame(tick); else { fxRaf = 0; c.clearRect(0, 0, cv.width, cv.height); }
+}
+let AC = null;
+function chime(big) {
+ if (!S.settings.sound) return;
+ try {
+  AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+  const notes = big ? [523, 659, 784, 1047] : [784, 1047];
+  notes.forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + i * 0.09; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.4); });
+ } catch (e) {}
+}
+function burstAt(el, n) { const r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : {left:innerWidth / 2, top:innerHeight / 2, width:0, height:0}; confetti(r.left + r.width / 2, r.top + r.height / 2, n); }
+
+/* ---------- modal used by cards, level ups and the story ---------- */
+function modal(html, cls) {
+ const m = document.createElement('div'); m.className = 'fxm ' + (cls || ''); m.innerHTML = `<div class="fxback" data-fx="close"></div><div class="fxbox" role="dialog" aria-modal="true">${html}</div>`;
+ m.addEventListener('click', e => { if (e.target.closest('[data-fx=close]')) m.remove(); });
+ document.body.appendChild(m); return m;
+}
+const cardHTML = c => `<div class="mcard ${c[3]}"><small>${c[3] === 'deen' ? 'Quran and hadith' : 'Science'}</small><p>${esc(c[2])}</p><span>${esc(c[1])}</span></div>`;
+function awardCard(k) {
+ const D = day(k); if (D.card) return;
+ const have = new Set(S.settings.cards || []), left = CARDS.filter(c => !have.has(c[0])), pool = left.length ? left : CARDS;
+ const c = pool[Math.floor(Math.random() * pool.length)];
+ D.card = c[0]; S.settings.cards = [...have, c[0]].filter((v, i, a) => a.indexOf(v) === i);
+ touch('d' + k); touch('settings');
+ setTimeout(() => {
+  const m = modal(`<p class="fxk">Top three done. You unlocked a card</p><div class="flip"><div class="fface back"><svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="#fff" stroke-width="1.6"><path d="M12 2l2.6 6.2L21 9l-5 4.5L17.4 20 12 16.8 6.6 20 8 13.5 3 9l6.4-.8z"/></svg><b>Tap to reveal</b></div><div class="fface front">${cardHTML(c)}</div></div><p class="note" style="color:#fff9;margin:10px 0 0">${(S.settings.cards || []).length} of ${CARDS.length} collected</p><button class="btn p" data-fx="close" style="margin-top:12px">Keep going</button>`, 'cardm');
+  const f = m.querySelector('.flip'); f.addEventListener('click', () => { f.classList.add('on'); burstAt(f, 60); chime(true); }, {once:true});
+ }, 350);
+}
+function album() {
+ const have = new Set(S.settings.cards || []);
+ modal(`<h3 style="margin:0 0 4px">Your cards</h3><p class="note" style="margin:0 0 12px">${have.size} of ${CARDS.length}. Finish your top three tasks to unlock one each day.</p><div class="alb">${CARDS.map(c => have.has(c[0]) ? cardHTML(c) : '<div class="mcard locked"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>').join('')}</div><button class="btn p" data-fx="close" style="margin-top:14px">Close</button>`, 'albm');
+}
+function checkLevel() {
+ const t = totals(), seen = lsGet('lvlSeen', null);
+ if (seen == null) { lsSet('lvlSeen', t.lvl); return; }
+ if (t.lvl > seen) {
+  lsSet('lvlSeen', t.lvl);
+  if (t.lvl - seen > 1 || !dayXP(S.days[todayKey()])) return; /* a jump from synced history is not celebrated */
+  setTimeout(() => { const m = modal(`<div class="lvup">${treeSVG(t.lvl, 60, (S.settings.cards || []).length)}<p class="fxk">Level up</p><h2>Level ${t.lvl}: ${lvTitle(t.lvl)}</h2><p>Your baobab grew. ${t.next - t.cur} points to level ${t.lvl + 1}.</p><button class="btn p" data-fx="close">Alhamdulillah</button></div>`, 'lvm'); burstAt(m.querySelector('.fxbox'), 120); chime(true); }, 500);
+ } else if (t.lvl < seen) lsSet('lvlSeen', t.lvl);
+}
+
+/* ---------- Today cards ---------- */
+function growCard() {
+ const el = $('#growBody'); if (!el) return;
+ const t = totals(), r = runs(), txp = dayXP(S.days[todayKey()]), nc = (S.settings.cards || []).length;
+ el.innerHTML = `<div class="grow">${treeSVG(t.lvl, txp, nc)}<div class="gtx"><small>Level ${t.lvl} \u00b7 ${lvTitle(t.lvl)}</small><b>+${txp} points today</b><div class="xpbar" role="progressbar" aria-valuemin="0" aria-valuemax="${t.next}" aria-valuenow="${t.cur}" aria-label="Points to next level"><i style="width:${Math.min(100, t.cur / t.next * 100)}%"></i></div><span>${t.next - t.cur} points to level ${t.lvl + 1}</span>
+  <div class="gchips"><span class="gc run">${r.back ? 'Welcome back' : r.n ? r.n + '-day run' : 'Start a run today'}</span>${r.best > 1 ? `<span class="gc">Best ${r.best}</span>` : ''}<button class="gc cardsb" data-fx="album">Cards ${nc}/${CARDS.length}</button></div></div></div>
+  <details class="xphow"><summary>How points work</summary><p>Task 10 (top priority +5), prayer 10, habit 5, every 10 focused minutes 2, every 10 lecture minutes 1, mood 5, energy check-in 3, each good thing 2, each correct quiz answer 5, and 2 for telling the app how a task felt. A day with 20 or more points counts toward your run. One rest day in any week keeps the run going.</p></details>`;
+}
+function energyCard() {
+ const el = $('#energyBody'); if (!el) return;
+ const isT = sel === todayKey(), D = day(sel), card = el.closest('section');
+ card.hidden = !isT;
+ if (!isT) return;
+ const e = D.energy, open = (D.tasks || []).filter(t => !t.done), top = open.find(t => t.top) || open[0];
+ const btn = (v, n, d) => `<button class="enb ${e === v ? 'on' : ''}" data-fx="energy" data-v="${v}" aria-pressed="${e === v}"><i class="e${v}"></i><b>${n}</b><span>${d}</span></button>`;
+ let tip = '';
+ if (e === 1) tip = `<p class="etip">Low energy is okay. Start small: two minutes is enough to get going, and getting started is usually the hardest part.</p>${top ? `<button class="btn sm p" data-fx="starter">Add a 2-minute start on "${esc(top.text.length > 40 ? top.text.slice(0, 39) + '\u2026' : top.text)}"</button>` : '<p class="note" style="margin:4px 0 0">Try something from your Boost list below.</p>'}`;
+ else if (e === 2) tip = `<p class="etip">A steady day. Protect one priority${top ? ': <b>' + esc(top.text) + '</b>' : ''}, then take a short break.</p>`;
+ else if (e === 3) tip = `<p class="etip">High energy. Use it for your hardest task first${top ? ': <b>' + esc(top.text) + '</b>' : ''}.</p>`;
+ el.innerHTML = `<div class="enr">${btn(1, 'Low', 'Go gentle')}${btn(2, 'Okay', 'Steady')}${btn(3, 'High', 'Go big')}</div>${tip}`;
+}
+function boostCard() {
+ const el = $('#boostBody'); if (!el) return;
+ const L = S.settings.boosts || BOOSTS, ed = el.dataset.ed === '1';
+ el.innerHTML = `<p class="note" style="margin:0 0 8px">Small things that lift your mood. Tap one to plan it in your next free time.</p><div class="bchips">${L.map((b, i) => `<span class="bch"><button data-fx="boost" data-i="${i}">${esc(b)}</button>${ed ? `<button class="bx" data-fx="bdel" data-i="${i}" aria-label="Remove ${esc(b)}">&times;</button>` : ''}</span>`).join('')}</div>
+  <div class="row" style="margin-top:8px;gap:8px"><form class="badd" data-fx-form="badd" style="display:${ed ? 'flex' : 'none'};flex:1;gap:6px"><input placeholder="Add your own" aria-label="Add a boost" maxlength="60"><button class="btn sm p">Add</button></form><button class="linkb" data-fx="bedit">${ed ? 'Done' : 'Edit list'}</button></div>`;
+}
+
+/* ---------- daily knowledge ---------- */
+let SCI = null, SCIK = '';
+async function sciImage() {
+ const k = todayKey();
+ if (SCIK === k && SCI) return SCI;
+ const c = lsGet('sci', null); if (c && c.k === k) { SCI = c.v; SCIK = k; return SCI; }
+ const q = SCI_Q[dayIdx(k) % SCI_Q.length];
+ try {
+  const r = await fetch('https://api.wellcomecollection.org/catalogue/v2/images?pageSize=60&include=source.contributors&query=' + encodeURIComponent(q));
+  if (!r.ok) throw new Error('http');
+  const j = await r.json();
+  const ok = (j.results || []).filter(x => x.thumbnail && x.thumbnail.license && OPEN_LIC.includes(x.thumbnail.license.id) && x.source && x.source.title);
+  if (!ok.length) throw new Error('none');
+  const x = ok[Math.floor(rng(dayIdx(k))() * ok.length)], base = x.thumbnail.url.replace(/\/info\.json$/, '');
+  const who = ((x.source.contributors || [])[0] || {}).agent;
+  SCI = {img:base + '/full/!900,700/0/default.jpg', title:x.source.title, credit:(who && who.label) || x.thumbnail.credit || 'Wellcome Collection', lic:x.thumbnail.license.label, licUrl:x.thumbnail.license.url, url:'https://wellcomecollection.org/works/' + x.source.id, topic:q, color:x.averageColor || '#1f6f78'};
+  SCIK = k; lsSet('sci', {k, v:SCI});
+ } catch (e) { SCI = null; }
+ return SCI;
+}
+function quizToday() { const k = todayKey(), r = rng(dayIdx(k) * 7 + 11), order = shuffle(QUIZ.map((_, i) => i), rng(4242)); const start = (dayIdx(k) * 3) % QUIZ.length; return [0, 1, 2].map(i => { const qi = order[(start + i) % order.length], q = QUIZ[qi]; return {q:q[0], opts:shuffle(q[1].map((t, j) => ({t, ok:j === 0})), r), why:q[2]}; }); }
+function kStreak() { let k = todayKey(), n = 0; if (!((S.days[k] || {}).quiz || []).every(v => v != null) || ((S.days[k] || {}).quiz || []).length < 3) k = addDays(k, -1); while (n < 999) { const qz = (S.days[k] || {}).quiz || []; if (qz.length === 3 && qz.every(v => v != null)) { n++; k = addDays(k, -1); } else break; } return n; }
+async function discoverCard() {
+ const el = $('#discBody'); if (!el) return;
+ const card = el.closest('section'); card.hidden = sel !== todayKey(); if (card.hidden) return;
+ const D = day(todayKey()), qs = quizToday(), ans = D.quiz || [];
+ const score = ans.filter(v => v === 1).length, doneN = ans.filter(v => v != null).length, ks = kStreak();
+ const qh = qs.map((q, i) => {
+  const a = ans[i];
+  return `<div class="qz ${a != null ? 'done' : ''}"><b><span>${i + 1}</span>${esc(q.q)}</b><div class="qo">${q.opts.map((o, j) => `<button data-fx="ans" data-q="${i}" data-j="${j}" ${a != null ? 'disabled' : ''} class="${a != null && o.ok ? 'right' : ''} ${a != null && !o.ok && (D.qpick || [])[i] === j ? 'wrong' : ''}">${esc(o.t)}</button>`).join('')}</div>${a != null ? `<p class="qwhy">${a === 1 ? 'Correct. ' : 'Not quite. '}${esc(q.why)}</p>` : ''}</div>`;
+ }).join('');
+ const img = SCIK === todayKey() && SCI ? SCI : null;
+ el.innerHTML = `<figure class="sci" style="--ac:${img ? esc(img.color) : '#1f6f78'}">${img ? `<img src="${esc(img.img)}" alt="${esc(img.title)}" loading="lazy" referrerpolicy="no-referrer">` : '<div class="scph"><svg viewBox="0 0 64 64" width="56" height="56" fill="none" stroke="#fff" stroke-width="2"><circle cx="32" cy="32" r="6"/><ellipse cx="32" cy="32" rx="26" ry="10"/><ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(120 32 32)"/></svg><span>Loading today\u2019s image</span></div>'}<figcaption><small>Science image of the day${img ? ' \u00b7 ' + esc(img.topic) : ''}</small>${img ? `<b>${esc(img.title.length > 160 ? img.title.slice(0, 159) + '\u2026' : img.title)}</b><span>${esc(img.credit)} \u00b7 <a href="${esc(img.licUrl)}" target="_blank" rel="noopener">${esc(img.lic)}</a> \u00b7 <a href="${esc(img.url)}" target="_blank" rel="noopener">Wellcome Collection</a></span>` : ''}</figcaption></figure>
+  <div class="qhead"><b>Daily quiz</b><span>${doneN === 3 ? score + ' of 3 correct' : doneN + ' of 3 answered'}${ks ? ' \u00b7 ' + ks + '-day learning run' : ''}</span></div>${qh}`;
+ if (!img) { const before = SCI; await sciImage(); if (SCI && SCI !== before) discoverCard(); else if (!SCI) { const ph = el.querySelector('.scph span'); if (ph) ph.textContent = 'Image unavailable right now. The quiz still works.'; } }
+}
+
+/* ---------- how did that feel ---------- */
+let feelT = null, feelId = null;
+function askFeel(id) {
+ feelId = id; let f = $('#feelbar');
+ if (!f) { f = document.createElement('div'); f.id = 'feelbar'; f.className = 'feelbar'; f.setAttribute('role', 'status'); document.body.appendChild(f); }
+ f.innerHTML = `<span>How did that feel?</span><button data-fx="feel" data-v="-1">Draining</button><button data-fx="feel" data-v="0">Okay</button><button data-fx="feel" data-v="1">Good</button>`;
+ f.classList.add('on'); clearTimeout(feelT); feelT = setTimeout(() => f.classList.remove('on'), 8000);
+}
+
+/* ---------- mood insights for Review ---------- */
+function insights(keys) {
+ const feel = {}, withB = [], withoutB = [], byE = {1:[], 2:[], 3:[]};
+ keys.forEach(k => { const D = S.days[k]; if (!D) return;
+  (D.tasks || []).forEach(t => { if (t.done && t.feel != null) { const n = t.text.trim().toLowerCase().replace(/^2 min: /, ''); (feel[n] = feel[n] || {t:t.text.replace(/^2 min: /, ''), s:0, n:0}); feel[n].s += t.feel; feel[n].n++; } });
+  if (D.mood != null) ((D.tasks || []).some(t => t.done && t.boost) ? withB : withoutB).push(D.mood);
+  if (D.energy) byE[D.energy].push((D.tasks || []).filter(t => t.done).length); });
+ const avg = a => a.reduce((x, y) => x + y, 0) / a.length, out = [];
+ const top = Object.values(feel).filter(x => x.s > 0).sort((a, b) => b.s / b.n - a.s / a.n || b.n - a.n).slice(0, 3);
+ if (top.length) out.push('Felt good: ' + top.map(x => '<b>' + esc(x.t) + '</b>').join(', ') + '.');
+ const drain = Object.values(feel).filter(x => x.s < 0).sort((a, b) => a.s / a.n - b.s / b.n).slice(0, 2);
+ if (drain.length) out.push('Felt draining: ' + drain.map(x => esc(x.t)).join(', ') + '. Try pairing these with a Boost afterwards.');
+ if (withB.length >= 2 && withoutB.length >= 2) { const a = avg(withB), b = avg(withoutB); out.push(`On days with a Boost activity your mood averaged <b>${MOODS[Math.round(a)][0]}</b> (${(a + 1).toFixed(1)} of 5), against ${MOODS[Math.round(b)][0]} (${(b + 1).toFixed(1)}) on other days.`); }
+ const eL = byE[1].length ? avg(byE[1]) : null, eH = byE[3].length ? avg(byE[3]) : null;
+ if (eL != null && eH != null) out.push(`You finished ${eL.toFixed(1)} tasks on low-energy days and ${eH.toFixed(1)} on high-energy days.`);
+ return out.length ? out : ['Not enough check-ins yet. Tell the app how tasks felt, log your mood, and use the Boost list, and patterns will show here.'];
+}
+
+/* ---------- weekly story ---------- */
+function story() {
+ const t = todayKey(), ks = [...Array(7)].map((_, i) => addDays(t, i - 6));
+ let tasksDone = 0, prayers = 0, focus = 0, watch = 0, xp = 0, best = null, bestX = -1, moods = [];
+ ks.forEach(k => { const D = S.days[k]; if (!D) return; const x = dayXP(D); xp += x; if (x > bestX) { bestX = x; best = k; } tasksDone += (D.tasks || []).filter(t => t.done).length; prayers += PRAYERS.filter(n => { const s = stat(D, n); return s && s !== 'missed'; }).length; focus += D.focus || 0; watch += D.watch || 0; if (D.mood != null) moods.push(D.mood); });
+ const tt = totals(), r = runs(), ins = insights(ks);
+ const S1 = [
+  ['Your week', `<b class="big">${xp}</b><span>points earned</span><p>Level ${tt.lvl}: ${lvTitle(tt.lvl)}</p>`, '#1f6f78', '#3fc1cc'],
+  ['Done', `<b class="big">${tasksDone}</b><span>tasks finished</span><p>${prayers} of 35 prayers logged</p>`, '#2c2f7a', '#b4527a'],
+  ['Deep work', `<b class="big">${dur(focus)}</b><span>focused</span><p>${dur(Math.round(watch / 60))} of Islamic lectures</p>`, '#7a2a10', '#ff6a3d'],
+  ['Best day', best && bestX > 0 ? `<b class="big">${fromKey(best).toLocaleDateString('en-US', {weekday:'long'})}</b><span>${bestX} points</span><p>${r.n ? r.n + '-day run going' : 'A new run starts with your next active day'}</p>` : '<b class="big">Fresh start</b><p>This week is yours to shape.</p>', '#1b2a4a', '#3e7cb1'],
+  ['What lifted you', `<div class="sins">${ins.map(s => '<p>' + s + '</p>').join('')}</div>`, '#2f5d3a', '#4fb873'],
+  ['Your baobab', `${treeSVG(tt.lvl, 80, (S.settings.cards || []).length)}<p>${(S.settings.cards || []).length} cards collected. Keep growing.</p>`, '#3d2b1f', '#a98466']];
+ let i = 0;
+ const m = modal(`<div class="story"><div class="sbars">${S1.map(() => '<i><s></s></i>').join('')}</div><div class="sslide"></div><button class="sx" data-fx="close" aria-label="Close">&times;</button><div class="snav"><button data-s="-1" aria-label="Previous"></button><button data-s="1" aria-label="Next"></button></div></div>`, 'storym');
+ let tm = null;
+ const show = () => {
+  const s = S1[i], box = m.querySelector('.story');
+  box.style.background = `linear-gradient(160deg,${s[2]},${s[3]})`;
+  m.querySelector('.sslide').innerHTML = `<small>${s[0]}</small>${s[1]}`;
+  m.querySelectorAll('.sbars i').forEach((b, j) => { b.className = j < i ? 'full' : j === i ? 'run' : ''; });
+  clearTimeout(tm); tm = setTimeout(() => go(1), 6000);
+  if (i === 0) burstAt(box, 50);
+ };
+ const go = d => { i += d; if (i < 0) i = 0; if (i >= S1.length) { clearTimeout(tm); m.remove(); return; } show(); };
+ m.querySelector('.snav').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) go(+b.dataset.s); });
+ m.addEventListener('click', e => { if (e.target.closest('[data-fx=close]')) clearTimeout(tm); });
+ show();
+}
+
+/* ---------- sky that follows the prayer times ---------- */
+function skyPhase() {
+ const sky = $('#sky'); if (!sky || sel !== todayKey() || typeof PT === 'undefined' || !PT) return;
+ const m = nowMin(), f = ptMin('Fajr'), sr = ptMin('Sunrise'), a = ptMin('Asr'), mg = ptMin('Maghrib'), i = ptMin('Isha');
+ if ([f, sr, a, mg, i].some(v => v == null)) return;
+ const ph = m < f || m >= i ? 'night' : m < sr + 30 ? 'dawn' : m < a ? 'day' : m < mg - 20 ? 'golden' : 'dusk';
+ sky.classList.remove('night', 'dawn', 'day', 'dusk', 'golden'); sky.classList.add(ph);
+}
+
+/* ---------- wiring ---------- */
+function renderFun() { try { if ($('#sFx')) { $('#sFx').checked = S.settings.fx !== false; $('#sSound').checked = !!S.settings.sound; } growCard(); energyCard(); boostCard(); discoverCard(); skyPhase(); checkLevel(); } catch (e) { console.warn(e); } }
+window.FUN = {renderFun, dayXP, totals, insights, story, album, askFeel, burstAt, chime, awardCard, CARDS, QUIZ};
+document.addEventListener('change', e => { if (e.target.id === 'sFx') { S.settings.fx = e.target.checked; touch('settings'); if (e.target.checked) burstAt(e.target, 30); } else if (e.target.id === 'sSound') { S.settings.sound = e.target.checked; touch('settings'); if (e.target.checked) chime(true); } });
+
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-fx]'); if (!b) return;
+ const a = b.dataset.fx, k = todayKey(), D = day(k);
+ if (a === 'close') return;
+ if (a === 'album') { album(); return; }
+ if (a === 'story') { story(); return; }
+ if (a === 'energy') { const v = +b.dataset.v; D.energy = D.energy === v ? null : v; touch('d' + k); renderFun(); if (D.energy) { burstAt(b, 14); buzz(10); } return; }
+ if (a === 'starter') { const open = D.tasks.filter(t => !t.done), t0 = open.find(t => t.top) || open[0]; if (!t0) return; const nt = newTask(k, '2 min: ' + t0.text, {dur:15}); touch('d' + k); renderToday(); toast('Starter added at ' + fmtT(nt.at) + '. Just two minutes.'); return; }
+ if (a === 'boost') { const L = S.settings.boosts || BOOSTS, txt = L[+b.dataset.i]; if (!txt) return; const tk = sel < k ? k : sel, nt = newTask(tk, txt, {dur:20}); nt.boost = true; touch('d' + tk); renderToday(); burstAt(b, 16); toast('Planned for ' + niceDay(tk) + ' at ' + fmtT(nt.at), false, tk); return; }
+ if (a === 'bedit') { const el = $('#boostBody'); el.dataset.ed = el.dataset.ed === '1' ? '0' : '1'; boostCard(); return; }
+ if (a === 'bdel') { const L = [...(S.settings.boosts || BOOSTS)]; L.splice(+b.dataset.i, 1); S.settings.boosts = L; touch('settings'); boostCard(); return; }
+ if (a === 'ans') {
+  const qi = +b.dataset.q, j = +b.dataset.j, qs = quizToday(); if (!qs[qi]) return;
+  const ans = [...(D.quiz || [null, null, null])]; if (ans[qi] != null) return;
+  const ok = qs[qi].opts[j].ok; ans[qi] = ok ? 1 : 0; D.quiz = ans; D.qpick = [...(D.qpick || [null, null, null])]; D.qpick[qi] = j;
+  touch('d' + k); if (ok) { burstAt(b, 24); chime(false); buzz(12); } else buzz([20, 40, 20]);
+  discoverCard(); growCard(); checkLevel();
+  if (ans.every(v => v != null)) { const sc = ans.filter(v => v === 1).length; toast(sc === 3 ? 'All three correct. Excellent.' : sc + ' of 3 correct. New questions tomorrow.'); }
+  return;
+ }
+ if (a === 'feel') { const v = +b.dataset.v; let t = null, kk = null; Object.keys(S.days).some(x => { const f = (S.days[x].tasks || []).find(y => y.id === feelId); if (f) { t = f; kk = x; } return !!f; }); if (t) { t.feel = v; touch('d' + kk); } const f = $('#feelbar'); if (f) f.classList.remove('on'); toast(v > 0 ? 'Noted. You will see what lifts you in Review.' : v < 0 ? 'Noted. A Boost might help next.' : 'Noted.'); growCard(); checkLevel(); return; }
+});
+document.addEventListener('submit', e => {
+ const f = e.target.closest('[data-fx-form=badd]'); if (!f) return; e.preventDefault();
+ const v = f.querySelector('input').value.trim(); if (!v) return;
+ S.settings.boosts = [...(S.settings.boosts || BOOSTS), v].slice(0, 30); touch('settings'); f.querySelector('input').value = ''; boostCard();
+});
+setInterval(() => { if (typeof page !== 'undefined' && page === 'today') skyPhase(); }, 60000);
+
+FUNREADY = true; renderFun();
 })();
