@@ -736,15 +736,15 @@ audio{width:100%;margin-top:10px}
  <form class="ytadd" id="ytadd"><input id="ytUrl" placeholder="YouTube channel ID, channel, playlist or video link" aria-label="YouTube link" autocomplete="off"><input id="ytName" placeholder="Name, for example Afa Ajura" aria-label="Name" autocomplete="off"><select id="ytLang" aria-label="Language"><option value="dag">Dagbani</option><option value="en">English</option><option value="other">Other</option></select><button class="btn sm p">Add</button></form>
  <p class="note" style="margin:6px 0 0">For a channel: open it on YouTube, tap the channel name, then Share and Copy channel ID, and paste that here. New uploads load once a day.</p></details>
 </section>
-<section class="card">
- <div class="ch"><h2>Lecture series</h2><span>One episode a day</span></div>
- <div class="series" id="series"></div>
-</section>
-<section class="card">
- <div class="ch"><h2>Books to read along</h2><span>Seerah, hadith, heart</span></div>
- <div class="books" id="deenBooks"></div>
- <p class="note">Badges show where to read: free online, free to borrow on Open Library, or the U-M Library. Tap + to put a book on your shelf.</p>
- <a class="btn sm" href="#library" data-x="close" style="justify-self:start">Open the Library</a>
+<section class="card listen" id="listenCard">
+ <div class="ch"><h2>Listen</h2><span>Audio lectures and series</span></div>
+ <div class="topics" id="auChips"></div>
+ <div id="auSeries" hidden></div>
+ <div id="auList"></div>
+ <details class="ytaddw"><summary>Add a podcast or audio series</summary>
+  <form class="ytadd" id="auAdd"><input name="url" placeholder="Podcast RSS link or archive.org item link" aria-label="Podcast or archive.org link" autocomplete="off"><input name="name" placeholder="Name, for example Friday khutbahs" aria-label="Name" autocomplete="off"><button class="btn p">Add</button></form>
+  <p class="note" style="margin:6px 0 0">Find a podcast's RSS link on its website or in a podcast directory. For the Internet Archive, paste the item's page link (archive.org/details/...).</p>
+ </details>
 </section>
 </div>
 <div class="col">
@@ -961,7 +961,7 @@ audio{width:100%;margin-top:10px}
 .att span{flex:1;min-width:0}
 .att .btn{flex:none}
 /* sheet */
-.xsheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center}
+.xsheet{position:fixed;inset:0;z-index:96;display:flex;align-items:flex-end;justify-content:center}
 .xback{position:absolute;inset:0;background:#0008;opacity:0;transition:opacity .2s}
 .xbox{position:relative;width:100%;max-width:560px;max-height:88dvh;overflow-y:auto;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:6px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(30px);opacity:0;transition:transform .22s,opacity .22s;overscroll-behavior:contain}
 .xsheet.on .xback{opacity:1}.xsheet.on .xbox{transform:none;opacity:1}
@@ -1159,6 +1159,120 @@ body.reading{overflow:hidden}
 @media(max-width:420px){.pp{grid-template-columns:38px minmax(0,1fr) auto!important}.pth{width:38px;height:38px;font-size:12px}.pp .ic.xs{display:none}.papers>.pp:first-of-type{grid-template-columns:48px minmax(0,1fr) auto!important}.papers>.pp:first-of-type .pth{width:48px;height:48px}}
 </style>
 
+<style>
+/* v26: nothing overlaps the page headers any more */
+.wk{margin:16px 0 16px!important}
+.seg{margin:16px 0 16px!important}
+.pgtop,.pgtop2{margin-top:0!important}
+.libb .hd,.monb .hd,.pplb .hd{padding-bottom:28px!important}
+.scene svg{bottom:20px}
+.ground{height:30px}
+.sky .hd{padding-bottom:70px}
+@media(max-width:480px){.sky .hd{padding-bottom:64px!important}.scene svg{bottom:16px}}
+.cv img{opacity:1!important;transition:none}
+/* health fact */
+.hfact{--h:180;display:grid;gap:8px;padding:16px;border-radius:18px;background:linear-gradient(140deg,hsl(var(--h) 45% 26%),hsl(calc(var(--h) + 50) 45% 20%));color:#fff;margin-bottom:14px}
+.hft{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hfl{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.85}
+.hfc{font-size:12px;font-weight:700;background:#ffffff26;border-radius:99px;padding:3px 10px}
+.hfact p{margin:0;font-family:Fraunces,Georgia,serif;font-size:clamp(18px,4.6vw,22px);line-height:1.35;font-weight:600}
+.hfs{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:600;opacity:.9}
+.hfs a{color:#fff;text-decoration:underline}
+.hfact .btn{justify-self:start;background:#ffffff1f;color:#fff;border-color:#ffffff40}
+/* listen */
+.aser{--h:200;display:grid;gap:6px;padding:14px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,hsl(var(--h) 50% 45%) 16%,var(--card)),var(--card));border:1px solid var(--line);margin:4px 0 8px}
+.aser b{display:block;font-size:16px}.aser span,.aser small{font-size:12px;color:var(--mute);font-weight:600}
+.aser .row{gap:8px;align-items:center;flex-wrap:wrap}
+.aep{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.aep.on .aet b{color:var(--teal)}
+.aep.dn .aet b{color:var(--mute)}
+.aplay{width:44px;height:44px;border:0;background:none;padding:0;color:var(--teal)}
+.aplay svg{width:44px;height:44px;display:block}
+.aplay circle{fill:none;stroke-width:3}.aplay .tr{stroke:var(--line)}.aplay .fg{stroke:var(--teal);stroke-linecap:round;transform:rotate(-90deg);transform-origin:18px 18px}
+.aplay .ic{stroke:currentColor;stroke-width:2.6;stroke-linecap:round;fill:none}.aplay .ic.f{fill:currentColor;stroke:none}
+.aet b{display:block;font-size:14px;line-height:1.3}
+.aet b em{font-style:normal;display:inline-block;min-width:24px;margin-right:6px;padding:0 6px;border-radius:6px;background:var(--soft);color:var(--mute);font-size:12px;text-align:center}
+.aet span{display:block;font-size:12px;color:var(--mute);font-weight:600}
+/* audio bar */
+.aubar{position:fixed;left:8px;right:8px;bottom:calc(var(--navh) + 8px + env(safe-area-inset-bottom));z-index:45;display:grid;grid-template-columns:40px minmax(0,1fr) auto auto auto auto;gap:6px;align-items:center;padding:8px 8px 10px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 30px #0003;overflow:hidden}
+@media(min-width:900px){.aubar{left:252px;right:auto;width:min(560px,calc(100% - 270px));bottom:16px}}
+.abp{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--line)}.abp i{display:block;height:100%;background:var(--teal)}
+.abart{--h:200;width:40px;height:40px;border-radius:12px;border:0;color:#fff;font-weight:800;font-size:13px;background:linear-gradient(135deg,hsl(var(--h) 50% 42%),hsl(calc(var(--h) + 50) 50% 30%))}
+.abt{border:0;background:none;text-align:left;padding:0;min-width:0;color:var(--ink)}
+.abt b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.abt>span{display:block;font-size:11px;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aubar .ic{width:38px;height:38px;font-size:12px;font-weight:800;color:var(--ink)}
+.abpp{width:42px;height:42px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.abpp svg{width:20px;height:20px;fill:currentColor}
+.abpp.big{width:64px;height:64px}.abpp.big svg{width:28px;height:28px}
+@media(max-width:400px){.aubar [data-v="-15"]{display:none}.aubar{grid-template-columns:40px minmax(0,1fr) auto auto auto}}
+body.au .ytdock.mini{bottom:calc(var(--navh) + 90px + env(safe-area-inset-bottom))}
+body.au .aifab{bottom:calc(var(--navh) + 92px + env(safe-area-inset-bottom))}
+body.au #toast{bottom:calc(var(--navh) + 90px + env(safe-area-inset-bottom))}
+@media(min-width:900px){body.au .aifab,body.au #toast{bottom:96px}body.au .ytdock.mini{bottom:96px}}
+body.au main{padding-bottom:90px}
+.aufull{display:grid;gap:10px}
+.aucov{--h:200;aspect-ratio:16/9;border-radius:18px;display:grid;place-content:center;text-align:center;color:#fff;background:linear-gradient(135deg,hsl(var(--h) 50% 38%),hsl(calc(var(--h) + 60) 50% 24%))}
+.aucov span{font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:600}.aucov small{opacity:.85;font-weight:600}
+.aut{font-size:16px;line-height:1.3}
+#auSeek{width:100%;accent-color:var(--teal);padding:0;height:28px;border:0;background:none}
+.autm{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);font-weight:700;margin-top:-6px}
+.auctl{display:flex;justify-content:center;align-items:center;gap:22px}
+.auctl .ic{width:48px;height:48px;font-weight:800;color:var(--ink)}
+/* share card */
+.cardimg{width:100%;max-width:420px;justify-self:center;display:block;margin:0 auto 10px;border-radius:16px;box-shadow:0 10px 30px #0003}
+/* circles */
+.circ{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;color:var(--ink)}
+.circ span{flex:1;min-width:0}.circ b{display:block;font-size:15px}.circ small{display:block;font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cav{--h:200;flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;background:linear-gradient(135deg,hsl(var(--h) 55% 45%),hsl(calc(var(--h) + 40) 55% 32%))}
+.ubadge{font-style:normal;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--acc);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.nav a.dot::after,.navmore.dot::after{content:"";position:absolute;top:8px;left:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:var(--acc);border:2px solid var(--card)}
+@media(min-width:900px){.nav a.dot::after{top:50%;left:auto;right:14px;margin-top:-5px}}
+.invbox{display:grid;gap:4px;text-align:center;padding:16px;border-radius:16px;background:var(--soft)}
+.invbox span{font-size:12px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.invbox b{font-size:28px;letter-spacing:.12em;font-family:ui-monospace,monospace}
+.picklist{display:grid;gap:6px}
+.picklist button{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+.picklist b{font-size:14px}.picklist small{font-size:12px;color:var(--mute);font-weight:600}
+.mems{display:grid;gap:8px}
+.mems span{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}.mems small{color:var(--mute)}
+/* chat */
+.chat{position:fixed;inset:0;z-index:88;background:var(--bg);display:grid;grid-template-rows:auto 1fr auto}
+.chat .cav{width:38px;height:38px;border-radius:12px;font-size:13px}
+.chtb{border:0;background:none;text-align:left;padding:0 4px;color:var(--ink)}
+.chmsgs{overflow-y:auto;padding:12px 12px 16px;display:flex;flex-direction:column;gap:2px;-webkit-overflow-scrolling:touch;background:linear-gradient(var(--bg),color-mix(in srgb,var(--teal) 5%,var(--bg)))}
+.chday{align-self:center;margin:12px 0 6px;font-size:12px;font-weight:700;color:var(--mute);background:var(--soft);padding:3px 10px;border-radius:99px}
+.msg{display:flex;gap:8px;align-items:flex-end;max-width:min(86%,560px);margin-top:8px}
+.msg.cont{margin-top:2px}
+.msg.me{align-self:flex-end;flex-direction:row-reverse}
+.msg.me .mav{display:none}
+.mav{--h:200;flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;color:#fff;background:hsl(var(--h) 50% 42%)}
+.mav.sp{visibility:hidden}
+.mb{background:var(--card);border:1px solid var(--line);border-radius:18px 18px 18px 6px;padding:8px 12px;min-width:0}
+.msg.me .mb{background:var(--tealbg);border-color:var(--tealbg);color:#fff;border-radius:18px 18px 6px 18px}
+.mb p{margin:0;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.msg.me .mb a{color:#fff}
+.mn{display:block;font-size:12px;color:var(--teal);margin-bottom:2px}
+.mb small{display:flex;justify-content:flex-end;align-items:center;gap:4px;font-size:11px;opacity:.7;margin-top:2px}
+.msg.pend{opacity:.7}
+.mdel{border:0;background:none;color:inherit;font-size:14px;padding:0 2px;line-height:1;opacity:.7}
+.chempty{margin:auto;display:grid;gap:8px;text-align:center;max-width:320px;padding:20px;color:var(--mute)}.chempty b{color:var(--ink);font-size:17px}.chempty .btn{justify-self:center}
+.chform{display:flex;align-items:flex-end;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.chform textarea{flex:1;resize:none;min-height:44px;max-height:140px;border-radius:22px;padding:11px 16px;font:inherit;font-size:16px;line-height:1.35}
+.chsend{width:46px;height:46px;border-radius:50%;padding:0;display:grid;place-items:center}
+.chplus{width:44px;height:44px;background:var(--soft);border-radius:50%}
+.scard{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 10px;align-items:center;padding:10px;border-radius:14px;background:var(--soft);color:var(--ink);margin:2px 0 4px;min-width:min(240px,60vw)}
+.scard>i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--teal) 16%,transparent);color:var(--teal)}
+.scard.opp>i{background:#f2b84b33;color:#c98a00}
+.scard em{display:block;font-style:normal;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.scard b{display:block;font-size:14px;line-height:1.3}.scard span{display:block;font-size:12px;color:var(--mute);font-weight:600}
+.scard .btn,.scard .row{grid-column:1/-1;justify-self:start}.scard .row{gap:6px;display:flex;flex-wrap:wrap}
+.scard.bk2{grid-template-columns:44px minmax(0,1fr)}
+.scard.plan{display:grid;grid-template-columns:1fr;gap:3px;background:linear-gradient(140deg,#0f3b45,#1f6f78);color:#fff}
+.scard.plan em,.scard.plan small{color:#ffffffc0}
+.pli{display:flex;gap:10px;font-size:13px;font-weight:600}.pli span{min-width:64px;font-weight:800}
+.msg.me .scard:not(.plan){color:var(--ink)}.msg.me .scard:not(.plan) a{color:var(--ink)}
+.libb+main,.monb+main,.pplb+main{padding-top:16px}
+</style>
 <!-- ================= LIBRARY ================= -->
 <section class="page" id="p-library">
 <header class="band libb"><svg class="bandart" viewBox="0 0 200 120" aria-hidden="true"><path d="M10 110h180M20 110V30h14v80M36 110V20h12v90M50 110V40h16v70M70 110V24l14-2 6 88M96 110V34h12v76M112 110V18h18v92M134 110V44h12v66M150 110V28l16 4-4 78"/></svg><div class="hd" style="padding-bottom:46px">
@@ -1234,16 +1348,17 @@ body.reading{overflow:hidden}
 <main>
 <div class="grid">
 <div class="col">
- <section class="card pgtop"><div class="ch"><h2>Reach out</h2><span>Birthdays and check-ins</span></div><div id="pplDue"></div></section>
+ <section class="card circc"><div class="ch"><h2>Circles</h2><span>Group chats with friends</span></div><div id="circList"></div></section>
+ <section class="card"><div class="ch"><h2>Reach out</h2><span>Birthdays and check-ins</span></div><div id="pplDue"></div></section>
  <section class="card"><div class="ch"><h2>Your people</h2><button class="linkb" data-x="pAdd">Add person</button></div><div class="topics" id="pplGrp"></div><div id="pplList"></div></section>
 </div>
 <div class="col">
  <section class="card sharec pgtop2"><div class="ch"><h2>Share your schedule</h2></div>
-  <p class="note" style="margin:-6px 0 10px">Send your plan to family or a teammate on WhatsApp, Messages or email. You can edit it before it goes.</p>
-  <label class="xlab" style="margin-bottom:10px">Send to<select id="shareTo"></select></label>
-  <div class="row"><button class="btn p" data-x="share" data-w="day"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Share today</button><button class="btn" data-x="share" data-w="week">Share this week</button></div>
+  <p class="note" style="margin:-6px 0 10px">Your plan becomes a picture card you can send on WhatsApp, Messages, email or to a circle.</p>
+  <select id="shareTo" hidden aria-hidden="true"></select>
+  <div class="row"><button class="btn p" data-x="card" data-w="day"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Share today</button><button class="btn" data-x="card" data-w="week">Share this week</button></div>
  </section>
- <section class="card"><div class="ch"><h2>Community</h2><button class="linkb" data-x="gAdd">Add group or event</button></div><div id="grpList"></div></section>
+ <section class="card"><div class="ch"><h2>Meetings and events</h2><button class="linkb" data-x="gAdd">Add a meeting</button></div><div id="grpList"></div></section>
  <section class="card"><div class="ch"><h2>Family chores</h2><button class="linkb" data-x="chAdd">Add chore</button></div><div id="choreList"></div></section>
  <section class="card"><div class="ch"><h2>Recent calls and chats</h2><span>Last 7 days</span></div><div id="callLog"></div></section>
 </div>
@@ -1251,6 +1366,12 @@ body.reading{overflow:hidden}
 </main>
 </section>
 
+<!-- ================= CHAT ================= -->
+<div class="chat" id="chat" hidden role="dialog" aria-modal="true" aria-label="Circle chat">
+ <div class="rdh"><button class="ic" data-x="chClose" aria-label="Back"><svg viewBox="0 0 24 24" class="i"><path d="M15 5l-7 7 7 7"/></svg></button><i class="cav" id="chAv"></i><button class="rdt chtb" data-x="chInfo"><b id="chT"></b><small id="chS"></small></button><button class="ic" data-x="invOpen" aria-label="Invite people" title="Invite"><svg viewBox="0 0 24 24" class="i"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg></button><button class="ic" data-x="chInfo" aria-label="Circle details">&#8943;</button></div>
+ <div class="chmsgs" id="chMsgs"></div>
+ <form class="chform" id="chF2"><button type="button" class="ic chplus" data-x="chPlus" aria-label="Share an event, book, paper or opportunity"><svg viewBox="0 0 24 24" class="i"><path d="M12 5v14M5 12h14"/></svg></button><textarea id="chIn" rows="1" placeholder="Message" aria-label="Message" maxlength="4000"></textarea><button class="btn p chsend" aria-label="Send"><svg viewBox="0 0 24 24" class="i"><path d="M4 12l16-8-6 16-2-6z"/></svg></button></form>
+</div>
 <!-- ================= READER ================= -->
 <div class="reader" id="reader" hidden role="dialog" aria-modal="true" aria-label="Reader">
  <div class="rdh"><button class="ic" data-x="rdClose" aria-label="Close the book"><svg viewBox="0 0 24 24" class="i"><path d="M15 5l-7 7 7 7"/></svg></button><div class="rdt"><b id="rdT"></b><small id="rdA"></small></div><button class="ic" id="rdSave" data-x="rdSave" aria-label="Save offline on this device" title="Save offline"><svg viewBox="0 0 24 24" class="i"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg></button><a class="ic" id="rdExt" target="_blank" rel="noopener" aria-label="Open on the Internet Archive" title="Open in a new tab"><svg viewBox="0 0 24 24" class="i"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></div>

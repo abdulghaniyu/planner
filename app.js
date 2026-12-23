@@ -1,5 +1,16 @@
 'use strict';
 (() => {
+(function steadyHTML() {
+ const d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'); if (!d || !d.set) return;
+ const last = new WeakMap();
+ Object.defineProperty(Element.prototype, 'innerHTML', {configurable:true, enumerable:d.enumerable, get() { return d.get.call(this); }, set(v) {
+  v = v == null ? '' : String(v);
+  const l = last.get(this);
+  if (v !== '' && l && l.v === v && l.out === d.get.call(this)) return;
+  d.set.call(this, v);
+  if (v.length < 200000) last.set(this, {v, out:d.get.call(this)}); else last.delete(this);
+ }});
+})();
 var FUNREADY = false;
 /* =========================================================
    Daily Planner v2
@@ -75,7 +86,8 @@ async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error
 
 /* ---------- sync (optional Firebase) ---------- */
 const dirty = new Set(), inflight = new Set(); let saving = false, tmr = null, col = null, fuser = null, unsub = null, synced = false;
-function touch(id) { dirty.add(id); clearTimeout(tmr); tmr = setTimeout(flush, 700); saveLocal(); }
+function pdSave() { try { localStorage.setItem('pdirty', JSON.stringify([...dirty])); } catch (e) {} }
+function touch(id) { dirty.add(id); pdSave(); clearTimeout(tmr); tmr = setTimeout(flush, 700); saveLocal(); }
 function docData(id) { return id === 'settings' ? {type:'settings', ...S.settings} : {type:'day', key:id.slice(1), ...day(id.slice(1))}; }
 /* all changed days are written together in one batch, and stay protected from older cloud copies until the cloud confirms them */
 async function flush() {
@@ -83,7 +95,7 @@ async function flush() {
  if (!col || !synced) return;
  if (saving) { clearTimeout(tmr); tmr = setTimeout(flush, 400); return; }
  const ids = [...dirty]; if (!ids.length) return;
- saving = true; dirty.clear(); ids.forEach(id => inflight.add(id));
+ saving = true; dirty.clear(); ids.forEach(id => inflight.add(id)); pdSave();
  try {
   const fs = firebase.firestore();
   for (let i = 0; i < ids.length; i += 400) {
@@ -92,16 +104,17 @@ async function flush() {
    else for (const id of part) await col.doc(id).set(JSON.parse(JSON.stringify(docData(id))));
   }
  } catch (e) { ids.forEach(id => dirty.add(id)); syncUI('Could not save to the cloud, retrying', 'warn'); setTimeout(flush, 5000); }
- finally { ids.forEach(id => inflight.delete(id)); saving = false; if (dirty.size) { clearTimeout(tmr); tmr = setTimeout(flush, 300); } }
+ finally { ids.forEach(id => inflight.delete(id)); saving = false; pdSave(); if (dirty.size) { clearTimeout(tmr); tmr = setTimeout(flush, 300); } }
 }
 const guarded = id => dirty.has(id) || inflight.has(id);
+function stableStr(o) { return JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, x) => (r[x] = v[x], r), {}) : v); }
 function applySnap(snap) {
  let changed = false;
  snap.docs.forEach(ds => {
   const v = {...ds.data()};
   if (ds.metadata && ds.metadata.hasPendingWrites) return;
-  if (v.type === 'settings') { if (guarded('settings')) return; delete v.type; const nv = {...structuredClone(DEF), ...v}; if (JSON.stringify(nv) !== JSON.stringify(S.settings)) { S.settings = nv; changed = true; } }
-  else if (v.type === 'day' && v.key) { const k = v.key; if (guarded('d' + k)) return; delete v.type; delete v.key; const nv = {...blank(), ...v}; if (JSON.stringify(nv) !== JSON.stringify(S.days[k])) { S.days[k] = nv; changed = true; } }
+  if (v.type === 'settings') { if (guarded('settings')) return; delete v.type; const nv = {...structuredClone(DEF), ...v}; if (stableStr(nv) !== stableStr(S.settings)) { S.settings = nv; changed = true; } }
+  else if (v.type === 'day' && v.key) { const k = v.key; if (guarded('d' + k)) return; delete v.type; delete v.key; const nv = {...blank(), ...v}; if (stableStr(nv) !== stableStr(S.days[k])) { S.days[k] = nv; changed = true; } }
  });
  return changed;
 }
@@ -710,6 +723,7 @@ function renderEvents() {
  $('#events').innerHTML = EVS.map(e => ({...e, n:Math.round((fromKey(e.g) - fromKey(tk)) / 864e5)})).filter(e => e.n >= 0).sort((a, b) => a.n - b.n).map(e => `<div class="evr"><div style="flex:1"><b>${esc(e.name)}</b><span>${esc(e.hijri)}, ${fromKey(e.g).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})}</span></div><div class="d">${e.n === 0 ? 'Today' : e.n}<small>${e.n === 0 ? '' : e.n === 1 ? 'day' : 'days'}</small></div></div>`).join('');
 }
 function renderSeries() {
+ if (!$('#series')) { if (typeof V26 !== 'undefined' && V26) renderListen(); return; }
  const done = S.settings.series || {};
  $('#series').innerHTML = SERIES.map(s => { const d = Math.min(done[s.id] || 0, s.eps), n = Math.min(d + 1, s.eps), fin = d >= s.eps;
   return `<div class="ser"><h3>${esc(s.title)}</h3><div class="by">${esc(s.by)}, ${s.eps} episodes</div><div class="prog"><i style="width:${d / s.eps * 100}%"></i></div><div class="by">${d} of ${s.eps} done</div>${fin ? '<p class="ep">Series complete. Masha Allah.</p>' : `<p class="ep">Today: episode ${n}</p>`}<div class="row">${s.links(n).map(l => `<a class="btn sm" href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')}${fin ? `<button class="btn sm" data-act="serReset" data-id="${s.id}">Start again</button>` : `<button class="btn sm p" data-act="serDone" data-id="${s.id}">Mark episode ${n} done</button>`}${d ? `<button class="linkb" data-act="serBack" data-id="${s.id}">Undo</button>` : ''}</div></div>`; }).join('') + '<p class="note">YouTube buttons open a search for that episode on YouTube.</p>';
@@ -1110,6 +1124,7 @@ function dockPlace() {
  else { d.classList.add('mini'); d.style.cssText = ''; }
 }
 async function ytOpen(it) {
+ if (typeof V26 !== 'undefined' && V26) auPause();
  Object.assign(YTP, {v:it.v, au:it.au, t:it.t});
  const d = $('#ytDock'); d.hidden = false; $('#dockT').textContent = it.t; dockPlace();
  try {
@@ -1412,7 +1427,7 @@ function renderReview() {
   [pct(z.ontime + z.jamaah, prayPossible) + '%', 'Prayers on time or in jamaah', delta(pct(z.ontime + z.jamaah, prayPossible), pct(zp.ontime + zp.jamaah, zp.days * 5), ' pts')],
   [z.jamaah, 'Prayers in jamaah', delta(z.jamaah, zp.jamaah)],
   [dur(z.focus), 'Focused time', delta(z.focus, zp.focus, 'min')],
-  [dur(z.watch / 60), 'Islamic lectures watched' + (Object.keys(z.wsrc).length ? '<small style="display:block;font-size:12px;color:var(--mute)">Most: ' + esc(Object.entries(z.wsrc).sort((p, q) => q[1] - p[1])[0][0]) + '</small>' : ''), delta(Math.round(z.watch / 60), Math.round(zp.watch / 60), 'min')],
+  [dur(z.watch / 60), 'Islamic lectures watched or heard' + (Object.keys(z.wsrc).length ? '<small style="display:block;font-size:12px;color:var(--mute)">Most: ' + esc(Object.entries(z.wsrc).sort((p, q) => q[1] - p[1])[0][0]) + '</small>' : ''), delta(Math.round(z.watch / 60), Math.round(zp.watch / 60), 'min')],
   [dur(z.blockMin), 'Time planned in blocks', delta(z.blockMin, zp.blockMin, 'min')],
   [pct(habDone, habN) + '%', 'Habits kept', delta(pct(habDone, habN), pct(habDoneP, habNP), ' pts')],
   [z.closed, 'Days closed with a review', delta(z.closed, zp.closed)],
@@ -2252,6 +2267,9 @@ setInterval(() => {
  applyTheme(); if (page === 'today') hdr();
 }, 60000);
 loadLocal();
+try { JSON.parse(localStorage.getItem('pdirty') || '[]').forEach(id => { if (typeof id === 'string') dirty.add(id); }); } catch (e) {}
+document.addEventListener('visibilitychange', () => { if (document.hidden && dirty.size) flush(); });
+addEventListener('pagehide', () => { if (dirty.size) flush(); });
 applyTheme();
 quickPreview();
 route();
@@ -2533,10 +2551,8 @@ async function discoverCard() {
   const a = ans[i];
   return `<div class="qz ${a != null ? 'done' : ''}"><b><span>${i + 1}</span>${esc(q.q)}</b><div class="qo">${q.opts.map((o, j) => `<button data-fx="ans" data-q="${i}" data-j="${j}" ${a != null ? 'disabled' : ''} class="${a != null && o.ok ? 'right' : ''} ${a != null && !o.ok && (D.qpick || [])[i] === j ? 'wrong' : ''}">${esc(o.t)}</button>`).join('')}</div>${a != null ? `<p class="qwhy">${a === 1 ? 'Correct. ' : 'Not quite. '}${esc(q.why)}</p>` : ''}</div>`;
  }).join('');
- const img = SCIK === todayKey() && SCI ? SCI : null;
- el.innerHTML = `<figure class="sci" style="--ac:${img ? esc(img.color) : '#1f6f78'}">${img ? `<img src="${esc(img.img)}" alt="${esc(img.title)}" loading="lazy" referrerpolicy="no-referrer">` : '<div class="scph"><svg viewBox="0 0 64 64" width="56" height="56" fill="none" stroke="#fff" stroke-width="2"><circle cx="32" cy="32" r="6"/><ellipse cx="32" cy="32" rx="26" ry="10"/><ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(120 32 32)"/></svg><span>Loading today\u2019s image</span></div>'}<figcaption><small>Science image of the day${img ? ' \u00b7 ' + esc(img.topic) : ''}</small>${img ? `<b>${esc(img.title.length > 160 ? img.title.slice(0, 159) + '\u2026' : img.title)}</b><span>${esc(img.credit)} \u00b7 <a href="${esc(img.licUrl)}" target="_blank" rel="noopener">${esc(img.lic)}</a> \u00b7 <a href="${esc(img.url)}" target="_blank" rel="noopener">Wellcome Collection</a></span>` : ''}</figcaption></figure>
+ el.innerHTML = `${typeof V26 !== 'undefined' && V26 ? hfHTML() : ''}
   <div class="qhead"><b>Daily quiz</b><span>${doneN === 3 ? score + ' of 3 correct' : doneN + ' of 3 answered'}${ks ? ' \u00b7 ' + ks + '-day learning run' : ''}</span></div>${qh}`;
- if (!img) { const before = SCI; await sciImage(); if (SCI && SCI !== before) discoverCard(); else if (!SCI) { const ph = el.querySelector('.scph span'); if (ph) ph.textContent = 'Image unavailable right now. The quiz still works.'; } }
 }
 
 /* ---------- how did that feel ---------- */
@@ -2710,10 +2726,10 @@ var shc = id => SHC.find(c => c[0] === id) || SHC[SHC.length - 1];
 var STS = [['want', 'Want to read'], ['reading', 'Reading'], ['done', 'Finished']];
 var LIB = {cat:'all', st:'all', res:null, q:'', busy:false, rec:'islamic', recItems:[], recBusy:{}, seed:0};
 var shelfL = () => Array.isArray(S.settings.shelf) ? S.settings.shelf : (S.settings.shelf = []);
-var coverURL = b => b.ia ? 'https://archive.org/services/img/' + encodeURIComponent(b.ia) : b.cover ? 'https://covers.openlibrary.org/b/id/' + encodeURIComponent(b.cover) + '-M.jpg' : b.img ? httpsOnly(b.img) : '';
+var coverURL = b => b.ia ? 'https://archive.org/services/img/' + encodeURIComponent(b.ia) : b.cover ? 'https://covers.openlibrary.org/b/id/' + encodeURIComponent(b.cover) + '-M.jpg?default=false' : b.img ? httpsOnly(b.img) : '';
 function coverHTML(b, cls) {
  const u = coverURL(b);
- return `<div class="cv ${cls || ''} ${b.kind === 'article' ? 'art' : ''}" style="--h:${hue(b.t)}"><span class="cvt">${esc(clip(b.t, 64))}</span>${b.a ? `<span class="cva">${esc(clip(b.a, 32))}</span>` : ''}${u && b.kind !== 'article' ? `<img src="${esc(u)}" alt="" loading="lazy" onload="if(this.naturalWidth>20)this.parentNode.classList.add('img')">` : ''}</div>`;
+ return `<div class="cv ${cls || ''} ${b.kind === 'article' ? 'art' : ''}" style="--h:${hue(b.t)}"><span class="cvt">${esc(clip(b.t, 64))}</span>${b.a ? `<span class="cva">${esc(clip(b.a, 32))}</span>` : ''}${u && b.kind !== 'article' ? `<img src="${esc(u)}" alt="" loading="lazy">` : ''}</div>`;
 }
 function addBook(o, quiet) {
  const L = shelfL(), t = String(o.t || 'Untitled').trim();
@@ -2843,7 +2859,8 @@ async function renderRec() {
  }
  if (LIB.recBusy[r]) return; LIB.recBusy[r] = true;
  const src = r === 'islamic' ? DEEN_BOOKS : r === 'research' ? SHELVES.methods : SHELVES.classics;
- for (const b of src) { if (b[2] || LLC[b[0] + '|' + b[1]]) continue; try { await libLook(b[0], b[1]); } catch (e) { LLC[b[0] + '|' + b[1]] = {acc:'no_ebook', at:0}; } if (LIB.rec === r) draw(); }
+ await Promise.all(src.filter(b => !b[2] && !LLC[b[0] + '|' + b[1]]).map(b => libLook(b[0], b[1]).catch(() => { LLC[b[0] + '|' + b[1]] = {acc:'no_ebook', at:0}; })));
+ if (LIB.rec === r) draw();
  LIB.recBusy[r] = false;
 }
 /* add sheet with shelf choice */
@@ -3223,6 +3240,7 @@ function newToday() {
  P.forEach(p => { const b = bdayIn(p); if (b != null && b <= 3) A.push(['cake', 'warm', b === 0 ? `It's ${p.name}'s birthday today` : `${p.name}'s birthday is ${b === 1 ? 'tomorrow' : 'in ' + b + ' days'}`, 'Say hello', 'attPerson', p.id]); });
  P.filter(pDue).slice(0, 3).forEach(p => A.push(['phone', '', `Check in with ${p.name}${lastDays(p) != null ? ', last talked ' + lastDays(p) + ' days ago' : ''}`, 'Reach out', 'attPerson', p.id]));
  (S.settings.research || []).forEach(r => { if (!r.due || !rWork(r)) return; const d = daysBetween(tk, r.due); if (d >= 0 && d <= 7) A.push(['flag', d <= 2 ? 'acc' : 'warm', `${clip(r.title || 'Research item', 60)} is due ${niceDay(r.due)}`, 'Open', 'attGo', '#researchCard']); });
+ if (typeof CIRC !== 'undefined' && CIRC.list) CIRC.list.forEach(c => { const u = unread(c.id); if (u) A.push(['chat', 'acc', `${u} new message${u > 1 ? 's' : ''} in ${c.name}`, 'Open', 'attChat', c.id]); });
  (S.settings.groups || []).forEach(g => { const d = nextMeet(g); if (d && key(d) === tk) A.push(['group', '', `${g.name} ${meetLabel(d).toLowerCase()}`, 'Add to my day', 'attGroup', g.id]); });
  if (typeof dirty !== 'undefined' && (dirty.size || inflight.size) && typeof fuser !== 'undefined' && fuser && !navigator.onLine) A.push(['sync', '', 'Some changes are waiting to sync. They upload when you are back online.', '', '', '']);
  $('#attn').innerHTML = A.length ? A.slice(0, 7).map(a => `<div class="att ${a[1]}"><i>${icon(a[0])}</i><span>${esc(a[2])}</span>${a[3] ? `<button class="btn sm" data-x="${a[4]}" data-id="${esc(a[5])}">${esc(a[3])}</button>` : ''}</div>`).join('') : `<div class="att ok"><i>${icon('check')}</i><span>All clear. Nothing needs you right now.</span></div>`;
@@ -3304,6 +3322,7 @@ document.addEventListener('click', e => {
   /* today */
   case 'attOd': { const el = $('#odue') || $('#tasklist'); if (el) el.scrollIntoView({behavior:'smooth', block:'center'}); const ob = $('#odue [data-act=odOpen]'); if (ob) ob.click(); return; }
   case 'attPerson': location.hash = '#people'; setTimeout(() => { const p = peopleL().find(y => y.id === id); if (p) personSheet(p); }, 150); return;
+  case 'attChat': location.hash = '#people'; setTimeout(() => chatOpen(id), 150); return;
   case 'attGo': { const el = $(id); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); return; }
  }
 });
@@ -3342,5 +3361,558 @@ document.addEventListener('submit', e => {
 addEventListener('resize', () => { if (RD.kind === 'pdf') { clearTimeout(RD.rz); RD.rz = setTimeout(pdfShow, 200); } });
 NEWREADY = true;
 newAll();
+
+
+/* ===================== v26: steadier rendering, audio lectures, share cards, circles, health facts ===================== */
+var V26 = false;
+
+/* ---------- health facts (each from the source named with it) ---------- */
+var HF_SRC = {
+ pa:['WHO fact sheet: Physical activity', 'https://www.who.int/news-room/fact-sheets/detail/physical-activity', '4 Nov 2026'],
+ ht:['WHO fact sheet: Hypertension', 'https://www.who.int/news-room/fact-sheets/detail/hypertension', '25 Sep 2025'],
+ ca:['WHO fact sheet: Cancer', 'https://www.who.int/news-room/fact-sheets/detail/cancer', '3 Jul 2026'],
+ tb:['WHO fact sheet: Tobacco', 'https://www.who.int/news-room/fact-sheets/detail/tobacco', '26 Jun 2026'],
+ dm:['WHO fact sheet: Diabetes', 'https://www.who.int/news-room/fact-sheets/detail/diabetes', '11 Nov 2026'],
+ ml:['WHO fact sheet: Malaria', 'https://www.who.int/news-room/fact-sheets/detail/malaria', '9 Dec 2026'],
+ hl:['WHO fact sheet: Deafness and hearing loss', 'https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss', '3 Mar 2026'],
+ cc:['WHO fact sheet: Cervical cancer', 'https://www.who.int/news-room/fact-sheets/detail/cervical-cancer', '10 Nov 2026'],
+ hd:['WHO fact sheet: Healthy diet', 'https://www.who.int/news-room/fact-sheets/detail/healthy-diet', '26 Jan 2026'],
+ sl:['CDC: About sleep', 'https://www.cdc.gov/sleep/about/index.html', '15 May 2024'],
+ rt:['WHO fact sheet: Road traffic injuries', 'https://www.who.int/news-room/fact-sheets/detail/road-traffic-injuries', '20 Jul 2026'],
+ sc:['WHO fact sheet: Sickle-cell disease', 'https://www.who.int/news-room/fact-sheets/detail/sickle-cell-disease', '6 Aug 2025']
+};
+var HFACTS = [
+ ['pa', 'Movement', '31% of adults and 86% of adolescents worldwide do not reach the recommended level of physical activity.'],
+ ['pa', 'Movement', 'People who are not active enough have a 20 to 30% higher risk of death than people who are.'],
+ ['pa', 'Movement', 'WHO recommends at least 150 minutes of moderate-intensity physical activity a week for adults.'],
+ ['pa', 'Movement', 'Physical inactivity is projected to cost public health systems nearly US$300 billion between 2020 and 2030.'],
+ ['ht', 'Heart', 'An estimated 1.4 billion adults aged 30 to 79 had hypertension in 2024, a third of everyone in that age range.'],
+ ['ht', 'Heart', 'About 600 million adults with hypertension (44%) do not know they have it.'],
+ ['ht', 'Heart', 'Only about 320 million adults with hypertension (23%) have it under control.'],
+ ['ht', 'Heart', 'Two-thirds of adults aged 30 to 79 with hypertension live in low- and middle-income countries.'],
+ ['ca', 'Cancer', 'Cancer caused nearly 10 million deaths in 2024, close to one in every six deaths worldwide.'],
+ ['ca', 'Cancer', 'About 38% of cancers can be prevented today by avoiding risk factors and using proven prevention strategies.'],
+ ['ca', 'Cancer', 'Infections such as HPV and hepatitis cause about 30% of cancer cases in low- and lower-middle-income countries.'],
+ ['ca', 'Cancer', 'Nearly a quarter of cancer deaths come from tobacco, alcohol, high body mass index, low fruit and vegetable intake and too little activity.'],
+ ['tb', 'Tobacco', 'Tobacco kills more than 7 million people a year, including over 1.6 million non-smokers exposed to second-hand smoke.'],
+ ['tb', 'Tobacco', 'Around 80% of the world\u2019s 1.2 billion tobacco users live in low- and middle-income countries.'],
+ ['tb', 'Tobacco', 'WHO states that every form of tobacco use is harmful and that there is no safe level of exposure.'],
+ ['dm', 'Diabetes', 'The number of people living with diabetes rose from 200 million in 1990 to 830 million in 2022.'],
+ ['dm', 'Diabetes', 'More than half of people living with diabetes were not taking medication for it in 2022.'],
+ ['dm', 'Diabetes', 'In 2023, diabetes and diabetic kidney disease caused about 2.4 million deaths, and high blood glucose caused about 10% of cardiovascular deaths.'],
+ ['ml', 'Malaria', 'There were an estimated 287 million malaria cases and 634,000 malaria deaths worldwide in 2025.'],
+ ['ml', 'Malaria', 'The WHO African Region had 94% of malaria cases and 95% of malaria deaths in 2025.'],
+ ['ml', 'Malaria', 'Children under 5 accounted for about 75% of malaria deaths in the WHO African Region.'],
+ ['hl', 'Hearing', 'By 2050, nearly 2.5 billion people are projected to have some degree of hearing loss.'],
+ ['hl', 'Hearing', 'Over 1 billion young adults are at risk of permanent, avoidable hearing loss from unsafe listening.'],
+ ['hl', 'Hearing', 'WHO estimates that investing in ear and hearing care returns nearly US$16 for every dollar over 10 years.'],
+ ['cc', 'Women\u2019s health', 'Cervical cancer is caused by persistent HPV infection, and women living with HIV are six times more likely to develop it.'],
+ ['cc', 'Women\u2019s health', 'Cervical cancer is the fifth most diagnosed cancer in women, with about 604,000 new cases and 280,000 deaths in 2024.'],
+ ['cc', 'Women\u2019s health', 'WHO\u2019s targets: 90% of girls fully vaccinated against HPV by 15, 70% of women screened, and 90% of women with pre-cancer or cancer treated.'],
+ ['hd', 'Food', 'WHO advises adults to eat less than 5 grams of salt a day, which is 2 grams of sodium.'],
+ ['hd', 'Food', 'WHO advises keeping free sugars below 10% of total daily energy intake.'],
+ ['hd', 'Food', 'WHO advises everyone older than 10 to eat at least 400 grams of fruit and vegetables a day.'],
+ ['sl', 'Sleep', 'CDC recommends 7 or more hours of sleep for adults aged 18 to 60, and 8 to 10 hours for teenagers.'],
+ ['sl', 'Sleep', 'CDC links too little sleep to a higher risk of type 2 diabetes, heart disease, high blood pressure and stroke.'],
+ ['rt', 'Safety', 'About 1.16 million people die in road crashes each year, and road injuries are the leading cause of death for people aged 5 to 29.'],
+ ['rt', 'Safety', '92% of road deaths happen in low- and middle-income countries, which have about 60% of the world\u2019s vehicles.'],
+ ['sc', 'Blood', 'An estimated 7.74 million people were living with sickle-cell disease in 2021, and most of the 515,000 babies born with it were in sub-Saharan Africa.'],
+ ['sc', 'Blood', 'WHO reports that deaths from sickle-cell disease are about 11 times higher than cause-of-death statistics suggest.']
+];
+function hfToday() {
+ const D = day(todayKey()), doy = Math.floor((fromKey(todayKey()) - new Date(fromKey(todayKey()).getFullYear(), 0, 0)) / 864e5);
+ return HFACTS[((doy * 7) + (D.hf || 0)) % HFACTS.length];
+}
+function hfHTML() {
+ const f = hfToday(), s = HF_SRC[f[0]];
+ return `<div class="hfact" style="--h:${hue(f[1])}"><div class="hft"><span class="hfl">Health fact</span><span class="hfc">${esc(f[1])}</span></div><p>${esc(f[2])}</p><div class="hfs"><a href="${esc(s[1])}" target="_blank" rel="noopener">${esc(s[0])}</a><span>${esc(s[2])}</span></div><button class="btn sm" data-x="hfNext">Another fact</button></div>`;
+}
+
+/* ---------- audio lectures ---------- */
+var AUD_DEF = [
+ {id:'stories', n:'Stories of the Prophets', by:'Mufti Ismail Menk', t:'ia', src:'StoriesOfTheProphetsByMuftiIsmailMenk', series:'menk'},
+ {id:'lastmsg', n:'Life of the Last Messenger', by:'Mufti Ismail Menk', t:'ia', src:'LifeOfTheLastMessenger', series:'lastmsg'},
+ {id:'seerah', n:'Seerah of the Prophet', by:'Dr. Yasir Qadhi', t:'rss', src:'https://anchor.fm/s/1789206c/podcast/rss', series:'qadhi'},
+ {id:'menkL', n:'Mufti Menk', by:'Latest talks', t:'rss', src:'https://rss.muslimcentral.com/mufti-menk.rss'},
+ {id:'omar', n:'Omar Suleiman', by:'Latest talks', t:'rss', src:'https://rss.muslimcentral.com/omar-suleiman.rss'},
+ {id:'nak', n:'Nouman Ali Khan', by:'Latest talks', t:'rss', src:'https://rss.muslimcentral.com/nouman-ali-khan.rss'},
+ {id:'qadhiL', n:'Yasir Qadhi', by:'Latest talks', t:'rss', src:'https://rss.muslimcentral.com/yasir-qadhi.rss'},
+ {id:'jangda', n:'Abdul Nasir Jangda', by:'Tafsir and talks', t:'rss', src:'https://rss.muslimcentral.com/abdul-nasir-jangda.rss'}
+];
+var AU = {src:'cont', eps:{}, busy:{}, err:{}, cur:null, list:[], speed:1, sleep:0, sleepT:null, acc:0, lastT:0, n:12};
+function audSources() { return [...AUD_DEF, ...((S.settings.audio || []).filter(a => a && a.id && a.src))]; }
+var auPos = (() => { try { return JSON.parse(localStorage.getItem('aupos')) || {}; } catch (e) { return {}; } })();
+function auSavePos() { try { const k = Object.keys(auPos); if (k.length > 400) k.slice(0, k.length - 400).forEach(x => delete auPos[x]); localStorage.setItem('aupos', JSON.stringify(auPos)); } catch (e) {} }
+function auDone() { return S.settings.audone || (S.settings.audone = []); }
+var isDone = url => auDone().includes(url);
+function markDone(url, v) { const L = auDone(); const i = L.indexOf(url); if (v && i < 0) { L.push(url); if (L.length > 500) L.splice(0, L.length - 500); } if (!v && i > -1) L.splice(i, 1); touch('settings'); }
+var natural = (a, b) => a.localeCompare(b, undefined, {numeric:true, sensitivity:'base'});
+function cleanTitle(name) { return String(name).replace(/\.(mp3|m4a|ogg)$/i, '').replace(/^\s*\d+\s*[-_.)]\s*/, '').replace(/\s*-\s*Mufti (Ismail )?Menk\s*\d*$/i, '').replace(/_/g, ' ').trim(); }
+function secs(v) { if (v == null || v === '') return 0; if (typeof v === 'number') return v; const p = String(v).split(':').map(Number); if (p.some(isNaN)) return parseFloat(v) || 0; return p.reduce((a, x) => a * 60 + x, 0); }
+var fmtS = s => { s = Math.max(0, Math.round(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+async function auLoad(src, force) {
+ const ck = 'au:' + src.id + ':' + todayKey();
+ if (!force) { const c = cget(ck); if (c && c.length) { AU.eps[src.id] = c; return c; } }
+ if (AU.busy[src.id]) return AU.eps[src.id] || [];
+ AU.busy[src.id] = true; AU.err[src.id] = '';
+ let eps = [];
+ try {
+  if (src.t === 'ia') {
+   const j = await getJSON('https://archive.org/metadata/' + encodeURIComponent(src.src));
+   const files = (j && j.files) || [], mp3 = files.filter(f => /\.mp3$/i.test(f.name || ''));
+   const orig = mp3.filter(f => f.source === 'original'), use = (orig.length ? orig : mp3).sort((a, b) => natural(a.name, b.name));
+   eps = use.map((f, i) => ({u:'https://archive.org/download/' + encodeURIComponent(src.src) + '/' + f.name.split('/').map(encodeURIComponent).join('/'), t:f.title || cleanTitle(f.name), d:secs(f.length), n:i + 1, s:src.id}));
+  } else {
+   let items = null;
+   try {
+    const r = await fetch(src.src, {cache:'no-cache'}); if (!r.ok) throw 0;
+    const x = new DOMParser().parseFromString(await r.text(), 'text/xml');
+    items = [...x.querySelectorAll('item')].map(it => { const en = it.querySelector('enclosure'), du = it.getElementsByTagName('itunes:duration')[0]; return {t:(it.querySelector('title') || {}).textContent || '', u:en ? en.getAttribute('url') : '', d:secs(du && du.textContent), date:(it.querySelector('pubDate') || {}).textContent || ''}; }).filter(i => i.u);
+    if (!items.length) throw 0;
+   } catch (e) {
+    const j = await getJSON('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(src.src));
+    if (!j || j.status !== 'ok') throw new Error('feed');
+    items = (j.items || []).map(i => ({t:i.title || '', u:(i.enclosure && i.enclosure.link) || '', d:secs(i.enclosure && i.enclosure.duration), date:i.pubDate || ''})).filter(i => i.u);
+   }
+   const tmp = document.createElement('textarea');
+   items.forEach(i => { tmp.innerHTML = i.t; i.t = tmp.value.trim(); i.s = src.id; i.ts = Date.parse(String(i.date).replace(' ', 'T')) || 0; });
+   if (src.series) { items.sort((a, b) => a.ts - b.ts); items.forEach((i, k) => { const m = i.t.match(/(?:Part|Episode|Ep\.?)\s*(\d+)/i); i.n = m ? +m[1] : k + 1; }); }
+   else items.sort((a, b) => b.ts - a.ts);
+   eps = items;
+  }
+  if (eps.length) cset(ck, eps);
+ } catch (e) { AU.err[src.id] = 'Could not load this right now. Check your connection.'; }
+ AU.busy[src.id] = false; AU.eps[src.id] = eps;
+ return eps;
+}
+function serProg(sid) { const d = S.settings.series || {}; return d[sid] || 0; }
+function epRow(e, src, i) {
+ const p = auPos[e.u] || 0, dn = isDone(e.u), pct = dn ? 100 : e.d ? Math.min(100, Math.round(100 * p / e.d)) : 0, on = AU.cur && AU.cur.u === e.u;
+ return `<div class="aep ${on ? 'on' : ''} ${dn ? 'dn' : ''}"><button class="aplay" data-x="auPlay" data-s="${esc(e.s)}" data-i="${i}" aria-label="${on && !auEl().paused ? 'Pause' : 'Play'} ${esc(e.t)}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" class="tr"/><circle cx="18" cy="18" r="16" class="fg" stroke-dasharray="${(pct / 100 * 100.5).toFixed(1)} 100.5"/>${on && !auEl().paused ? '<path d="M14 12v12M22 12v12" class="ic"/>' : '<path d="M15 12l9 6-9 6z" class="ic f"/>'}</svg></button><div class="aet"><b>${src && src.series && e.n ? '<em>' + e.n + '</em>' : ''}${esc(e.t)}</b><span>${[src && !src.series && AU.src === 'cont' ? src.n : '', e.d ? fmtS(e.d) : '', p > 5 && !dn ? fmtS(Math.max(0, (e.d || 0) - p)) + ' left' : '', dn ? 'Listened' : '', e.ts && !src.series ? niceDay(key(new Date(e.ts))) : ''].filter(Boolean).join(' · ')}</span></div><button class="ic xs" data-x="auMark" data-u="${esc(e.u)}" aria-label="${dn ? 'Mark as not listened' : 'Mark as listened'}" title="${dn ? 'Listened' : 'Mark as listened'}">${dn ? '&#10003;' : '&#9675;'}</button></div>`;
+}
+async function renderListen() {
+ const el = $('#auList'); if (!el || !V26) return;
+ const srcs = audSources();
+ $('#auChips').innerHTML = [['cont', 'Continue']].concat(srcs.map(s => [s.id, s.n])).map(c => `<button data-x="auSrc" data-s="${esc(c[0])}" class="${AU.src === c[0] ? 'on' : ''}">${esc(c[1])}</button>`).join('');
+ const sv = $('#auSeries');
+ if (AU.src === 'cont') {
+  sv.innerHTML = ''; sv.hidden = true;
+  const all = []; Object.keys(AU.eps).forEach(k => (AU.eps[k] || []).forEach(e => all.push(e)));
+  const cont = all.filter(e => (auPos[e.u] || 0) > 10 && !isDone(e.u)).sort((a, b) => (auPos[b.u + '#t'] || 0) - (auPos[a.u + '#t'] || 0));
+  const series = srcs.filter(s => s.series);
+  const nx = series.map(s => { const eps = AU.eps[s.id] || [], n = serProg(s.series) + 1, e = eps.find(x => x.n === n) || (eps.length && !s.t.includes('rss') ? eps[n - 1] : null); return e ? [s, e] : null; }).filter(Boolean);
+  AU.list = [...cont.slice(0, 6), ...nx.map(x => x[1]).filter(e => !cont.includes(e))];
+  el.innerHTML = (AU.list.length ? AU.list.map((e, i) => epRow(e, srcs.find(s => s.id === e.s), i)).join('') : '<p class="empty">Pick a series above to start listening. Your place in each lecture is kept here.</p>') + `<p class="note" style="margin:8px 0 0">Today\u2019s episode of each series and anything you have started show here. Dagbani lectures are in Watch above.</p>`;
+  for (const s of series) if (!AU.eps[s.id] && !AU.busy[s.id]) { auLoad(s).then(() => { if (AU.src === 'cont') renderListen(); }); }
+  return;
+ }
+ const src = srcs.find(s => s.id === AU.src); if (!src) { AU.src = 'cont'; return renderListen(); }
+ const eps = AU.eps[src.id];
+ if (!eps && !AU.busy[src.id]) { el.innerHTML = '<p class="loading">Loading episodes</p>'; await auLoad(src); if (AU.src === src.id) renderListen(); return; }
+ if (!eps) { el.innerHTML = '<p class="loading">Loading episodes</p>'; return; }
+ if (src.series) {
+  const n = serProg(src.series), tot = eps.length || 0;
+  sv.hidden = false;
+  sv.innerHTML = `<div class="aser" style="--h:${hue(src.n)}"><div><b>${esc(src.n)}</b><span>${esc(src.by)}${tot ? ', ' + tot + ' episodes' : ''}</span></div><div class="fbar"><i style="width:${tot ? Math.min(100, Math.round(100 * n / tot)) : 0}%"></i></div><small>${n} of ${tot || '?'} done${n < tot ? ' · today: episode ' + (n + 1) : ' · complete, masha Allah'}</small><div class="row">${n < tot ? `<button class="btn sm p" data-x="auNext" data-s="${esc(src.id)}">Play episode ${n + 1}</button>` : `<button class="btn sm" data-act="serReset" data-id="${esc(src.series)}">Start again</button>`}${n ? `<button class="linkb" data-act="serBack" data-id="${esc(src.series)}">Back one</button>` : ''}</div></div>`;
+ } else { sv.hidden = true; sv.innerHTML = ''; }
+ AU.list = eps;
+ const lim = AU.n;
+ el.innerHTML = AU.err[src.id] && !eps.length ? `<p class="err">${esc(AU.err[src.id])}</p><button class="btn sm" data-x="auRetry">Try again</button>` : eps.length ? eps.slice(0, lim).map((e, i) => epRow(e, src, i)).join('') + (eps.length > lim ? `<button class="btn sm" data-x="auMore" style="margin-top:8px">Show more (${eps.length - lim})</button>` : '') + (src.series && src.t === 'rss' && eps.length < 20 ? '<p class="note" style="margin:8px 0 0">Only the newest episodes of this feed could be loaded here. Earlier parts open on YouTube from the old series buttons.</p>' : '') : '<p class="empty">No episodes found.</p>';
+}
+function auEl() { let a = $('#auEl'); if (!a) { a = document.createElement('audio'); a.id = 'auEl'; a.preload = 'metadata'; document.body.appendChild(a); auWire(a); } return a; }
+function auWire(a) {
+ a.addEventListener('timeupdate', () => {
+  if (!AU.cur) return; const t = a.currentTime;
+  if (t > 3) { auPos[AU.cur.u] = t; auPos[AU.cur.u + '#t'] = Date.now(); }
+  const dt = t - AU.lastT; AU.lastT = t; if (!a.paused && dt > 0 && dt < 3) { AU.acc += dt / (a.playbackRate || 1); if (AU.acc >= 15) auFlush(); }
+  if (AU.cur.d < 1 && a.duration && isFinite(a.duration)) AU.cur.d = a.duration;
+  auBarUI(true);
+ });
+ a.addEventListener('play', () => { auBarUI(); auMedia(); if (YTP && YTP.player && YTP.ready && YTP.player.pauseVideo) { try { YTP.player.pauseVideo(); } catch (e) {} } });
+ a.addEventListener('pause', () => { auFlush(); auSavePos(); auBarUI(); if (page === 'deen') renderListen(); });
+ a.addEventListener('ended', () => { const e = AU.cur; if (!e) return; markDone(e.u, true); delete auPos[e.u]; auSavePos(); auFlush(); serBump(e); if (AU.sleep === -1) { AU.sleep = 0; auBarUI(); return; } const nx = auNextEp(e); if (nx) auPlay(nx); else auBarUI(); });
+ a.addEventListener('error', () => { if (AU.cur) toast('This lecture could not play. The source may be offline.'); auBarUI(); });
+}
+function auFlush() { if (AU.acc < 1) return; const tk = todayKey(), D = day(tk), s = Math.round(AU.acc); D.watch = (D.watch || 0) + s; D.listen = (D.listen || 0) + s; const src = audSources().find(x => x.id === (AU.cur || {}).s); if (src) { D.wsrc = D.wsrc || {}; D.wsrc[src.n] = (D.wsrc[src.n] || 0) + s; } AU.acc = 0; touch('d' + tk); }
+function serBump(e) { const src = audSources().find(s => s.id === e.s); if (!src || !src.series || !e.n) return; const d = S.settings.series || (S.settings.series = {}); if ((d[src.series] || 0) + 1 === e.n) { d[src.series] = e.n; touch('settings'); toast('Episode ' + e.n + ' of ' + src.n + ' done'); } }
+function auNextEp(e) { const eps = AU.eps[e.s] || [], src = audSources().find(s => s.id === e.s); if (!src) return null; const i = eps.indexOf(eps.find(x => x.u === e.u)); if (i < 0) return null; return src.series ? eps[i + 1] || null : null; }
+function auPlay(e, keepPaused) {
+ if (!e || !/^https:\/\//.test(e.u)) return;
+ const a = auEl();
+ if (AU.cur && AU.cur.u === e.u) { if (a.paused) a.play().catch(() => toast('Tap play to start')); else a.pause(); return; }
+ auFlush(); if (AU.cur) auSavePos();
+ AU.cur = e; AU.lastT = 0; a.src = e.u; a.playbackRate = AU.speed;
+ const st = auPos[e.u] || 0;
+ const go = () => { if (st > 5 && (!a.duration || st < a.duration - 5)) { try { a.currentTime = st; } catch (x) {} } };
+ a.addEventListener('loadedmetadata', go, {once:true});
+ if (!keepPaused) a.play().catch(() => toast('Tap play to start'));
+ document.body.classList.add('au'); auBarUI(); auMedia();
+ if (page === 'deen') renderListen();
+}
+function auPause() { const a = $('#auEl'); if (a && !a.paused) a.pause(); }
+function auBarUI(light) {
+ let b = $('#auBar'); const e = AU.cur;
+ if (!e) { if (b) b.hidden = true; document.body.classList.remove('au'); return; }
+ const a = auEl(), src = audSources().find(s => s.id === e.s) || {n:'', by:''};
+ const dur = (a.duration && isFinite(a.duration)) ? a.duration : e.d || 0, t = a.currentTime || 0, pct = dur ? Math.min(100, 100 * t / dur) : 0;
+ if (!b) { b = document.createElement('div'); b.id = 'auBar'; b.className = 'aubar'; document.body.appendChild(b); }
+ if (light && b.dataset.u === e.u && !b.hidden) { const i = b.querySelector('.abp i'); if (i) i.style.width = pct.toFixed(1) + '%'; const tm = b.querySelector('.abtm'); if (tm) tm.textContent = fmtS(t) + (dur ? ' / ' + fmtS(dur) : ''); const fu = $('#auFull'); if (fu) auFullUI(); return; }
+ b.hidden = false; b.dataset.u = e.u;
+ b.innerHTML = `<div class="abp"><i style="width:${pct.toFixed(1)}%"></i></div><button class="abart" data-x="auOpen" aria-label="Open the player" style="--h:${hue(src.n)}">${esc(initials(src.n))}</button><button class="abt" data-x="auOpen"><b>${esc(e.t)}</b><span><span class="abtm">${fmtS(t)}${dur ? ' / ' + fmtS(dur) : ''}</span> · ${esc(src.n)}</span></button><button class="ic" data-x="auSkip" data-v="-15" aria-label="Back 15 seconds">-15</button><button class="abpp" data-x="auToggle" aria-label="${a.paused ? 'Play' : 'Pause'}">${a.paused ? '<svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'}</button><button class="ic" data-x="auSkip" data-v="30" aria-label="Forward 30 seconds">+30</button><button class="ic xs" data-x="auStop" aria-label="Stop and close the player">&times;</button>`;
+ if ($('#auFull')) auFullUI();
+}
+function auFullUI() {
+ const f = $('#auFull'), e = AU.cur; if (!f || !e) return;
+ const a = auEl(), src = audSources().find(s => s.id === e.s) || {n:'', by:''}, dur = (a.duration && isFinite(a.duration)) ? a.duration : e.d || 0;
+ const rng = f.querySelector('#auSeek'); if (rng && document.activeElement !== rng) { rng.max = Math.max(1, Math.round(dur)); rng.value = Math.round(a.currentTime || 0); }
+ const t1 = f.querySelector('#auT1'), t2 = f.querySelector('#auT2'); if (t1) t1.textContent = fmtS(a.currentTime); if (t2) t2.textContent = '-' + fmtS(Math.max(0, dur - (a.currentTime || 0)));
+ const pp = f.querySelector('#auPP'); if (pp) pp.innerHTML = a.paused ? '<svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+}
+function auOpen() {
+ const e = AU.cur; if (!e) return;
+ const src = audSources().find(s => s.id === e.s) || {n:'', by:''}, nx = auNextEp(e);
+ const m = sheet('Now playing', `<div id="auFull" class="aufull"><div class="aucov" style="--h:${hue(src.n)}"><span>${esc(src.n)}</span><small>${esc(src.by)}</small></div><b class="aut">${esc(e.t)}</b><input type="range" id="auSeek" min="0" max="1" value="0" aria-label="Seek"><div class="autm"><span id="auT1">0:00</span><span id="auT2"></span></div><div class="auctl"><button class="ic" data-x="auSkip" data-v="-15" aria-label="Back 15 seconds">-15</button><button class="abpp big" id="auPP" data-x="auToggle" aria-label="Play or pause"></button><button class="ic" data-x="auSkip" data-v="30" aria-label="Forward 30 seconds">+30</button></div><p class="xl">Speed</p><div class="rchips">${[0.8, 1, 1.25, 1.5, 2].map(v => `<label><input type="radio" name="auspd" value="${v}" ${AU.speed === v ? 'checked' : ''}><span>${v}x</span></label>`).join('')}</div><p class="xl">Sleep timer</p><div class="rchips">${[[0, 'Off'], [15, '15 min'], [30, '30 min'], [60, '1 hour'], [-1, 'End of lecture']].map(v => `<label><input type="radio" name="ausleep" value="${v[0]}" ${AU.sleep === v[0] ? 'checked' : ''}><span>${v[1]}</span></label>`).join('')}</div>${nx ? `<p class="xl">Up next</p><button class="btn sm wide" data-x="auPlayU" data-u="${esc(nx.u)}">${esc(clip(nx.t, 60))}</button>` : ''}<div class="row" style="justify-content:space-between;margin-top:8px"><button class="linkb" data-x="auMark" data-u="${esc(e.u)}">${isDone(e.u) ? 'Mark as not listened' : 'Mark as listened'}</button><button class="linkb" data-x="auStop">Stop</button></div></div>`, 'ausheet');
+ auFullUI();
+}
+function auMedia() {
+ if (!('mediaSession' in navigator) || !AU.cur) return;
+ const src = audSources().find(s => s.id === AU.cur.s) || {n:'', by:''};
+ try {
+  navigator.mediaSession.metadata = new MediaMetadata({title:AU.cur.t, artist:src.n, album:src.by || 'Lectures'});
+  navigator.mediaSession.setActionHandler('play', () => auEl().play());
+  navigator.mediaSession.setActionHandler('pause', () => auEl().pause());
+  navigator.mediaSession.setActionHandler('seekbackward', () => auSkip(-15));
+  navigator.mediaSession.setActionHandler('seekforward', () => auSkip(30));
+  navigator.mediaSession.setActionHandler('nexttrack', auNextEp(AU.cur) ? () => auPlay(auNextEp(AU.cur)) : null);
+ } catch (e) {}
+}
+function auSkip(v) { const a = auEl(); if (!AU.cur) return; try { a.currentTime = Math.max(0, Math.min((a.duration || 1e9) - 1, a.currentTime + v)); } catch (e) {} auBarUI(true); }
+function auSleepSet(v) {
+ AU.sleep = v; clearTimeout(AU.sleepT);
+ if (v > 0) { AU.sleepT = setTimeout(() => { auPause(); AU.sleep = 0; toast('Sleep timer: paused'); }, v * 60000); toast('Pauses in ' + v + ' minutes'); }
+ else if (v === -1) toast('Pauses at the end of this lecture');
+}
+
+/* ---------- schedule card image ---------- */
+var CARD = {canvas:null, which:'day'};
+function planItems(k) {
+ const D = S.days[k] || {}, it = [];
+ (D.blocks || []).forEach(b => it.push({s:b.s, e:b.e, t:b.t, c:b.c || '', k:'b'}));
+ (D.tasks || []).filter(t => t.at != null && !t.done).forEach(t => it.push({s:t.at, e:t.at + (t.dur || 30), t:t.text, k:'t'}));
+ return it.sort((a, b) => a.s - b.s);
+}
+function wrapLines(ctx, text, maxW, maxL) {
+ const words = String(text).split(/\s+/), lines = []; let cur = '';
+ for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; if (lines.length === maxL) break; } else cur = t; }
+ if (lines.length < maxL && cur) lines.push(cur);
+ if (lines.length === maxL && words.join(' ').length > lines.join(' ').length) { let l = lines[maxL - 1]; while (ctx.measureText(l + '\u2026').width > maxW && l.length) l = l.slice(0, -1); lines[maxL - 1] = l + '\u2026'; }
+ return lines;
+}
+function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+async function drawCard(which) {
+ try { await Promise.race([Promise.all([document.fonts.load('600 64px Fraunces'), document.fonts.load('700 30px Manrope'), document.fonts.load('500 30px Manrope')]), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+ const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+ const serif = 'Fraunces, Georgia, serif', sans = 'Manrope, Arial, sans-serif', tk = todayKey(), nm = String(S.settings.name || '').trim().split(/\s+/)[0];
+ // background
+ const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0f3b45'); g.addColorStop(.55, '#1f6f78'); g.addColorStop(1, '#e0a052'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+ x.globalAlpha = .12; x.fillStyle = '#fff'; x.beginPath(); x.arc(W - 120, 150, 260, 0, 7); x.fill(); x.beginPath(); x.arc(80, H - 60, 200, 0, 7); x.fill(); x.globalAlpha = 1;
+ // hills and baobab silhouette at the bottom
+ x.fillStyle = 'rgba(10,30,35,.35)'; x.beginPath(); x.moveTo(0, H - 150); x.bezierCurveTo(260, H - 230, 520, H - 160, 760, H - 200); x.bezierCurveTo(900, H - 220, 1000, H - 190, W, H - 205); x.lineTo(W, H); x.lineTo(0, H); x.fill();
+ x.fillStyle = 'rgba(10,30,35,.55)'; x.save(); x.translate(W - 230, H - 330); x.scale(1.6, 1.6); const p = new Path2D('M50 140C52 110 48 92 44 80 40 70 30 62 18 58l2-4c12 2 20 6 26 12 0-10-4-20-10-28l4-2c6 8 10 16 12 24 2-12 2-22 0-32l5-1c2 11 2 23 1 35 4-10 10-18 18-24l3 3c-7 7-12 15-15 25 8-6 18-10 32-10v4c-14 2-24 8-28 18-4 14-2 34 2 62z'); x.fill(p); [[18, 54, 10], [36, 35, 9], [55, 23, 10], [79, 37, 9], [99, 56, 10]].forEach(q => { x.beginPath(); x.arc(q[0], q[1], q[2], 0, 7); x.fill(); }); x.restore();
+ // header
+ x.fillStyle = 'rgba(255,255,255,.85)'; x.font = `700 30px ${sans}`;
+ x.fillText(which === 'week' ? (nm ? nm + '\u2019s week' : 'My week') : (nm ? nm + '\u2019s day' : 'My day'), 80, 120);
+ x.fillStyle = '#fff'; x.font = `600 76px ${serif}`;
+ const d0 = fromKey(tk);
+ x.fillText(which === 'week' ? 'This week' : d0.toLocaleDateString('en-US', {weekday:'long'}), 80, 210);
+ x.font = `500 34px ${sans}`; x.fillStyle = 'rgba(255,255,255,.9)';
+ x.fillText(which === 'week' ? d0.toLocaleDateString('en-US', {month:'long', day:'numeric'}) + ' to ' + fromKey(addDays(tk, 6)).toLocaleDateString('en-US', {month:'long', day:'numeric'}) : d0.toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}), 80, 262);
+ let y = 330;
+ const panel = (h) => { x.fillStyle = 'rgba(255,255,255,.94)'; rrect(x, 60, y, W - 120, h, 34); x.fill(); };
+ const COLS = {Work:'#3b6fd8', Study:'#8a4fd1', Ibadah:'#14838c', Family:'#3fb56b', Meeting:'#e0663a', Rest:'#9b6bd1', Health:'#e0533d'};
+ if (which === 'week') {
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(tk, i)), rowH = 104; panel(rowH * 7 + 30); y += 24;
+  days.forEach((k, i) => {
+   const it = planItems(k), dd = fromKey(k);
+   x.fillStyle = '#1d1b2e'; x.font = `700 30px ${sans}`; x.fillText(dd.toLocaleDateString('en-US', {weekday:'short'}), 100, y + 46);
+   x.fillStyle = '#8b8a96'; x.font = `500 24px ${sans}`; x.fillText(dd.toLocaleDateString('en-US', {month:'short', day:'numeric'}), 100, y + 78);
+   x.fillStyle = it.length ? '#1d1b2e' : '#8b8a96'; x.font = `600 28px ${sans}`;
+   const txt = it.length ? it.slice(0, 2).map(q => fmtT(q.s) + ' ' + q.t).join('  \u00b7  ') : 'Free day';
+   x.fillText(wrapLines(x, txt, W - 400, 1)[0] || '', 260, y + 52);
+   if (it.length > 2) { x.fillStyle = '#1f6f78'; x.font = `700 24px ${sans}`; x.fillText('+' + (it.length - 2) + ' more', 260, y + 86); }
+   if (i < 6) { x.fillStyle = '#ece8e1'; x.fillRect(100, y + rowH - 2, W - 200, 2); }
+   y += rowH;
+  });
+ } else {
+  const it = planItems(tk), show = it.slice(0, 7), rowH = 92;
+  panel(Math.max(1, show.length) * rowH + 40 + (it.length > 7 ? 50 : 0)); y += 30;
+  if (!show.length) { x.fillStyle = '#8b8a96'; x.font = `600 32px ${sans}`; x.fillText('Nothing planned yet. An open day.', 100, y + 50); y += rowH; }
+  show.forEach((q, i) => {
+   const col = q.k === 't' ? '#e0663a' : COLS[q.c] || '#1f6f78';
+   x.fillStyle = col; rrect(x, 96, y + 14, 150, 52, 26); x.fill();
+   x.fillStyle = '#fff'; x.font = `700 26px ${sans}`; const tl = fmtT(q.s); x.fillText(tl, 96 + (150 - x.measureText(tl).width) / 2, y + 49);
+   x.fillStyle = '#1d1b2e'; x.font = `700 30px ${sans}`; x.fillText(wrapLines(x, q.t, W - 420, 1)[0] || '', 272, y + 42);
+   x.fillStyle = '#8b8a96'; x.font = `500 24px ${sans}`; x.fillText(q.k === 't' ? 'Task' + (q.e > q.s ? ', ' + dur(q.e - q.s) : '') : fmtT(q.s) + ' to ' + fmtT(q.e) + (q.c ? ' \u00b7 ' + q.c : ''), 272, y + 74);
+   if (i < show.length - 1) { x.fillStyle = '#ece8e1'; x.fillRect(272, y + rowH - 2, W - 372, 2); }
+   y += rowH;
+  });
+  if (it.length > 7) { x.fillStyle = '#1f6f78'; x.font = `700 26px ${sans}`; x.fillText('and ' + (it.length - 7) + ' more', 272, y + 30); y += 50; }
+  // prayers
+  if (PT && PT.t) {
+   y += 40; x.fillStyle = 'rgba(255,255,255,.92)'; x.font = `700 26px ${sans}`; x.fillText('Prayer times', 80, y); y += 22;
+   const cw = (W - 160 - 4 * 14) / 5;
+   PRAYERS.forEach((pr, i) => { const px = 80 + i * (cw + 14); x.fillStyle = 'rgba(255,255,255,.18)'; rrect(x, px, y, cw, 92, 20); x.fill(); x.fillStyle = 'rgba(255,255,255,.85)'; x.font = `600 22px ${sans}`; x.fillText(pr, px + 18, y + 36); x.fillStyle = '#fff'; x.font = `700 28px ${sans}`; x.fillText((ptMin(pr) != null ? fmtT(ptMin(pr)) : ''), px + 18, y + 72); });
+  }
+ }
+ x.fillStyle = 'rgba(255,255,255,.85)'; x.font = `600 24px ${sans}`; x.fillText('Shared from my Daily Planner', 80, H - 50);
+ CARD.canvas = c; CARD.which = which;
+ return c;
+}
+async function cardSheet(which) {
+ sheet(which === 'week' ? 'Share this week' : 'Share today', '<p class="loading">Drawing your card</p>', 'cardsheet');
+ const c = await drawCard(which), url = c.toDataURL('image/png');
+ const box = $('#xsheet .xbd'); if (!box) return;
+ const hasC = CIRC.uid && CIRC.list.length;
+ box.innerHTML = `<img class="cardimg" src="${url}" alt="Your plan as a picture"><div class="row xact"><button class="btn p" data-x="cardShare">${icon('share')} Share picture</button><button class="btn" data-x="cardSave">${icon('down')} Save picture</button>${hasC ? `<button class="btn" data-x="cardCirc">Send to a circle</button>` : ''}<button class="btn" data-x="cardText">Send as text</button></div><p class="note" style="margin:0">Share picture opens WhatsApp, Messages or email on your phone with the picture attached.</p>`;
+}
+function cardFile() { return new Promise(res => CARD.canvas.toBlob(b => res(new File([b], CARD.which === 'week' ? 'my-week.png' : 'my-day.png', {type:'image/png'})), 'image/png')); }
+async function cardShare() {
+ const f = await cardFile();
+ if (navigator.canShare && navigator.canShare({files:[f]})) { try { await navigator.share({files:[f], title:'My plan'}); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+ cardSave(f); toast('Picture saved. Attach it in WhatsApp or any chat.');
+}
+async function cardSave(f) { f = f || await cardFile(); const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+
+/* ---------- circles: invite friends, chat and share ---------- */
+var CIRC = {uid:'', name:'', list:[], unsub:null, msgs:{}, msub:{}, open:'', first:{}, joinTried:false};
+var cRead = (() => { try { return JSON.parse(localStorage.getItem('circRead')) || {}; } catch (e) { return {}; } })();
+function cReadSave() { try { localStorage.setItem('circRead', JSON.stringify(cRead)); } catch (e) {} }
+var db = () => firebase.firestore();
+function myName() { const u = fuser || {}; return String(u.displayName || S.settings.name || (u.email || '').split('@')[0] || 'Me').slice(0, 40); }
+function circStart() {
+ if (!fuser || typeof firebase === 'undefined' || !firebase.firestore) return;
+ if (CIRC.uid === fuser.uid) return;
+ circStop(); CIRC.uid = fuser.uid; CIRC.name = myName();
+ try {
+  CIRC.unsub = db().collection('circles').where('members', 'array-contains', CIRC.uid).onSnapshot(s => {
+   CIRC.list = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a, b) => (b.last || b.created || 0) - (a.last || a.created || 0));
+   const ids = new Set(CIRC.list.map(c => c.id));
+   Object.keys(CIRC.msub).forEach(id => { if (!ids.has(id)) { CIRC.msub[id](); delete CIRC.msub[id]; delete CIRC.msgs[id]; } });
+   CIRC.list.forEach(c => { if (!CIRC.msub[c.id]) circListen(c.id); });
+   circUI(); circJoinCheck();
+  }, e => { CIRC.err = e.code === 'permission-denied' ? 'rules' : 'net'; circUI(); });
+ } catch (e) { CIRC.err = 'net'; }
+}
+function circStop() { if (CIRC.unsub) CIRC.unsub(); Object.values(CIRC.msub).forEach(f => f()); Object.assign(CIRC, {uid:'', list:[], unsub:null, msgs:{}, msub:{}, err:''}); }
+function circListen(id) {
+ CIRC.first[id] = true;
+ CIRC.msub[id] = db().collection('circles').doc(id).collection('msgs').orderBy('ts').limitToLast(80).onSnapshot(s => {
+  const prev = CIRC.msgs[id] || [], seen = new Set(prev.map(m => m.id));
+  CIRC.msgs[id] = s.docs.map(d => ({id:d.id, pend:d.metadata && d.metadata.hasPendingWrites, ...d.data()}));
+  if (!CIRC.first[id]) { const nw = CIRC.msgs[id].filter(m => !seen.has(m.id) && m.uid !== CIRC.uid); if (nw.length && CIRC.open !== id) { const c = CIRC.list.find(x => x.id === id); toast(`${nw[nw.length - 1].name || 'Someone'} in ${c ? c.name : 'a circle'}: ${clip(msgPreview(nw[nw.length - 1]), 60)}`); } }
+  CIRC.first[id] = false;
+  if (CIRC.open === id) { chatMsgs(); cRead[id] = Date.now(); cReadSave(); }
+  circUI();
+ }, () => {});
+}
+var unread = id => (CIRC.msgs[id] || []).filter(m => m.uid !== CIRC.uid && (m.ts || 0) > (cRead[id] || 0)).length;
+function msgPreview(m) { if (!m) return ''; const k = {event:'Shared an event', book:'Shared a book', paper:'Shared a paper', opp:'Shared an opportunity', plan:'Shared a plan', link:'Shared a link'}; return m.kind && m.kind !== 'text' ? (k[m.kind] || 'Shared something') + ': ' + ((m.data && (m.data.t || m.data.title)) || '') : m.text || ''; }
+function circUI() {
+ const el = $('#circList'); if (!el || !V26) return;
+ if (!fuser) { el.innerHTML = `<div class="lempty sm">${icon('people')}<p>Circles are small group chats with friends. Sign in under Settings, Sync between devices, then create a circle and invite people with a link.</p></div><a class="btn sm" href="#settings" style="margin-top:8px">Go to sign in</a>`; return; }
+ if (CIRC.err === 'rules') { el.innerHTML = `<p class="err">Circles need one more setup step: update the database rules in Firebase (README, step 8). Your planner keeps working meanwhile.</p>`; return; }
+ el.innerHTML = (CIRC.list.length ? CIRC.list.map(c => { const ms = CIRC.msgs[c.id] || [], lm = ms[ms.length - 1], u = unread(c.id); return `<button class="circ" data-x="chatOpen" data-id="${esc(c.id)}"><i class="cav" style="--h:${hue(c.name)}">${esc(initials(c.name))}</i><span><b>${esc(c.name)}</b><small>${lm ? esc((lm.uid === CIRC.uid ? 'You' : (lm.name || '').split(' ')[0]) + ': ' + clip(msgPreview(lm), 50)) : (c.members || []).length + ' member' + ((c.members || []).length > 1 ? 's' : '') + ' · say salaam'}</small></span>${u ? `<em class="ubadge">${u}</em>` : ''}</button>`; }).join('') : `<div class="lempty sm">${icon('people')}<p>No circles yet. Make one for your friends, your study group or BaoHope, then invite people with a link.</p></div>`) + `<div class="row" style="margin-top:10px;gap:8px"><button class="btn sm p" data-x="circNew">${icon('plus')} New circle</button><button class="btn sm" data-x="circJoinAsk">Join with a code</button></div>`;
+ const tot = CIRC.list.reduce((n, c) => n + unread(c.id), 0);
+ $$('.nav a[data-p=people], .navmore').forEach(a => a.classList.toggle('dot', tot > 0));
+ if (page === 'today' && CIRC.lastTot !== tot) newToday(); CIRC.lastTot = tot;
+}
+function newCode() { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(10)); r.forEach(v => s += a[v % a.length]); return s; }
+async function circCreate(name, desc) {
+ try {
+  const ref = await db().collection('circles').add({name:name.slice(0, 50), desc:(desc || '').slice(0, 200), owner:CIRC.uid, members:[CIRC.uid], names:{[CIRC.uid]:myName()}, created:Date.now(), last:Date.now()});
+  toast('Circle created. Invite your people.'); closeSheet(); setTimeout(() => chatOpen(ref.id), 300); setTimeout(() => inviteSheet(ref.id), 700);
+ } catch (e) { toast(e.code === 'permission-denied' ? 'Update the database rules first (README, step 8).' : 'Could not create the circle. Check your connection.'); }
+}
+async function inviteLink(gid) {
+ const c = CIRC.list.find(x => x.id === gid); if (!c) return '';
+ if (CIRC.inv && CIRC.inv[gid]) return CIRC.inv[gid];
+ const code = newCode();
+ await db().collection('invites').doc(code).set({gid, by:CIRC.uid, name:c.name, at:Date.now()});
+ CIRC.inv = CIRC.inv || {}; CIRC.inv[gid] = code;
+ return code;
+}
+async function inviteSheet(gid) {
+ const c = CIRC.list.find(x => x.id === gid); if (!c) return;
+ sheet('Invite to ' + c.name, '<p class="loading">Making an invite link</p>');
+ let code = '';
+ try { code = await inviteLink(gid); } catch (e) { const b = $('#xsheet .xbd'); if (b) b.innerHTML = '<p class="err">Could not make an invite. Check your connection, or update the database rules (README, step 8).</p>'; return; }
+ const url = location.origin + location.pathname + '#join=' + code, msg = `Assalamu alaikum! Join my circle "${c.name}" on my Daily Planner: ${url}\nOr open the app, go to People, Join with a code, and enter ${code}`;
+ const b = $('#xsheet .xbd'); if (!b) return;
+ b.innerHTML = `<div class="invbox"><span>Invite code</span><b>${esc(code)}</b></div><p class="note" style="margin:0">Anyone with this link or code can join after signing in. Friends need the same app link: ${esc(location.origin + location.pathname)}</p><div class="row xact"><button class="btn p" data-x="invShare" data-t="${esc(msg)}">${icon('share')} Share invite</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${icon('chat')} WhatsApp</a><button class="btn" data-x="invCopy" data-t="${esc(msg)}">Copy</button></div>`;
+}
+function circJoinCheck() {
+ const code = sessionStorage.getItem('joinCode'); if (!code || !fuser || CIRC.joinTried) return;
+ CIRC.joinTried = true; joinSheet(code);
+}
+async function joinSheet(code) {
+ code = String(code || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+ if (!fuser) { sessionStorage.setItem('joinCode', code); sheet('Join a circle', `<p>Sign in first, then the invite opens by itself.</p><a class="btn p" href="#settings" data-x="close">Go to sign in</a>`); return; }
+ sheet('Join a circle', '<p class="loading">Checking the invite</p>');
+ let inv = null;
+ try { const s = await db().collection('invites').doc(code).get(); inv = s.exists ? s.data() : null; } catch (e) {}
+ const b = $('#xsheet .xbd'); if (!b) return;
+ if (!inv) { sessionStorage.removeItem('joinCode'); b.innerHTML = '<p class="err">This invite was not found. Ask for a new link.</p>'; return; }
+ if (CIRC.list.some(c => c.id === inv.gid)) { sessionStorage.removeItem('joinCode'); closeSheet(); chatOpen(inv.gid); return; }
+ b.innerHTML = `<div class="xbook"><i class="cav" style="--h:${hue(inv.name)}">${esc(initials(inv.name))}</i><div><b>${esc(inv.name)}</b><span>You were invited to this circle</span></div></div><button class="btn p wide" data-x="joinGo" data-code="${esc(code)}" data-gid="${esc(inv.gid)}">Join circle</button>`;
+}
+async function joinGo(code, gid) {
+ try {
+  await db().collection('circles').doc(gid).update({members:firebase.firestore.FieldValue.arrayUnion(CIRC.uid), ['names.' + CIRC.uid]:myName(), joinCode:code});
+  sessionStorage.removeItem('joinCode'); closeSheet(); toast('You joined the circle');
+  await db().collection('circles').doc(gid).collection('msgs').add({uid:CIRC.uid, name:myName(), kind:'text', text:'Assalamu alaikum, I just joined.', ts:Date.now()});
+  setTimeout(() => chatOpen(gid), 400);
+ } catch (e) { toast('Could not join. The invite may be old, or the database rules need updating.'); }
+}
+/* chat screen */
+function chatOpen(id) {
+ const c = CIRC.list.find(x => x.id === id); if (!c) { toast('Circle not loaded yet'); return; }
+ CIRC.open = id; cRead[id] = Date.now(); cReadSave();
+ const el = $('#chat'); el.hidden = false; document.body.classList.add('reading');
+ $('#chT').textContent = c.name; $('#chS').textContent = Object.values(c.names || {}).slice(0, 6).join(', ') + ((c.members || []).length > 6 ? ' +' + ((c.members || []).length - 6) : '');
+ $('#chAv').textContent = initials(c.name); $('#chAv').style.setProperty('--h', hue(c.name));
+ if (!history.state || !history.state.chat) history.pushState({chat:1}, '');
+ chatMsgs(true); circUI();
+}
+function chatClose(fromPop) { if ($('#chat').hidden) return; $('#chat').hidden = true; document.body.classList.remove('reading'); CIRC.open = ''; if (!fromPop && history.state && history.state.chat) history.back(); circUI(); }
+function linkify(s) { return esc(s).replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.length > 50 ? u.slice(0, 48) + '\u2026' : u}</a>`).replace(/\n/g, '<br>'); }
+function shareCard(m) {
+ const d = m.data || {};
+ if (m.kind === 'event') return `<div class="scard ev"><i>${icon('clock')}</i><div><em>Event</em><b>${esc(d.t || '')}</b><span>${esc(niceDay(d.date || todayKey()))}${d.s != null ? ' · ' + fmtT(d.s) + (d.e ? ' to ' + fmtT(d.e) : '') : ''}</span></div>${m.uid !== CIRC.uid ? `<button class="btn sm" data-x="scAddEv" data-m="${esc(m.id)}">Add to my plan</button>` : ''}</div>`;
+ if (m.kind === 'book') return `<div class="scard bk2">${coverHTML(d, 'sm')}<div><em>Book</em><b>${esc(d.t || '')}</b><span>${esc(d.a || '')}</span></div><div class="row">${d.ia ? `<button class="btn sm" data-x="scRead" data-m="${esc(m.id)}">Read</button>` : ''}<button class="btn sm" data-x="scShelf" data-m="${esc(m.id)}">Add to shelf</button></div></div>`;
+ if (m.kind === 'paper' || m.kind === 'opp' || m.kind === 'link') return `<div class="scard ${m.kind}"><i>${icon(m.kind === 'opp' ? 'flag' : m.kind === 'paper' ? 'book' : 'link')}</i><div><em>${m.kind === 'opp' ? 'Opportunity' : m.kind === 'paper' ? 'Paper' : 'Link'}</em><b>${esc(d.title || d.t || '')}</b><span>${esc([d.sub, d.due ? 'Due ' + niceDay(d.due) : ''].filter(Boolean).join(' · '))}</span></div><div class="row">${/^https:\/\//.test(d.url || '') ? `<a class="btn sm" href="${esc(d.url)}" target="_blank" rel="noopener">Open</a>` : ''}${m.kind === 'paper' ? `<button class="btn sm" data-x="scSave" data-m="${esc(m.id)}">Save</button>` : m.kind === 'opp' ? `<button class="btn sm" data-x="scTrack" data-m="${esc(m.id)}">Track it</button>` : ''}</div></div>`;
+ if (m.kind === 'plan') return `<div class="scard plan"><em>${esc(niceDay(d.date || todayKey()))}</em><b>${esc(d.title || 'Plan')}</b>${(d.items || []).slice(0, 8).map(q => `<div class="pli"><span>${fmtT(q[0])}</span>${esc(q[2])}</div>`).join('') || '<div class="pli">An open day</div>'}${(d.items || []).length > 8 ? `<small>+${d.items.length - 8} more</small>` : ''}</div>`;
+ return '';
+}
+function chatMsgs(jump) {
+ const box = $('#chMsgs'), id = CIRC.open; if (!box || !id) return;
+ const ms = CIRC.msgs[id] || [], c = CIRC.list.find(x => x.id === id) || {};
+ const near = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+ let last = '', h = '';
+ ms.forEach((m, i) => {
+  const dk = m.ts ? key(new Date(m.ts)) : ''; if (dk && dk !== last) { h += `<div class="chday">${esc(niceDay(dk))}</div>`; last = dk; }
+  const me = m.uid === CIRC.uid, prevSame = i && ms[i - 1].uid === m.uid && (m.ts - ms[i - 1].ts) < 5 * 60000;
+  h += `<div class="msg ${me ? 'me' : ''} ${prevSame ? 'cont' : ''} ${m.pend ? 'pend' : ''}">${!me && !prevSame ? `<i class="mav" style="--h:${hue(m.name || m.uid)}">${esc(initials(m.name || '?'))}</i>` : '<i class="mav sp"></i>'}<div class="mb">${!me && !prevSame ? `<b class="mn">${esc(m.name || 'Member')}</b>` : ''}${m.kind && m.kind !== 'text' ? shareCard(m) : ''}${m.text ? `<p>${linkify(m.text)}</p>` : ''}<small>${m.ts ? fmtT(new Date(m.ts).getHours() * 60 + new Date(m.ts).getMinutes()) : ''}${m.pend ? ' · sending' : ''}${me ? ` <button class="mdel" data-x="msgDel" data-m="${esc(m.id)}" aria-label="Delete message">&times;</button>` : ''}</small></div></div>`;
+ });
+ box.innerHTML = h || `<div class="chempty"><b>Start the conversation</b><span>Say salaam, share an event from your plan, a book, a paper or a scholarship. Tap + to share.</span><button class="btn sm" data-x="invOpen">Invite people</button></div>`;
+ if (jump || near) box.scrollTop = box.scrollHeight;
+}
+async function sendMsg(o) {
+ const id = CIRC.open; if (!id || !CIRC.uid) return;
+ const m = {uid:CIRC.uid, name:myName(), kind:o.kind || 'text', ts:Date.now()};
+ if (o.text) m.text = String(o.text).slice(0, 4000);
+ if (o.data) m.data = JSON.parse(JSON.stringify(o.data));
+ try { db().collection('circles').doc(id).collection('msgs').add(m).catch(() => toast('Message not sent. Check your connection.')); db().collection('circles').doc(id).update({last:m.ts}).catch(() => {}); } catch (e) { toast('Message not sent'); }
+}
+function pickSheet(kind) {
+ let rows = [], title = '';
+ const tk = todayKey();
+ if (kind === 'event') { title = 'Share an event'; for (let i = 0; i < 14; i++) { const k = addDays(tk, i); planItems(k).forEach(q => rows.push({lab:q.t, sub:niceDay(k) + ' · ' + fmtT(q.s), data:{t:q.t, date:k, s:q.s, e:q.e}})); } (S.settings.groups || []).forEach(g => { const d = nextMeet(g); if (d) { const s = d.getHours() * 60 + d.getMinutes(); rows.push({lab:g.name, sub:meetLabel(d), data:{t:g.name, date:key(d), s, e:Math.min(1439, s + 60)}}); } }); }
+ if (kind === 'book') { title = 'Share a book'; rows = shelfL().map(b => ({lab:b.t, sub:b.a || shc(b.cat)[1], data:{t:b.t, a:b.a, ia:b.ia, ol:b.ol, cover:b.cover, img:b.img, url:b.url, cat:b.cat, kind:b.kind}})); }
+ if (kind === 'paper') { title = 'Share a paper'; rows = (S.settings.list || []).filter(x => x.kind === 'paper').map(p => ({lab:p.title, sub:p.sub || '', data:{title:p.title, sub:p.sub || '', url:p.url}})); }
+ if (kind === 'opp') { title = 'Share an opportunity'; rows = [...(S.settings.research || []).filter(r => r.type === 'application' || r.type === 'grant' || r.type === 'abstract').map(r => ({lab:r.title, sub:[r.venue, r.due ? 'due ' + niceDay(r.due) : ''].filter(Boolean).join(' · '), data:{title:r.title, sub:r.venue || '', url:r.link || '', due:r.due || ''}})), ...OPPS.conf.concat(OPPS.fund).map(o => ({lab:o[0], sub:o[1], data:{title:o[0], sub:o[1], url:o[2]}}))]; }
+ CIRC.pick = rows;
+ sheet(title, rows.length ? `<div class="picklist">${rows.slice(0, 80).map((r, i) => `<button data-x="pickGo" data-k="${kind}" data-i="${i}"><b>${esc(clip(r.lab, 80))}</b><small>${esc(clip(r.sub, 80))}</small></button>`).join('')}</div>` : `<p class="empty">${kind === 'event' ? 'Nothing planned in the next two weeks.' : kind === 'book' ? 'Your shelf is empty. Add books in the Library.' : kind === 'paper' ? 'No saved papers yet. Save papers in Explore.' : 'Nothing to share yet.'}</p>`);
+}
+function shareMenu() {
+ sheet('Share in this circle', `<div class="morel">${[['event', 'An event from my plan', 'Friends can add it to their plan', IC.clock], ['plan', 'My plan for today', 'Your schedule as a card', IC.task], ['book', 'A book from my shelf', 'They can add it to their shelf', IC.book], ['paper', 'A paper I saved', 'From Explore', IC.book], ['opp', 'A scholarship, call or deadline', 'From your tracker and Explore', IC.flag], ['link', 'A link', 'Any article, event page or form', IC.link]].map(o => `<button type="button" data-x="shPick" data-k="${o[0]}"><svg viewBox="0 0 24 24" class="i">${o[3]}</svg><span><b>${o[1]}</b><small>${o[2]}</small></span></button>`).join('')}</div>`);
+}
+function circInfo(id) {
+ const c = CIRC.list.find(x => x.id === id); if (!c) return;
+ const own = c.owner === CIRC.uid;
+ sheet(c.name, `<form id="circF" class="xform" data-id="${esc(id)}">${own ? `<label class="xlab">Name<input name="name" value="${esc(c.name)}" maxlength="50" required></label><label class="xlab">About<input name="desc" value="${esc(c.desc || '')}" maxlength="200"></label><button class="btn p">Save</button>` : c.desc ? `<p>${esc(c.desc)}</p>` : ''}<p class="xl">Members</p><div class="mems">${(c.members || []).map(u => `<span><i class="mav" style="--h:${hue((c.names || {})[u] || u)}">${esc(initials((c.names || {})[u] || '?'))}</i>${esc((c.names || {})[u] || 'Member')}${u === c.owner ? ' <small>owner</small>' : ''}${own && u !== CIRC.uid ? ` <button type="button" class="linkb danger" data-x="memRm" data-u="${esc(u)}" data-id="${esc(id)}">Remove</button>` : ''}</span>`).join('')}</div><button type="button" class="btn" data-x="invOpen">${icon('plus')} Invite people</button><div class="row" style="justify-content:space-between;margin-top:6px">${own ? `<button type="button" class="linkb danger" data-x="circDel" data-id="${esc(id)}">Delete circle</button>` : `<button type="button" class="linkb danger" data-x="circLeave" data-id="${esc(id)}">Leave circle</button>`}</div></form>`);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-x]'); if (!b) return;
+ const x = b.dataset.x;
+ switch (x) {
+  case 'hfNext': { const D = day(todayKey()); D.hf = (D.hf || 0) + 1; touch('d' + todayKey()); const el = $('.hfact'); if (el) el.outerHTML = hfHTML(); return; }
+  case 'auSrc': AU.src = b.dataset.s; AU.n = 12; renderListen(); return;
+  case 'auMore': AU.n += 15; renderListen(); return;
+  case 'auRetry': { const s = audSources().find(y => y.id === AU.src); if (s) auLoad(s, true).then(renderListen); renderListen(); return; }
+  case 'auPlay': { const e2 = AU.list[+b.dataset.i]; if (e2) auPlay(e2); return; }
+  case 'auPlayU': { let f = null; Object.values(AU.eps).forEach(L => (L || []).forEach(y => { if (y.u === b.dataset.u) f = y; })); if (f) { auPlay(f); closeSheet(); } return; }
+  case 'auNext': { const s = audSources().find(y => y.id === b.dataset.s); const eps = AU.eps[s.id] || [], n = serProg(s.series) + 1, e2 = eps.find(y => y.n === n); if (e2) auPlay(e2); else toast('Episode ' + n + ' is not in this feed. Try the YouTube buttons.'); return; }
+  case 'auMark': { const u = b.dataset.u; markDone(u, !isDone(u)); if (isDone(u)) { let f = null; Object.values(AU.eps).forEach(L => (L || []).forEach(y => { if (y.u === u) f = y; })); if (f) serBump(f); } if (page === 'deen') renderListen(); if ($('#auFull')) { closeSheet(); } return; }
+  case 'auToggle': { const a = auEl(); if (!AU.cur) return; if (a.paused) a.play().catch(() => {}); else a.pause(); auBarUI(); return; }
+  case 'auSkip': auSkip(+b.dataset.v); return;
+  case 'auOpen': auOpen(); return;
+  case 'auStop': { const a = auEl(); a.pause(); auFlush(); auSavePos(); AU.cur = null; a.removeAttribute('src'); try { a.load(); } catch (e2) {} auBarUI(); closeSheet(); if (page === 'deen') renderListen(); return; }
+  case 'auDel': S.settings.audio = (S.settings.audio || []).filter(y => y.id !== b.dataset.s); touch('settings'); AU.src = 'cont'; renderListen(); return;
+  case 'card': cardSheet(b.dataset.w); return;
+  case 'cardShare': cardShare(); return;
+  case 'cardSave': cardSave().then(() => toast('Picture saved')); return;
+  case 'cardText': { const w = CARD.which; closeSheet(); shareSheet(w); return; }
+  case 'cardCirc': sheet('Send to a circle', `<div class="picklist">${CIRC.list.map(c => `<button data-x="cardTo" data-id="${esc(c.id)}"><b>${esc(c.name)}</b><small>${(c.members || []).length} members</small></button>`).join('')}</div>`); return;
+  case 'cardTo': { const id = b.dataset.id, tk = todayKey(); CIRC.open = id; sendMsg({kind:'plan', data:{date:tk, title:CARD.which === 'week' ? 'My week' : 'My plan for ' + niceDay(tk), items:planItems(tk).map(q => [q.s, q.e, q.t])}}); CIRC.open = ''; closeSheet(); toast('Sent'); return; }
+  case 'circNew': sheet('New circle', `<form id="circNewF" class="xform"><label class="xlab">Name<input name="name" required maxlength="50" placeholder="PhD friends, BaoHope team, family"></label><label class="xlab">About (optional)<input name="desc" maxlength="200"></label><button class="btn p wide">Create circle</button><p class="note" style="margin:0">Only people you invite can see the circle and its messages.</p></form>`); return;
+  case 'circJoinAsk': sheet('Join with a code', `<form id="joinF" class="xform"><label class="xlab">Invite code or link<input name="code" required autocomplete="off" autocapitalize="off"></label><button class="btn p wide">Continue</button></form>`); return;
+  case 'joinGo': joinGo(b.dataset.code, b.dataset.gid); return;
+  case 'chatOpen': chatOpen(b.dataset.id); return;
+  case 'chClose': chatClose(); return;
+  case 'chInfo': circInfo(CIRC.open); return;
+  case 'invOpen': inviteSheet(CIRC.open); return;
+  case 'invShare': { const t = b.dataset.t; if (navigator.share) navigator.share({text:t}).catch(() => {}); else navigator.clipboard.writeText(t).then(() => toast('Invite copied'), () => {}); return; }
+  case 'invCopy': navigator.clipboard && navigator.clipboard.writeText(b.dataset.t).then(() => toast('Invite copied'), () => toast('Could not copy')); return;
+  case 'chPlus': shareMenu(); return;
+  case 'shPick': { const k = b.dataset.k; if (k === 'plan') { const tk = todayKey(); sendMsg({kind:'plan', data:{date:tk, title:'My plan for ' + niceDay(tk), items:planItems(tk).map(q => [q.s, q.e, q.t])}}); closeSheet(); return; } if (k === 'link') { sheet('Share a link', `<form id="lnkF" class="xform"><label class="xlab">Link<input name="url" type="url" required placeholder="https://"></label><label class="xlab">Title<input name="t" required maxlength="140"></label><p class="xl">What is it</p>${radios('kind', [['link', 'Link'], ['paper', 'Paper'], ['opp', 'Scholarship or call'], ['event', 'Event page']], 'link')}<button class="btn p wide">Share</button></form>`); return; } pickSheet(k); return; }
+  case 'pickGo': { const r = (CIRC.pick || [])[+b.dataset.i]; if (!r) return; sendMsg({kind:b.dataset.k, data:r.data}); closeSheet(); return; }
+  case 'msgDel': { const id = CIRC.open, mid = b.dataset.m; ask2('Delete this message?', 'Delete', 'Keep').then(ok => { if (ok) db().collection('circles').doc(id).collection('msgs').doc(mid).delete().catch(() => toast('Could not delete')); }); return; }
+  case 'scAddEv': { const m = (CIRC.msgs[CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; const k = d.date || todayKey(), D = day(k); if ((D.blocks || []).some(y => y.t === d.t && y.s === d.s)) { toast('Already in your plan'); return; } D.blocks.push({id:uid(), t:String(d.t).slice(0, 120), s:+d.s || 540, e:+d.e || (+d.s || 540) + 60, c:'Meeting'}); touch('d' + k); toast('Added to your plan for ' + niceDay(k), false, k); renderToday(); return; }
+  case 'scShelf': case 'scRead': { const m = (CIRC.msgs[CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; if (x === 'scShelf') { addBook({...d, src:d.ia ? 'ia' : d.ol ? 'ol' : 'manual', st:'want'}); return; } const have = shelfL().find(y => y.ia === d.ia); chatClose(); setTimeout(() => { if (have) bkRead(have); else readTemp({...d, id:'tmp', st:'want', kind:'book', cat:d.cat || 'other'}); }, 200); return; }
+  case 'scSave': { const m = (CIRC.msgs[CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; const L = S.settings.list || (S.settings.list = []); if (L.some(y => y.url === d.url && y.title === d.title)) { toast('Already saved'); return; } L.unshift({id:'p' + uid(), kind:'paper', title:d.title, sub:d.sub || '', img:'', url:d.url || '', done:false}); touch('settings'); toast('Saved to Explore, Saved'); return; }
+  case 'scTrack': { const m = (CIRC.msgs[CIRC.open] || []).find(y => y.id === b.dataset.m); const d = m && m.data; if (!d) return; S.settings.research = [...(S.settings.research || []), {id:uid(), created:todayKey(), type:'application', status:'Idea', title:String(d.title).slice(0, 200), venue:clip(String(d.sub || ''), 120), due:d.due || '', link:/^https:\/\//.test(d.url || '') ? d.url : '', notes:'Shared in a circle', log:[{s:'Idea', d:todayKey()}]}]; touch('settings'); toast('Added to your research tracker'); return; }
+  case 'memRm': { const gid = b.dataset.id, u = b.dataset.u; ask2('Remove this member?', 'Remove', 'Keep').then(ok => { if (ok) db().collection('circles').doc(gid).update({members:firebase.firestore.FieldValue.arrayRemove(u)}).then(() => { closeSheet(); toast('Removed'); }, () => toast('Could not remove')); }); return; }
+  case 'circLeave': { const gid = b.dataset.id; ask2('Leave this circle?', 'Leave', 'Stay').then(ok => { if (!ok) return; db().collection('circles').doc(gid).update({members:firebase.firestore.FieldValue.arrayRemove(CIRC.uid)}).then(() => { closeSheet(); chatClose(); toast('You left the circle'); }, () => toast('Could not leave')); }); return; }
+  case 'circDel': { const gid = b.dataset.id; ask2('Delete this circle for everyone? Messages will no longer be visible.', 'Delete', 'Keep').then(ok => { if (!ok) return; db().collection('circles').doc(gid).delete().then(() => { closeSheet(); chatClose(); toast('Circle deleted'); }, () => toast('Could not delete')); }); return; }
+ }
+}, true);
+document.addEventListener('submit', e => {
+ const f = e.target, id = f.id; if (!['auAdd', 'circNewF', 'joinF', 'circF', 'chF2', 'lnkF'].includes(id)) return;
+ e.preventDefault(); e.stopImmediatePropagation();
+ const v = n => { const el = f.elements[n]; if (!el) return ''; if (el instanceof RadioNodeList) return el.value; return String(el.value || '').trim(); };
+ if (id === 'auAdd') {
+  let u = v('url'); const n = v('name');
+  const ia = u.match(/archive\.org\/(?:details|download)\/([^/?#]+)/);
+  if (!ia && !/^https:\/\//.test(u)) { toast('Paste a podcast RSS link (https://...) or an archive.org item link'); return; }
+  const o = {id:'u' + uid(), n:n || (ia ? ia[1] : 'My podcast'), by:'Added by you', t:ia ? 'ia' : 'rss', src:ia ? decodeURIComponent(ia[1]) : u};
+  S.settings.audio = [...(S.settings.audio || []), o]; touch('settings'); f.reset(); AU.src = o.id; renderListen(); toast('Added. Loading episodes.'); return;
+ }
+ if (id === 'circNewF') { circCreate(v('name'), v('desc')); return; }
+ if (id === 'joinF') { let c = v('code'); const m = c.match(/#join=([a-z0-9]+)/i); if (m) c = m[1]; joinSheet(c); return; }
+ if (id === 'circF') { db().collection('circles').doc(f.dataset.id).update({name:v('name').slice(0, 50), desc:v('desc').slice(0, 200)}).then(() => { closeSheet(); toast('Saved'); }, () => toast('Could not save')); return; }
+ if (id === 'chF2') { const t = $('#chIn').value.trim(); if (!t) return; sendMsg({text:t}); $('#chIn').value = ''; $('#chIn').style.height = ''; return; }
+ if (id === 'lnkF') { const u = v('url'); if (!/^https:\/\//.test(u)) { toast('Use a link that starts with https://'); return; } const k = v('kind') || 'link'; sendMsg(k === 'event' ? {kind:'link', data:{title:v('t'), url:u, sub:'Event'}} : {kind:k, data:{title:v('t'), url:u}}); closeSheet(); return; }
+}, true);
+document.addEventListener('change', e => {
+ const t = e.target;
+ if (t.name === 'auspd') { AU.speed = +t.value; auEl().playbackRate = AU.speed; }
+ if (t.name === 'ausleep') auSleepSet(+t.value);
+});
+document.addEventListener('input', e => {
+ if (e.target.id === 'auSeek') { const a = auEl(); try { a.currentTime = +e.target.value; } catch (x) {} }
+ if (e.target.id === 'chIn') { const t = e.target; t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; }
+});
+document.addEventListener('keydown', e => { if (e.target.id === 'chIn' && e.key === 'Enter' && !e.shiftKey && matchMedia('(min-width:700px)').matches) { e.preventDefault(); $('#chF2').requestSubmit(); } });
+addEventListener('popstate', () => { if (!$('#chat').hidden) chatClose(true); });
+function joinFromHash() { const m = location.hash.match(/^#join=([a-z0-9]+)/i); if (!m) return; sessionStorage.setItem('joinCode', m[1].toLowerCase()); CIRC.joinTried = false; history.replaceState(null, '', location.pathname + location.search + '#people'); route(); circJoinCheck(); if (!fuser) setTimeout(() => { if (!fuser) joinSheet(m[1]); }, 2500); }
+addEventListener('hashchange', joinFromHash);
+setInterval(() => { if (fuser && CIRC.uid !== fuser.uid) circStart(); if (!fuser && CIRC.uid) { circStop(); circUI(); } }, 1500);
+addEventListener('pagehide', () => { auFlush(); auSavePos(); });
+V26 = true;
+joinFromHash();
+if (page === 'deen') renderListen();
+if (page === 'people') circUI();
 
 })();
