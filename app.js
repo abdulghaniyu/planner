@@ -857,7 +857,7 @@ function renderNews() {
  $('#newsCards').innerHTML = regs.map(r => `<section class="card"><div class="ch"><h2>${esc((REGIONS[r] || REGIONS.US)[0])}</h2><button class="linkb" data-act="newsRefresh">Check now</button></div><p class="note" id="nst-${r}" style="margin:-6px 0 8px"></p><div class="topics">${A.filter(a => a.r === r).map(a => `<button data-act="nPick" data-r="${r}" data-id="${esc(a.id)}" class="${(nSel[r] || A.find(x => x.r === r).id) === a.id ? 'on' : ''}">${esc(a.name)}</button>`).join('')}</div><div class="papers" id="nl-${r}"></div></section>`).join('') || '<section class="card"><p class="empty">No news alerts. Add some in Settings, Customize.</p></section>';
  regs.forEach(r => { const a = A.find(x => x.id === (nSel[r] || A.find(y => y.r === r).id)) || A.find(x => x.r === r), k = alertKey(a), v = feedList(k), el = $('#nl-' + r);
   el.innerHTML = v.length ? v.slice(0, PSHOW[k] || PER()).map(p => paperRow(p)).join('') + (v.length > (PSHOW[k] || PER()) ? `<button class="btn sm" data-act="pMore2" data-k="${esc(k)}" style="margin-top:8px">Show more (${v.length - (PSHOW[k] || PER())})</button>` : '') : (feedBusy[k] ? '<p class="loading">Loading</p>' : (NERR[a.id] ? `<p class="err">Could not load this right now. <a href="https://news.google.com/search?q=${encodeURIComponent(a.q)}&${(REGIONS[a.r] || REGIONS.US)[1]}" target="_blank" rel="noopener">Open in Google News</a></p>` : '<p class="empty">No stories in the last week.</p>'));
-  $('#nst-' + r).textContent = feedStamp(k); });
+  $('#nst-' + r).textContent = (FEED.fail && FEED.fail[k] ? 'Could not get new stories just now. ' : '') + feedStamp(k); });
  const v = feedList('nfr'); $('#nfrList').innerHTML = v.length ? v.slice(0, PSHOW.nfr || PER()).map(p => paperRow(p)).join('') + (v.length > (PSHOW.nfr || PER()) ? `<button class="btn sm" data-act="pMore2" data-k="nfr" style="margin-top:8px">Show more (${v.length - (PSHOW.nfr || PER())})</button>` : '') : `<p class="${feedBusy.nfr ? 'loading' : 'empty'}">${feedBusy.nfr ? 'Loading' : 'No recent official notices.'}</p>`;
  $('#nfrStamp').textContent = feedStamp('nfr');
 }
@@ -886,21 +886,37 @@ const TODAY_CARDS = [['tiles', 'Quick tiles'], ['attention', 'Needs attention'],
 const CUST = () => { const c = S.settings.custom || {}; return {news:c.news || DEF_NEWS, topics:c.topics || PTOPICS_DEF.map(t => ({id:t[0], name:t[1], q:t[2]})), opps:c.opps || [], books:c.books || [], per:c.per || 5, hide:c.hide || {}}; };
 const setCust = patch => { S.settings.custom = {...(S.settings.custom || {}), ...patch}; touch('settings'); };
 const PER = () => CUST().per;
-const gnURL = a => 'https://news.google.com/rss/search?q=' + encodeURIComponent(a.q + ' when:7d') + '&' + (REGIONS[a.r] || REGIONS.US)[1];
+const gnURL = a => 'https://news.google.com/rss/search?q=' + encodeURIComponent(a.q + ' when:3d') + '&' + (REGIONS[a.r] || REGIONS.US)[1] + '&nocache=' + Math.floor(Date.now() / 9e5);
+const bnURL = a => 'https://www.bing.com/news/search?format=rss&q=' + encodeURIComponent(a.q) + '&qft=' + encodeURIComponent('sortbydate="1"') + '&cc=' + ({GH:'GH', GB:'GB'}[a.r] || 'US') + '&setlang=en&nocache=' + Math.floor(Date.now() / 9e5);
 async function rssJSON(url) {
- const r = await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(url));
+ const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 12000);
+ let r; try { r = await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(url), {signal:ac.signal, cache:'no-store'}); } finally { clearTimeout(tm); }
  let j = null; try { j = await r.json(); } catch (e) {}
  if (!r.ok || !j || j.status !== 'ok') throw new Error((j && j.message) || ('HTTP ' + r.status));
  return j;
 }
 const deEnt = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
+function newsItems(j, bing) {
+ const seen = new Set();
+ return (j.items || []).map(x => {
+  let url = String(x.link || ''), src = '';
+  const t0 = deEnt(String(x.title || ''));
+  if (bing) { try { const u = new URL(url); const real = u.searchParams.get('url'); if (real) url = real; src = new URL(url).hostname.replace(/^www\./, ''); } catch (e) {} }
+  const m = !bing && t0.match(/^(.*)\s+-\s+([^-]+)$/);
+  const ts = x.pubDate ? Date.parse(String(x.pubDate).replace(' ', 'T') + 'Z') || 0 : 0;
+  return {t:m ? m[1] : t0, src:m ? m[2].trim() : (src || x.author || ''), url, ts};
+ }).filter(x => x.t && /^https:/.test(x.url || '')).filter(x => { const k = x.t.toLowerCase().replace(/\W+/g, ' ').trim(); if (seen.has(k)) return false; seen.add(k); return true; })
+  .map(x => ({id:'g' + x.url.split('?')[0].slice(-60), t:x.t, au:'', j:x.src, ts:x.ts, d:x.ts ? new Date(x.ts).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}) : '', url:x.url}));
+}
 async function alertUpdate(a, force) {
  const k = 'gn:' + a.id + ':' + a.q + ':' + a.r; if (feedBusy[k] || (!force && !feedDue(k))) return; feedBusy[k] = true;
  try {
-  const j = await rssJSON(gnURL(a)), seen = new Set();
-  const items = (j.items || []).map(x => { const t = deEnt(String(x.title || '')), m = t.match(/^(.*)\s+-\s+([^-]+)$/); return {t:m ? m[1] : t, src:m ? m[2].trim() : (x.author || ''), url:x.link, d:x.pubDate}; })
-   .filter(x => x.t && /^https:/.test(x.url || '')).filter(x => { const s = x.t.toLowerCase().replace(/\W+/g, ' ').trim(); if (seen.has(s)) return false; seen.add(s); return true; })
-   .map(x => ({id:'g' + x.url.split('?')[0].slice(-60), t:x.t, au:'', j:x.src, d:x.d ? fromKey(x.d.slice(0, 10)).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}) : '', url:x.url}));
+  let items = [], err = null;
+  for (const [fn, bing] of [[bnURL, true], [gnURL, false]]) {
+   try { items = newsItems(await rssJSON(fn(a)), bing); if (items.length) break; } catch (e) { err = e; }
+  }
+  if (!items.length && err) { FEED.fail = FEED.fail || {}; FEED.fail[k] = Date.now(); throw err; }
+  if (FEED.fail) delete FEED.fail[k];
   feedMerge(k, items);
  } finally { feedBusy[k] = false; }
 }
@@ -955,7 +971,8 @@ const FEED_CAP = 300;
 let FEED = (() => { try { return JSON.parse(localStorage.getItem('feed.v2')) || null; } catch (e) { return null; } })() || {lists:{}, last:{}, removed:[]};
 if (FEED.lists.fund) { delete FEED.lists.fund; delete FEED.last.fund; delete FEED.last_fund_src; try { localStorage.setItem('feed.v2', JSON.stringify(FEED)); } catch (e) {} }
 const feedSave = () => { try { localStorage.setItem('feed.v2', JSON.stringify(FEED)); } catch (e) { FEED.lists = Object.fromEntries(Object.entries(FEED.lists).map(([k, v]) => [k, v.slice(0, 120)])); try { localStorage.setItem('feed.v2', JSON.stringify(FEED)); } catch (x) {} } };
-const feedList = k => FEED.lists[k] || [];
+const newsTs = x => x.ts || Date.parse(x.d) || 0;
+const feedList = k => { const v = FEED.lists[k] || []; if (!k.startsWith('gn:')) return v; const lim = Date.now() - 14 * 864e5; return v.filter(x => !newsTs(x) || newsTs(x) > lim).sort((a, b) => newsTs(b) - newsTs(a)); };
 function feedMerge(k, items) {
  const have = new Set(feedList(k).map(x => x.id)), gone = new Set(FEED.removed), tk = todayKey();
  const fresh = items.filter(x => !have.has(x.id) && !gone.has(x.id)).map(x => ({...x, added:tk}));
@@ -1979,7 +1996,7 @@ document.addEventListener('click', async e => {
   case 'paperRefresh': toast('Checking for new papers'); loadPapers(true); return;
   case 'callRefresh': toast('Checking for new calls'); feedUpdate('calls', true).then(() => loadCallNews()).catch(() => toast('Could not check right now')); return;
   case 'pMore': PSHOW[ptopic] = (PSHOW[ptopic] || PER()) + PER(); renderPapers(); return;
-  case 'pMore2': { const k = b.dataset.k; PSHOW[k] = (PSHOW[k] || PER()) + PER(); if (k.startsWith('n')) renderNews(); else renderSideFeed(k, k === 'pre' ? '#callpapers' : '#callnews', ''); return; }
+  case 'pMore2': { const k = b.dataset.k; PSHOW[k] = (PSHOW[k] || PER()) + PER(); if (k.startsWith('n') || k.startsWith('gn:')) renderNews(); else renderSideFeed(k, k === 'pre' ? '#callpapers' : '#callnews', ''); return; }
   case 'feedDel': {
    FEED.removed = [id, ...FEED.removed.filter(x => x !== id)].slice(0, 3000);
    Object.keys(FEED.lists).forEach(k => FEED.lists[k] = FEED.lists[k].filter(x => x.id !== id)); feedSave();
@@ -3720,7 +3737,8 @@ function cReadSave() { try { localStorage.setItem('circRead', JSON.stringify(cRe
 var db = () => firebase.firestore();
 function myName() { const u = fuser || {}; return String(u.displayName || S.settings.name || (u.email || '').split('@')[0] || 'Me').slice(0, 40); }
 function circStop() { if (CIRC.unsub) CIRC.unsub(); Object.values(CIRC.msub).forEach(f => f()); Object.assign(CIRC, {uid:'', list:[], unsub:null, msgs:{}, msub:{}, err:''}); }
-var unread = id => (CIRC.msgs[id] || []).filter(m => m.uid !== CIRC.uid && (m.ts || 0) > (cRead[id] || 0)).length;
+var readAt = id => { const c = CIRC.list.find(x => x.id === id), sv = c && c.seen ? +c.seen[CIRC.uid] || 0 : 0; return Math.max(cRead[id] || 0, sv); };
+var unread = id => { const r = readAt(id); return (CIRC.msgs[id] || []).filter(m => m.uid !== CIRC.uid && (m.ts || 0) > r).length; };
 function msgPreview(m) { if (!m) return ''; const k = {event:'Shared an event', book:'Shared a book', paper:'Shared a paper', opp:'Shared an opportunity', plan:'Shared a plan', link:'Shared a link'}; return m.kind && m.kind !== 'text' ? (k[m.kind] || 'Shared something') + ': ' + ((m.data && (m.data.t || m.data.title)) || '') : m.text || ''; }
 function newCode() { const a = 'abcdefghjkmnpqrstuvwyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(10)); r.forEach(v => s += a[v % a.length]); return s; }
 async function circCreate(name, desc) {
@@ -3847,16 +3865,25 @@ function circStart() {
   }, e => { CIRC.err = e.code === 'permission-denied' ? 'rules' : 'net'; circUI(); });
  } catch (e) { CIRC.err = 'net'; }
 }
-function circListen(id) {
- CIRC.first[id] = true;
+function circListen(id, tries) {
+ CIRC.first[id] = CIRC.first[id] !== false;
+ tries = tries || 0;
  CIRC.msub[id] = db().collection('circles').doc(id).collection('msgs').orderBy('ts').limitToLast(100).onSnapshot({includeMetadataChanges:true}, s => {
+  tries = 0;
   const prev = CIRC.msgs[id] || [], seen = new Set(prev.map(m => m.id));
-  CIRC.msgs[id] = s.docs.map(d => ({id:d.id, pend:!!(d.metadata && d.metadata.hasPendingWrites), ...d.data()}));
-  if (!CIRC.first[id]) { const nw = CIRC.msgs[id].filter(m => !seen.has(m.id) && m.uid !== CIRC.uid); if (nw.length && CIRC.open !== id) { const c = CIRC.list.find(x => x.id === id); toast(`${nw[nw.length - 1].name || 'Someone'}${c && c.dm ? '' : ' in ' + (c ? c.name : 'a group')}: ${clip(msgPreview(nw[nw.length - 1]), 60)}`); } }
+  const docs = s.docs.map(d => ({id:d.id, pend:!!(d.metadata && d.metadata.hasPendingWrites), ...d.data()}));
+  const keep = prev.filter(m => m.local && Date.now() - m.ts < 120000 && !docs.some(d => d.uid === m.uid && d.ts === m.ts));
+  CIRC.msgs[id] = keep.length ? [...docs, ...keep].sort((x, y) => (x.ts || 0) - (y.ts || 0)) : docs;
+  if (!CIRC.first[id]) { const nw = CIRC.msgs[id].filter(m => !seen.has(m.id) && m.uid !== CIRC.uid && !m.local && (m.ts || 0) > readAt(id)); if (nw.length && CIRC.open !== id) { const c = CIRC.list.find(x => x.id === id); toast(`${nw[nw.length - 1].name || 'Someone'}${c && c.dm ? '' : ' in ' + (c ? c.name : 'a group')}: ${clip(msgPreview(nw[nw.length - 1]), 60)}`); } }
   CIRC.first[id] = false;
   if (CIRC.open === id) { chatMsgs(); cRead[id] = Date.now(); cReadSave(); markSeen(); }
   circUI();
- }, () => {});
+ }, () => {
+  // a brand-new chat can be refused for a moment, before the server has the chat; listen again
+  try { if (CIRC.msub[id]) CIRC.msub[id](); } catch (e) {}
+  delete CIRC.msub[id];
+  if (tries < 8 && CIRC.list.some(c => c.id === id)) setTimeout(() => { if (!CIRC.msub[id] && CIRC.list.some(c => c.id === id)) circListen(id, tries + 1); }, Math.min(15000, 600 * Math.pow(2, tries)));
+ });
 }
 function markSeen(force) {
  const id = CIRC.open; if (!id || document.hidden) return;
@@ -3919,7 +3946,7 @@ function chatOpen(id) {
  if (!history.state || !history.state.chat) history.pushState({chat:1}, '');
  chatHead(); chatMsgs(true); circUI(); markSeen(true);
 }
-function chatClose(fromPop) { if ($('#chat').hidden) return; $('#chat').hidden = true; document.body.classList.remove('reading'); CIRC.open = ''; CUI.reply = null; if (!fromPop && history.state && history.state.chat) history.back(); circUI(); }
+function chatClose(fromPop) { if ($('#chat').hidden) return; if (CIRC.open) { cRead[CIRC.open] = Date.now(); cReadSave(); markSeen(true); } $('#chat').hidden = true; document.body.classList.remove('reading'); CIRC.open = ''; CUI.reply = null; if (!fromPop && history.state && history.state.chat) history.back(); circUI(); }
 function chatMsgs(jump) {
  const box = $('#chMsgs'), id = CIRC.open; if (!box || !id) return;
  const ms = CIRC.msgs[id] || [], c = CIRC.list.find(x => x.id === id) || {}, seen = c.seen || {};
@@ -3948,10 +3975,12 @@ async function sendMsg(o) {
  if (o.text) m.text = String(o.text).slice(0, 4000);
  if (o.data) m.data = JSON.parse(JSON.stringify(o.data));
  if (CUI.reply && !o.noReply) { m.rep = {id:CUI.reply.id, uid:CUI.reply.uid, name:CUI.reply.name, t:String(CUI.reply.t || '').slice(0, 200)}; CUI.reply = null; repBar(); }
- try { db().collection('circles').doc(id).collection('msgs').add(m).catch(() => toast('Message not sent. Check your connection.')); db().collection('circles').doc(id).update({last:m.ts, ['seen.' + CIRC.uid]:m.ts}).catch(() => {}); } catch (e) { toast('Message not sent'); }
+ const tmp = {...m, id:'local' + m.ts, local:true, pend:true}; CIRC.msgs[id] = [...(CIRC.msgs[id] || []), tmp]; if (CIRC.open === id) chatMsgs(true);
+ try { db().collection('circles').doc(id).collection('msgs').add(m).catch(() => { CIRC.msgs[id] = (CIRC.msgs[id] || []).filter(x => x !== tmp); if (CIRC.open === id) chatMsgs(); toast('Message not sent. Check your connection.'); });
+  if (!CIRC.msub[id]) circListen(id); db().collection('circles').doc(id).update({last:m.ts, ['seen.' + CIRC.uid]:m.ts}).catch(() => {}); } catch (e) { toast('Message not sent'); }
 }
 function react(mid, r) {
- const id = CIRC.open, m = findMsg(id, mid); if (!m) return;
+ const id = CIRC.open, m = findMsg(id, mid); if (!m || m.local) return;
  const has = ((m.re || {})[r] || []).includes(CIRC.uid), FV = firebase.firestore.FieldValue;
  const up = {['re.' + r]:has ? FV.arrayRemove(CIRC.uid) : FV.arrayUnion(CIRC.uid)};
  if (!has) REACTS.forEach(([k]) => { if (k !== r && ((m.re || {})[k] || []).includes(CIRC.uid)) up['re.' + k] = FV.arrayRemove(CIRC.uid); });
@@ -4532,9 +4561,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'32', date:'2026-12-23'};
+var APPV = {n:'33', date:'2026-12-23'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
  const a = ABOUT_DEF;
