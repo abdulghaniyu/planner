@@ -1,5 +1,5 @@
 // Keeps the app working offline. Same-site files: network first, cached copy when offline.
-const CACHE = 'planner-v33';
+const CACHE = 'planner-v34';
 const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fonts/manrope-latin-wght-normal.woff2', 'fonts/fraunces-latin-wght-normal.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || './';
   e.waitUntil(self.clients.matchAll({type:'window', includeUncontrolled:true}).then(cs => {
-    for (const c of cs) { if ('focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); } }
+    for (const c of cs) { if ('focus' in c) { const g = e.notification.data && e.notification.data.gid; if (g) c.postMessage({chat:g}); else c.navigate(url).catch(() => {}); return c.focus(); } }
     return self.clients.openWindow(url);
   }));
 });

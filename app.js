@@ -2700,7 +2700,7 @@ FUNREADY = true; renderFun();
 var NEWREADY = false;
 var NDEF2 = {name:'Abdul-Ghaniyu', shelf:[], money:{cur:'USD', budget:0}, bills:[], goals:[], people:[], chores:[], groups:[]};
 Object.keys(NDEF2).forEach(k => { DEF[k] = structuredClone(NDEF2[k]); if (S.settings[k] === undefined) S.settings[k] = structuredClone(NDEF2[k]); });
-var SIDEP = ['library', 'circles', 'money', 'people', 'review', 'ask', 'settings'];
+var SIDEP = ['explore', 'money', 'review', 'ask', 'settings'];
 var IC = {
  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
  chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
@@ -3299,7 +3299,7 @@ function sideProg() {
 }
 function newAll() { if (!NEWREADY) return; newToday(); if (page === 'library') renderLibrary(); if (page === 'money') renderMoney(); if (page === 'people') renderPeople(); if (page === 'studies' && typeof V28 !== 'undefined' && V28) renderStudies(); }
 function moreSheet() {
- const L = [['library', 'Library', 'Your bookshelf and reader', IC.book], ['circles', 'Community', 'Your people, direct chats and groups', IC.chat], ['money', 'Money', 'Spending, bills and savings', IC.money], ['review', 'Review', 'Your week, month and year', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['ask', 'Ask', 'Your planner assistant', '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/>'], ['settings', 'Settings and About', 'Sync, calendar, look, app version and who made it', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']];
+ const L = [['explore', 'Explore', 'Research, calls, news and saved items', '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'], ['money', 'Money', 'Spending, bills and savings', IC.money], ['review', 'Review', 'Your week, month and year', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['ask', 'Ask', 'Your planner assistant', '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/>'], ['settings', 'Settings and About', 'Sync, calendar, look, app version and who made it', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']];
  sheet('More', `<div class="morel">${L.map(l => `<a href="#${l[0] === 'circles' ? 'people' : l[0]}" data-x="close" class="${page === l[0] || (l[0] === 'circles' && page === 'people') ? 'on' : ''}"><svg viewBox="0 0 24 24" class="i">${l[3]}</svg><span><b>${l[1]}</b><small>${l[2]}</small></span></a>`).join('')}<button type="button" data-act="theme" data-x="close" class="mtheme"><svg viewBox="0 0 24 24" class="i">${IC.moon}</svg><span><b>Day or night look</b><small>Now: ${esc(typeof themeMode === 'function' ? themeMode() : 'auto')}. Tap to switch</small></span></button></div>`, 'more');
 }
 
@@ -3874,7 +3874,7 @@ function circListen(id, tries) {
   const docs = s.docs.map(d => ({id:d.id, pend:!!(d.metadata && d.metadata.hasPendingWrites), ...d.data()}));
   const keep = prev.filter(m => m.local && Date.now() - m.ts < 120000 && !docs.some(d => d.uid === m.uid && d.ts === m.ts));
   CIRC.msgs[id] = keep.length ? [...docs, ...keep].sort((x, y) => (x.ts || 0) - (y.ts || 0)) : docs;
-  if (!CIRC.first[id]) { const nw = CIRC.msgs[id].filter(m => !seen.has(m.id) && m.uid !== CIRC.uid && !m.local && (m.ts || 0) > readAt(id)); if (nw.length && CIRC.open !== id) { const c = CIRC.list.find(x => x.id === id); toast(`${nw[nw.length - 1].name || 'Someone'}${c && c.dm ? '' : ' in ' + (c ? c.name : 'a group')}: ${clip(msgPreview(nw[nw.length - 1]), 60)}`); } }
+  if (!CIRC.first[id]) { const nw = CIRC.msgs[id].filter(m => !seen.has(m.id) && m.uid !== CIRC.uid && !m.local && (m.ts || 0) > readAt(id)); if (nw.length && (CIRC.open !== id || document.hidden)) { const c = CIRC.list.find(x => x.id === id); if (typeof V34 !== 'undefined' && V34) msgAlert(c, nw[nw.length - 1]); if (CIRC.open !== id) toast(`${nw[nw.length - 1].name || 'Someone'}${c && c.dm ? '' : ' in ' + (c ? c.name : 'a group')}: ${clip(msgPreview(nw[nw.length - 1]), 60)}`); } }
   CIRC.first[id] = false;
   if (CIRC.open === id) { chatMsgs(); cRead[id] = Date.now(); cReadSave(); markSeen(); }
   circUI();
@@ -4218,7 +4218,7 @@ function courseView(c) {
   it.forEach(i => { const k = i.week != null && i.week !== '' ? +i.week : 'x'; (byW[k] = byW[k] || []).push(i); });
   const wn = new Set([...weeks.map(w => w.n), ...Object.keys(byW).filter(k => k !== 'x').map(Number)]);
   const tk = todayKey();
-  body = [...wn].sort((a, b) => a - b).map(n => { const w = weeks.find(x => x.n === n) || {n}, L = (byW[n] || []).sort((a, b) => (a.due || '').localeCompare(b.due || '')), dn = L.filter(i => i.done).length, now = w.start && w.start <= tk && addDays(w.start, 6) >= tk; return `<div class="wk2 ${now ? 'now' : ''}"><div class="swkh"><b>Week ${n}</b>${w.start ? `<span>${esc(niceDay(w.start))}</span>` : ''}${now ? '<em>This week</em>' : ''}<small>${L.length ? dn + '/' + L.length : ''}</small></div>${w.topic ? `<p class="wkt">${esc(w.topic)}</p>` : ''}${L.map(i => itemRow(i, c)).join('')}</div>`; }).join('') + (byW.x ? `<div class="wk2"><div class="swkh"><b>Other items</b></div>${byW.x.sort((a, b) => (a.due || 'z').localeCompare(b.due || 'z')).map(i => itemRow(i, c)).join('')}</div>` : '');
+  body = [...wn].sort((a, b) => a - b).map(n => { const w = weeks.find(x => x.n === n) || {n}, L = (byW[n] || []).sort((a, b) => (a.due || '').localeCompare(b.due || '')), dn = L.filter(i => i.done).length, now = w.start && w.start <= tk && addDays(w.start, 6) >= tk; return `<div class="wk2 ${now ? 'wnow' : ''}"><div class="swkh"><b>Week ${n}</b>${w.start ? `<span>${esc(niceDay(w.start))}</span>` : ''}${now ? '<em>This week</em>' : ''}<small>${L.length ? dn + '/' + L.length : ''}</small></div>${w.topic ? `<p class="wkt">${esc(w.topic)}</p>` : ''}${L.map(i => itemRow(i, c)).join('')}</div>`; }).join('') + (byW.x ? `<div class="wk2"><div class="swkh"><b>Other items</b></div>${byW.x.sort((a, b) => (a.due || 'z').localeCompare(b.due || 'z')).map(i => itemRow(i, c)).join('')}</div>` : '');
   if (!body) body = '<p class="empty">No schedule yet. Add items, or rebuild the course from the syllabus.</p>';
  } else if (STU.ctab === 'graded' || STU.ctab === 'all') {
   const L = it.filter(i => STU.ctab === 'all' || GRADED.includes(i.type)).sort((a, b) => (a.due || 'z').localeCompare(b.due || 'z'));
@@ -4561,9 +4561,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'33', date:'2026-12-23'};
+var APPV = {n:'34', date:'2026-12-23'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
  const a = ABOUT_DEF;
@@ -4597,5 +4597,400 @@ document.addEventListener('toggle', e => {
 var _rs30 = renderSettings;
 renderSettings = function () { const r = _rs30(); setSections(); return r; };
 if (page === 'settings') setSections();
+
+
+/* ===================== v34: library, reader with contents, highlights and notes; message alerts ===================== */
+var V34 = false;
+IC.toc = '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>';
+IC.hl = '<path d="M4 20h7M14.5 4.5l5 5L10 19H5v-5z"/>';
+IC.bmk = '<path d="M6 3h12v18l-6-4-6 4z"/>';
+IC.aa = '<path d="M3 19l5-14 5 14M5 14h6M15 19l3.5-9 3.5 9M16.3 16h4.4"/>';
+IC.grid = '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>';
+IC.list = '<path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/>';
+IC.srch = '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>';
+IC.copy = '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>';
+IC.note = '<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M8 9h8M8 13h5"/>';
+IC.trash = '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>';
+IC.bell = '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>';
+var HLC = [['y', '#ffd84a', 'Yellow'], ['g', '#7ee08a', 'Green'], ['b', '#7cc4ff', 'Blue'], ['p', '#ff9ec7', 'Pink']];
+var hlc = c => (HLC.find(x => x[0] === c) || HLC[0])[1];
+var LV = (() => { try { return JSON.parse(localStorage.getItem('libView') || '{}'); } catch (e) { return {}; } })();
+LV.view = LV.view || 'grid'; LV.sort = LV.sort || 'recent';
+var lvSave = () => { try { localStorage.setItem('libView', JSON.stringify(LV)); } catch (e) {} };
+var readLog = () => (S.settings.readLog && typeof S.settings.readLog === 'object') ? S.settings.readLog : (S.settings.readLog = {});
+function logRead(pages, mins) {
+ const L = readLog(), k = todayKey(), e = L[k] || (L[k] = {p:0, m:0});
+ e.p = (+e.p || 0) + (pages || 0); e.m = Math.round(((+e.m || 0) + (mins || 0)) * 10) / 10;
+ const ks = Object.keys(L).sort(); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(x => delete L[x]);
+}
+function readStats() {
+ const L = readLog(), tk = todayKey(); let wp = 0, mm = 0, streak = 0; const week = [];
+ for (let i = 6; i >= 0; i--) { const k = addDays(tk, -i), e = L[k] || {}; wp += +e.p || 0; week.push([k, +e.p || 0, +e.m || 0]); }
+ Object.keys(L).filter(k => k.slice(0, 7) === tk.slice(0, 7)).forEach(k => mm += +L[k].m || 0);
+ let k = tk; if (!L[k] || !(+L[k].p || +L[k].m)) k = addDays(tk, -1);
+ while (L[k] && (+L[k].p || +L[k].m)) { streak++; k = addDays(k, -1); }
+ const yr = tk.slice(0, 4), fin = shelfL().filter(b => b.st === 'done' && b.kind !== 'article' && String(b.done || (b.last ? key(new Date(b.last)) : b.added || '')).slice(0, 4) === yr).length;
+ return {wp, mm, streak, week, fin, goal:+S.settings.readGoal || 12};
+}
+var bkPct = b => b.st === 'done' ? 100 : Math.min(100, Math.max(0, Math.round(b.pct || 0)));
+function bkLine(b) {
+ if (b.kind === 'article') return b.st === 'done' ? 'Read' : 'Article to read';
+ if (b.st === 'done') return 'Finished' + (b.done ? ' ' + niceDay(b.done) : '');
+ if (b.st === 'reading') return b.pages ? `Page ${b.pg || 1} of ${b.pages}` : b.pct ? b.pct + '% read' : 'Started';
+ return 'Want to read';
+}
+function minsLeft(b) { if (!b.pages || !b.pg) return ''; const left = Math.max(0, b.pages - b.pg), m = Math.round(left * (+S.settings.minPerPage || 2)); return m < 60 ? `about ${Math.max(1, m)} min left` : `about ${Math.round(m / 6) / 10} h left`; }
+function cover2(b, cls) {
+ const u = coverURL(b), h = hue(b.t);
+ return `<span class="cv2 ${cls || ''} ${b.kind === 'article' ? 'art' : ''}" style="--h:${h}"><span class="cvf"><b>${esc(clip(b.t, 56))}</b>${b.a ? `<small>${esc(clip(b.a, 30))}</small>` : ''}</span>${u && b.kind !== 'article' ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
+}
+function libSort(L) {
+ const v = [...L];
+ if (LV.sort === 'title') v.sort((a, b) => a.t.localeCompare(b.t));
+ else if (LV.sort === 'progress') v.sort((a, b) => bkPct(b) - bkPct(a) || (b.last || 0) - (a.last || 0));
+ else v.sort((a, b) => (b.last || 0) - (a.last || 0) || String(b.added || '').localeCompare(String(a.added || '')));
+ return v;
+}
+function bkTile(b) {
+ const p = bkPct(b), n = (b.hl || []).length;
+ return `<div class="bk2 ${b.st}"><button class="bk2c" data-x="bkGo" data-id="${b.id}" aria-label="${esc(b.t)}, ${esc(bkLine(b))}">${cover2(b)}${b.st === 'reading' ? `<i class="bk2p"><i style="width:${p}%"></i></i>` : ''}${b.st === 'done' ? `<em class="bk2d">${icon('check')}</em>` : ''}${n ? `<em class="bk2n">${icon('hl')}${n}</em>` : ''}</button><button class="bk2m" data-x="bkOpen" data-id="${b.id}" aria-label="Details for ${esc(b.t)}">&#8943;</button><b class="bk2t">${esc(b.t)}</b><small class="bk2a">${esc(b.a || shc(b.cat)[1])}</small><small class="bk2s">${esc(b.st === 'reading' && b.pages ? p + '% · p. ' + (b.pg || 1) + '/' + b.pages : bkLine(b))}</small></div>`;
+}
+function bkRow(b) {
+ const p = bkPct(b);
+ return `<div class="bkr ${b.st}"><button class="bkrm" data-x="bkGo" data-id="${b.id}">${cover2(b, 'xs')}<span class="bkrt"><b>${esc(b.t)}</b><small>${esc(b.a || shc(b.cat)[1])}</small>${b.st === 'reading' ? `<span class="bkrp"><i><i style="width:${p}%"></i></i><em>${p}%</em></span>` : ''}<small class="bkrs">${esc(bkLine(b))}${(b.hl || []).length ? ' · ' + b.hl.length + ' highlight' + (b.hl.length > 1 ? 's' : '') : ''}</small></span></button><button class="ic xs" data-x="bkOpen" data-id="${b.id}" aria-label="Details for ${esc(b.t)}">&#8943;</button></div>`;
+}
+renderLibrary = function () {
+ if (!NEWREADY || !$('#libShelf')) return;
+ migrateSaved();
+ const L = shelfL(), bks = L.filter(b => b.kind !== 'article'), rd = L.filter(b => b.st === 'reading'), st = readStats();
+ $('#libSum').textContent = L.length ? `${bks.length} book${bks.length === 1 ? '' : 's'}${L.length > bks.length ? ', ' + (L.length - bks.length) + ' article' + (L.length - bks.length > 1 ? 's' : '') : ''} · ${rd.length} reading · ${st.fin} finished this year` : 'Your books, your progress and your notes in one place.';
+ // reading now
+ const cr = libSort(rd).sort((a, b) => (b.last || 0) - (a.last || 0));
+ $('#libNow').hidden = !cr.length;
+ $('#libNowL').innerHTML = cr.map(b => `<div class="now2" style="--h:${hue(b.t)}"><button class="now2c" data-x="bkGo" data-id="${b.id}" aria-label="Continue ${esc(b.t)}">${cover2(b, 'md')}</button><div class="now2t"><em>Continue reading</em><b>${esc(b.t)}</b><small>${esc(b.a || shc(b.cat)[1])}</small><span class="now2p"><i style="width:${bkPct(b)}%"></i></span><small class="now2s">${esc(bkLine(b))} · ${bkPct(b)}%${minsLeft(b) ? ' · ' + minsLeft(b) : ''}</small><div class="now2b"><button class="btn sm p" data-x="bkGo" data-id="${b.id}">${icon('play')} Resume</button>${(b.hl || []).length || (b.bm || []).length ? `<button class="btn sm" data-x="bkNotes" data-id="${b.id}">${icon('hl')} ${(b.hl || []).length + (b.bm || []).length}</button>` : ''}</div></div></div>`).join('');
+ // stats
+ const C = 2 * Math.PI * 26, gp = Math.min(1, st.fin / Math.max(1, st.goal)), mx = Math.max(1, ...st.week.map(w => w[1]));
+ $('#libStats').innerHTML = `<button class="lgoal" data-x="libGoal" aria-label="Reading goal ${st.fin} of ${st.goal} books, tap to change"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" class="tr"/><circle cx="32" cy="32" r="26" class="fg" stroke-dasharray="${(gp * C).toFixed(1)} ${C.toFixed(1)}"/></svg><span><b>${st.fin}<small>/${st.goal}</small></b><small>${todayKey().slice(0, 4)} goal</small></span></button>
+  <div class="lst"><b>${st.wp}</b><small>pages this week</small></div><div class="lst"><b>${st.streak}</b><small>day streak</small></div><div class="lst"><b>${st.mm >= 60 ? Math.floor(st.mm / 60) + 'h ' + Math.round(st.mm % 60) + 'm' : Math.round(st.mm) + 'm'}</b><small>read this month</small></div>
+  <div class="lweek" aria-label="Pages read in the last 7 days">${st.week.map(w => `<span title="${esc(niceDay(w[0]))}: ${w[1]} pages"><i style="height:${Math.max(4, Math.round(w[1] / mx * 100))}%" class="${w[1] ? 'on' : ''}"></i><small>${fromKey(w[0]).toLocaleDateString('en-US', {weekday:'narrow'})}</small></span>`).join('')}</div>`;
+ // shelf controls
+ const cnt = s => L.filter(b => s === 'all' || b.st === s).length;
+ $('#libSt').innerHTML = [['all', 'All'], ['reading', 'Reading'], ['want', 'To read'], ['done', 'Finished']].map(s => `<button data-x="libSt" data-s="${s[0]}" class="${LIB.st === s[0] ? 'on' : ''}" role="tab" aria-selected="${LIB.st === s[0]}">${s[1]}<em>${cnt(s[0])}</em></button>`).join('');
+ const cats = SHC.filter(c => L.some(b => b.cat === c[0]));
+ $('#libCats').hidden = cats.length < 2;
+ $('#libCats').innerHTML = [['all', 'All shelves'], ...cats].map(c => `<button data-x="libCat" data-c="${c[0]}" class="${LIB.cat === c[0] ? 'on' : ''}">${esc(c[1])}</button>`).join('');
+ $$('#libTools [data-x=libView]').forEach(b => b.classList.toggle('on', b.dataset.v === LV.view));
+ $('#libSort').value = LV.sort;
+ const F = libSort(L.filter(b => (LIB.st === 'all' || b.st === LIB.st) && (LIB.cat === 'all' || b.cat === LIB.cat)));
+ let h;
+ if (!L.length) h = `<div class="lempty">${icon('book')}<p><b>Start your library.</b> Upload a PDF or EPUB, find a free book, or add one by title. Your place, highlights and notes are kept for every book.</p><div class="row" style="justify-content:center;gap:8px"><label class="btn sm p">${icon('upload')} Upload<input type="file" class="libFile2" accept=".pdf,.epub,application/pdf,application/epub+zip" multiple hidden></label><button class="btn sm" data-x="libFindOpen">${icon('srch')} Find free books</button></div></div>`;
+ else if (!F.length) h = '<p class="empty">No books here yet.</p>';
+ else h = LV.view === 'list' ? `<div class="bklist">${F.map(bkRow).join('')}</div>` : `<div class="bkgrid">${F.map(bkTile).join('')}</div>`;
+ $('#libShelf').innerHTML = h;
+ renderLibRes(); renderRec();
+};
+function goalSheet() {
+ sheet('Reading goal', `<form id="goalBkF" class="xform"><label class="xlab">Books to finish in ${todayKey().slice(0, 4)}<input name="g" type="number" min="1" max="365" value="${+S.settings.readGoal || 12}" inputmode="numeric"></label><label class="xlab">Minutes you usually need per page (for "time left")<input name="m" type="number" min="0.5" max="15" step="0.5" value="${+S.settings.minPerPage || 2}" inputmode="decimal"></label><button class="btn p wide">Save</button></form>`);
+}
+/* ---------------- reader ---------------- */
+RD.chrome = true; RD.theme = (() => { try { return localStorage.getItem('rdTheme') || 'auto'; } catch (e) { return 'auto'; } })();
+RD.fit = 1; RD.lastPg = 0; RD.active = 0;
+readerShell = function (b) {
+ const r = $('#reader'); r.hidden = false; document.body.classList.add('reading'); r.classList.remove('immersive');
+ $('#rdT').textContent = b.t; $('#rdA').textContent = b.a || shc(b.cat)[1];
+ $('#rdNav').hidden = true; $('#rdInfo').textContent = ''; $('#rdBar i').style.width = bkPct(b) + '%';
+ $('#rdSave').hidden = !(b.ia && !OFF.has(b.id)); $('#rdSave').dataset.id = b.id;
+ $('#rdExt').hidden = !b.ia; if (b.ia) $('#rdExt').href = 'https://archive.org/details/' + encodeURIComponent(b.ia);
+ ['rdToc', 'rdNotes', 'rdAa', 'rdMark'].forEach(id => { $('#' + id).hidden = true; });
+ $('#rdSel').hidden = true; $('#rdEnd').hidden = true;
+ rdThemeApply();
+ if (!history.state || !history.state.reader) history.pushState({reader:1}, '');
+ RD.lastPg = 0; RD.t0 = Date.now(); RD.active = Date.now();
+};
+function rdTools(on) { ['rdToc', 'rdNotes', 'rdAa', 'rdMark'].forEach(id => { $('#' + id).hidden = !on; }); }
+function rdThemeApply() {
+ const t = RD.theme === 'auto' ? (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light') : RD.theme;
+ $('#reader').dataset.rt = t;
+ if (RD.rend) epTheme();
+}
+openPDF = async function (b, blob) {
+ $('#rdBody').innerHTML = '<p class="loading rdload">Opening</p>';
+ try { const lib = await needPDF(); const data = new Uint8Array(await blob.arrayBuffer()); RD.pdf = await lib.getDocument({data}).promise; }
+ catch (e) { if (RD.b === b) $('#rdBody').innerHTML = '<div class="rdmsg"><p>Could not open this PDF. The file may be damaged, or the reader could not load. Check your connection the first time you open a PDF.</p></div>'; return; }
+ if (RD.b !== b) return;
+ RD.kind = 'pdf'; RD.n = RD.pdf.numPages; RD.pg = Math.min(Math.max(1, b.pg || 1), RD.n); RD.lastPg = RD.pg;
+ $('#rdBody').innerHTML = '<div class="pdfwrap" id="pdfWrap"><div class="pdfpage" id="pdfPage"><canvas id="rdCanvas"></canvas><div class="hlLayer" id="hlLayer"></div><div class="textLayer" id="txtLayer"></div></div></div>';
+ $('#rdNav').hidden = false; rdTools(true);
+ const rg = $('#rdRange'); rg.min = 1; rg.max = RD.n; rg.value = RD.pg;
+ await pdfShow();
+ if (b.pg > 1) toast(`Picking up at page ${RD.pg} of ${RD.n}`);
+ RD.outline = null; pdfOutline(b);
+};
+async function pdfOutline(b) {
+ try {
+  const ol = await RD.pdf.getOutline(); if (!ol || RD.b !== b) { RD.outline = []; return; }
+  let n = 0; const res = async (items, lv) => { const out = []; for (const it of items) { if (n++ > 400) break; let pg = null; try { let d = it.dest; if (typeof d === 'string') d = await RD.pdf.getDestination(d); if (Array.isArray(d) && d[0]) pg = (typeof d[0] === 'object' ? await RD.pdf.getPageIndex(d[0]) : +d[0]) + 1; } catch (e) {} out.push({t:it.title || '', pg, lv, kids:it.items && it.items.length && lv < 3 ? await res(it.items, lv + 1) : []}); } return out; };
+  RD.outline = await res(ol, 0);
+ } catch (e) { RD.outline = []; }
+}
+pdfShow = async function () {
+ if (!RD.pdf) return; const b = RD.b, tok = ++RD.tok, page = await RD.pdf.getPage(RD.pg), wrap = $('#pdfWrap'), cv = $('#rdCanvas'), pg = $('#pdfPage'); if (!cv || tok !== RD.tok) return;
+ const vp0 = page.getViewport({scale:1}), avail = Math.max(200, Math.min(wrap.clientWidth - 20, 860));
+ const fitW = Math.min(avail / vp0.width, 2.6), sc = fitW * (RD.zoom || 1), dpr = Math.min(window.devicePixelRatio || 1, 2.5), vpCss = page.getViewport({scale:sc}), vp = page.getViewport({scale:sc * dpr});
+ if (RD.task) { try { RD.task.cancel(); } catch (e) {} }
+ const off = document.createElement('canvas'); off.width = Math.round(vp.width); off.height = Math.round(vp.height);
+ RD.task = page.render({canvasContext:off.getContext('2d'), viewport:vp});
+ try { await RD.task.promise; } catch (e) { return; }
+ if (tok !== RD.tok) return;
+ const W2 = Math.round(vpCss.width), H2 = Math.round(vpCss.height);
+ cv.width = off.width; cv.height = off.height; cv.style.width = W2 + 'px'; cv.style.height = H2 + 'px'; cv.getContext('2d').drawImage(off, 0, 0);
+ pg.style.width = W2 + 'px'; pg.style.height = H2 + 'px';
+ const tl = $('#txtLayer'); tl.innerHTML = ''; tl.style.setProperty('--scale-factor', sc);
+ try { const tc = await page.getTextContent(); if (tok !== RD.tok) return; const task = window.pdfjsLib.renderTextLayer({textContentSource:tc, container:tl, viewport:vpCss, textDivs:[]}); await task.promise; RD.hasText = tc.items.length > 0; } catch (e) { RD.hasText = false; }
+ if (tok !== RD.tok) return;
+ hlDraw(); wrap.scrollTop = 0; wrap.scrollLeft = 0; rdProg(RD.pg, RD.n);
+ RD.pdf.getPage(Math.min(RD.n, RD.pg + 1)).catch(() => {});
+};
+function hlDraw() {
+ const L = $('#hlLayer'), b = RD.b; if (!L || !b) return;
+ L.innerHTML = (b.hl || []).filter(h => h.pg === RD.pg && h.r).map(h => h.r.map(r => `<i class="hlr" data-hl="${h.id}" style="left:${(r[0] * 100).toFixed(3)}%;top:${(r[1] * 100).toFixed(3)}%;width:${(r[2] * 100).toFixed(3)}%;height:${(r[3] * 100).toFixed(3)}%;--c:${hlc(h.c)}">${h.n && r === h.r[0] ? '<b class="hln"></b>' : ''}</i>`).join('')).join('');
+ $('#rdMark').classList.toggle('on', (b.bm || []).includes(RD.kind === 'pdf' ? RD.pg : -1));
+}
+rdProg = function (p, n, pct) {
+ const b = RD.b; if (!b) return;
+ if (n) { b.pg = p; b.pages = n; b.pct = Math.round(100 * p / n); } else if (pct != null) b.pct = pct;
+ const label = n ? `Page ${p} of ${n}` : (RD.locN ? `${RD.locI || 1} of ${RD.locN}` : '') + (b.pct ? (RD.locN ? ' · ' : '') + b.pct + '%' : '');
+ $('#rdInfo').textContent = label + (n && minsLeft(b) ? ' · ' + minsLeft(b) : '');
+ $('#rdBar i').style.width = Math.min(100, b.pct || 0) + '%';
+ const rg = $('#rdRange'); if (rg && n && document.activeElement !== rg) rg.value = p;
+ $('#rdPrev').disabled = n ? p <= 1 : false; $('#rdNext').disabled = n ? p >= n : false;
+ // pages read today (forward moves only)
+ if (n && RD.lastPg && p === RD.lastPg + 1) logRead(1, 0);
+ if (n) RD.lastPg = p;
+ RD.active = Date.now(); b.last = Date.now();
+ if ((n && p >= n) || (!n && (b.pct || 0) >= 99)) { if (b.st !== 'done') $('#rdEnd').hidden = false; }
+ clearTimeout(RD.sv); RD.sv = setTimeout(() => touch('settings'), 1500);
+};
+setInterval(() => { if (RD.b && !$('#reader').hidden && !document.hidden && Date.now() - RD.active < 180000) logRead(0, 0.5); }, 30000);
+openEPUB = async function (b, blob) {
+ $('#rdBody').innerHTML = '<p class="loading rdload">Opening</p>';
+ try {
+  const ePub = await needEPUB(); const buf = await blob.arrayBuffer(); if (RD.b !== b) return;
+  RD.ep = ePub(buf); $('#rdBody').innerHTML = '<div id="epubView" class="epv"></div>';
+  RD.rend = RD.ep.renderTo('epubView', {width:'100%', height:'100%', flow:'paginated', spread:'none', allowScriptedContent:false});
+  epTheme(); await RD.rend.display(b.cfi || undefined);
+ } catch (e) { if (RD.b === b) $('#rdBody').innerHTML = '<div class="rdmsg"><p>Could not open this EPUB. The file may be damaged, or the reader could not load.</p></div>'; return; }
+ if (RD.b !== b) return;
+ RD.kind = 'epub'; $('#rdNav').hidden = false; rdTools(true); RD.locN = 0;
+ $('#rdRange').min = 0; $('#rdRange').max = 100; $('#rdRange').value = b.pct || 0;
+ (b.hl || []).filter(h => h.cfi).forEach(h => { try { RD.rend.annotations.highlight(h.cfi, {id:h.id}, () => hlEdit(h.id), 'ehl', {fill:hlc(h.c), 'fill-opacity':'0.38', 'mix-blend-mode':'multiply'}); } catch (e) {} });
+ RD.rend.on('relocated', loc => {
+  if (RD.b !== b || !loc || !loc.start) return; b.cfi = loc.start.cfi; const L = RD.ep.locations;
+  if (L && L.length()) { RD.locN = L.length(); RD.locI = L.locationFromCfi(loc.start.cfi) + 1; const prevI = RD.lastLoc || 0; if (RD.locI === prevI + 1) logRead(1, 0); RD.lastLoc = RD.locI; }
+  rdProg(0, 0, L && L.length() ? Math.round(100 * L.percentageFromCfi(loc.start.cfi)) : b.pct || 0);
+  const rg = $('#rdRange'); if (document.activeElement !== rg) rg.value = b.pct || 0;
+  $('#rdMark').classList.toggle('on', (b.bm || []).some(x => x.cfi === b.cfi));
+ });
+ RD.rend.on('selected', (cfi, contents) => { RD.epSel = {cfi, contents}; RD.ep.getRange(cfi).then(r => { RD.epSel.text = r ? r.toString() : ''; selBar(null, true); }).catch(() => {}); });
+ RD.rend.on('keyup', e => { if (e.key === 'ArrowRight') rdGo(1); if (e.key === 'ArrowLeft') rdGo(-1); });
+ let tx = null; RD.rend.on('touchstart', e => { tx = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].screenX : null; });
+ RD.rend.on('touchend', e => { if (tx == null || !e.changedTouches || !e.changedTouches[0]) return; const dx = e.changedTouches[0].screenX - tx; if (Math.abs(dx) > 60) rdGo(dx < 0 ? 1 : -1); tx = null; });
+ RD.ep.ready.then(() => RD.ep.locations.generate(1200)).then(() => { if (RD.b === b && RD.rend && RD.rend.location) { RD.locN = RD.ep.locations.length(); RD.locI = RD.ep.locations.locationFromCfi(RD.rend.location.start.cfi) + 1; RD.lastLoc = RD.locI; b.pages = RD.locN; b.pg = RD.locI; rdProg(0, 0, Math.round(100 * RD.ep.locations.percentageFromCfi(RD.rend.location.start.cfi))); } }).catch(() => {});
+ if (b.cfi) toast(`Picking up where you left off${b.pct ? ' (' + b.pct + '%)' : ''}`);
+};
+epTheme = function () {
+ if (!RD.rend) return; const t = $('#reader').dataset.rt || 'light';
+ const col = {light:['#1d1b2e', '#fffdf8'], sepia:['#3b2f22', '#f4ecd8'], dark:['#e6e3ee', '#17161f']}[t] || ['#1d1b2e', '#fffdf8'];
+ RD.rend.themes.override('color', col[0]); RD.rend.themes.override('background', col[1]);
+ RD.rend.themes.override('font-family', RD.ff === 'sans' ? 'Manrope, system-ui, sans-serif' : 'Georgia, "Times New Roman", serif');
+ RD.rend.themes.override('line-height', String(RD.lh || 1.6));
+ RD.rend.themes.fontSize((RD.fs || 100) + '%');
+};
+rdGo = function (d) {
+ hideSel();
+ if (RD.kind === 'pdf' && RD.pdf) { const p = RD.pg + d; if (p < 1 || p > RD.n) return; RD.pg = p; pdfShow(); }
+ else if (RD.kind === 'epub' && RD.rend) { if (d > 0) RD.rend.next(); else RD.rend.prev(); }
+};
+function rdJump(p) { if (RD.kind !== 'pdf' || !RD.pdf) return; p = Math.max(1, Math.min(RD.n, Math.round(p))); RD.lastPg = 0; RD.pg = p; pdfShow(); }
+rdZoom = function (d) {
+ if (RD.kind === 'pdf') { RD.zoom = Math.min(3, Math.max(.6, Math.round(((RD.zoom || 1) + d * .2) * 10) / 10)); pdfShow(); }
+ else if (RD.kind === 'epub') { RD.fs = Math.min(180, Math.max(70, (RD.fs || 100) + d * 10)); epTheme(); }
+ const z = $('#aaZoom'); if (z) z.textContent = RD.kind === 'pdf' ? Math.round((RD.zoom || 1) * 100) + '%' : (RD.fs || 100) + '%';
+};
+var _rc28 = readerClose;
+readerClose = function (fromPop) { hideSel(); $('#rdEnd').hidden = true; closeSheet(); _rc28(fromPop); };
+/* ---------- selection, highlights and notes ---------- */
+function selRects() {
+ const sel = getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+ const pg = $('#pdfPage'), tl = $('#txtLayer'); if (!pg || !tl || !tl.contains(sel.anchorNode) || !tl.contains(sel.focusNode)) return null;
+ const R = pg.getBoundingClientRect(), rs = [...sel.getRangeAt(0).getClientRects()].filter(r => r.width > 1 && r.height > 1);
+ if (!rs.length) return null;
+ const lines = [];
+ rs.forEach(r => { const l = lines.find(x => Math.abs(x.top - r.top) < r.height * 0.5); if (l) { l.left = Math.min(l.left, r.left); l.right = Math.max(l.right, r.right); l.top = Math.min(l.top, r.top); l.bottom = Math.max(l.bottom, r.bottom); } else lines.push({left:r.left, right:r.right, top:r.top, bottom:r.bottom}); });
+ return {text:sel.toString().replace(/\s+/g, ' ').trim(), rects:lines.map(l => { const x0 = Math.max(0, (l.left - R.left) / R.width), x1 = Math.min(1, (l.right - R.left) / R.width), y0 = Math.max(0, (l.top - R.top) / R.height), y1 = Math.min(1, (l.bottom - R.top) / R.height); return [x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0)].map(v => Math.round(v * 10000) / 10000); }).filter(r => r[2] > 0 && r[3] > 0), box:lines[lines.length - 1], top:lines[0]};
+}
+function selBar(s, ep) {
+ const bar = $('#rdSel');
+ if (ep) { RD.sel = {ep:true}; bar.hidden = false; bar.style.left = '50%'; bar.style.top = ''; bar.style.bottom = 'calc(84px + env(safe-area-inset-bottom))'; bar.classList.add('fixb'); return; }
+ if (!s || !s.text) { hideSel(); return; }
+ RD.sel = s; bar.hidden = false; bar.classList.remove('fixb');
+ const y = Math.min(window.innerHeight - 120, s.box.bottom + 12), x = Math.max(150, Math.min(window.innerWidth - 150, (s.box.left + s.box.right) / 2));
+ bar.style.left = x + 'px'; bar.style.top = y + 'px'; bar.style.bottom = '';
+}
+function hideSel() { const bar = $('#rdSel'); if (bar) bar.hidden = true; RD.sel = null; }
+var selT = 0;
+document.addEventListener('selectionchange', () => { if ($('#reader').hidden || RD.kind !== 'pdf') return; clearTimeout(selT); selT = setTimeout(() => { const s = selRects(); if (s && s.text) selBar(s); else if (RD.sel && !RD.sel.ep) hideSel(); }, 260); });
+function hlAdd(color, withNote) {
+ const b = RD.b, s = RD.sel; if (!b || !s) return;
+ let h;
+ if (s.ep && RD.epSel) { h = {id:uid(), cfi:RD.epSel.cfi, t:String(RD.epSel.text || '').slice(0, 600), c:color, n:'', at:Date.now(), pct:b.pct || 0}; try { RD.rend.annotations.highlight(h.cfi, {id:h.id}, () => hlEdit(h.id), 'ehl', {fill:hlc(color), 'fill-opacity':'0.38', 'mix-blend-mode':'multiply'}); } catch (e) {} try { RD.epSel.contents.window.getSelection().removeAllRanges(); } catch (e) {} }
+ else { h = {id:uid(), pg:RD.pg, r:s.rects, t:s.text.slice(0, 600), c:color, n:'', at:Date.now()}; try { getSelection().removeAllRanges(); } catch (e) {} }
+ (b.hl = b.hl || []).push(h); touch('settings'); hideSel(); hlDraw();
+ if (withNote) hlEdit(h.id); else toast('Highlighted');
+}
+function hlEdit(id) {
+ const b = RD.b || shelfL().find(x => (x.hl || []).some(h => h.id === id)); const h = b && (b.hl || []).find(x => x.id === id); if (!h) return;
+ sheet('Highlight', `<form id="hlF" class="xform" data-b="${b.id}" data-h="${h.id}"><blockquote class="hlq" style="--c:${hlc(h.c)}">${esc(h.t || '')}</blockquote><div class="hlcs">${HLC.map(c => `<label><input type="radio" name="c" value="${c[0]}" ${h.c === c[0] ? 'checked' : ''}><i style="--c:${c[1]}" title="${c[2]}"></i></label>`).join('')}</div><label class="xlab">Your note<textarea name="n" rows="4" maxlength="2000" placeholder="What does this mean for your work?">${esc(h.n || '')}</textarea></label><button class="btn p wide">Save</button><div class="row" style="justify-content:space-between"><button type="button" class="linkb" data-x="hlCopy" data-b="${b.id}" data-h="${h.id}">Copy quote</button><button type="button" class="linkb danger" data-x="hlDel" data-b="${b.id}" data-h="${h.id}">Delete highlight</button></div></form>`);
+}
+function notesSheet(b, tab) {
+ b = b || RD.b; if (!b) return; tab = tab || 'hl';
+ const H = [...(b.hl || [])].sort((x, y) => (x.pg || 0) - (y.pg || 0) || (x.pct || 0) - (y.pct || 0) || x.at - y.at), M = b.bm || [];
+ const where = h => h.pg ? 'Page ' + h.pg : (h.pct != null ? h.pct + '%' : '');
+ sheet('Notes and highlights', `<div class="cseg ntabs"><button data-x="ntab" data-t="hl" data-b="${b.id}" class="${tab === 'hl' ? 'on' : ''}">Highlights ${H.length}</button><button data-x="ntab" data-t="bm" data-b="${b.id}" class="${tab === 'bm' ? 'on' : ''}">Bookmarks ${M.length}</button></div>
+  ${tab === 'hl' ? (H.length ? `<div class="nlist">${H.map(h => `<div class="nit" style="--c:${hlc(h.c)}"><button class="nitb" data-x="hlGo" data-b="${b.id}" data-h="${h.id}"><small>${esc(where(h))}</small><q>${esc(clip(h.t || '', 280))}</q>${h.n ? `<span class="nnote">${icon('note')} ${esc(h.n)}</span>` : ''}</button><button class="ic xs" data-x="hlEditB" data-h="${h.id}" aria-label="Edit">${icon('note')}</button></div>`).join('')}</div><button class="btn wide" data-x="hlExport" data-b="${b.id}">${icon('copy')} Copy all highlights and notes</button>` : `<div class="lempty sm">${icon('hl')}<p>Select text on a page, then pick a colour to highlight it or add a note.</p></div>`)
+   : (M.length ? `<div class="nlist">${M.map((m, i) => `<div class="nit bmi"><button class="nitb" data-x="bmGo" data-b="${b.id}" data-i="${i}"><small>${icon('bmk')} ${esc(typeof m === 'number' ? 'Page ' + m : (m.pct || 0) + '%')}</small>${m.t ? `<q>${esc(m.t)}</q>` : ''}</button><button class="ic xs" data-x="bmDel" data-b="${b.id}" data-i="${i}" aria-label="Remove bookmark">&times;</button></div>`).join('')}</div>` : `<div class="lempty sm">${icon('bmk')}<p>Tap the bookmark at the top while reading to keep a page.</p></div>`)}`, 'notesheet');
+}
+function tocSheet() {
+ const b = RD.b; if (!b) return;
+ if (RD.kind === 'pdf') {
+  const O = RD.outline;
+  const row = it => `<button class="tocit lv${it.lv} ${it.pg && it.pg <= RD.pg && !O.flat ? '' : ''}" data-x="tocGo" data-p="${it.pg || ''}" ${it.pg ? '' : 'disabled'}><span>${esc(it.t)}</span><small>${it.pg || ''}</small></button>${it.kids.map(row).join('')}`;
+  sheet('Contents', `${O === null ? '<p class="loading">Reading the contents</p>' : O.length ? `<div class="toc">${O.map(row).join('')}</div>` : `<p class="note" style="margin:0">This PDF has no table of contents. Jump to a page instead.</p>`}<form id="pgGoF" class="row" style="gap:8px;margin-top:12px"><input name="p" type="number" min="1" max="${RD.n}" placeholder="Page (1 to ${RD.n})" inputmode="numeric" style="flex:1"><button class="btn">Go</button></form>`, 'tocsheet');
+  if (O === null) setTimeout(() => { if ($('#xsheet.tocsheet') && RD.outline !== null) tocSheet(); }, 900);
+ } else if (RD.kind === 'epub') {
+  RD.ep.loaded.navigation.then(nav => {
+   const row = (it, lv) => `<button class="tocit lv${lv}" data-x="tocHref" data-h="${esc(it.href)}"><span>${esc((it.label || '').trim())}</span></button>${(it.subitems || []).map(s => row(s, lv + 1)).join('')}`;
+   sheet('Contents', nav.toc && nav.toc.length ? `<div class="toc">${nav.toc.map(t => row(t, 0)).join('')}</div>` : '<p class="note">This book has no table of contents.</p>', 'tocsheet');
+  }).catch(() => sheet('Contents', '<p class="note">Could not read the contents.</p>'));
+ }
+}
+function aaSheet() {
+ const pdf = RD.kind === 'pdf', t = RD.theme;
+ sheet('Display', `<p class="xl">Page colour</p><div class="rthemes">${[['auto', 'Match app'], ['light', 'Light'], ['sepia', 'Sepia'], ['dark', 'Dark']].map(x => `<button data-x="rdTheme" data-t="${x[0]}" class="rth ${x[0]} ${t === x[0] ? 'on' : ''}"><i></i>${x[1]}</button>`).join('')}</div>
+  <p class="xl">${pdf ? 'Zoom' : 'Text size'}</p><div class="row aarow"><button class="btn" data-x="rdZout" aria-label="Smaller">A&minus;</button><b id="aaZoom">${pdf ? Math.round((RD.zoom || 1) * 100) + '%' : (RD.fs || 100) + '%'}</b><button class="btn" data-x="rdZin" aria-label="Larger">A+</button>${pdf ? '<button class="btn sm" data-x="rdFit">Fit width</button>' : ''}</div>
+  ${pdf ? '' : `<p class="xl">Font</p><div class="rthemes">${[['serif', 'Serif'], ['sans', 'Sans']].map(x => `<button data-x="rdFont" data-f="${x[0]}" class="rth ${(RD.ff || 'serif') === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div><p class="xl">Line spacing</p><div class="rthemes">${[[1.4, 'Tight'], [1.6, 'Normal'], [1.9, 'Airy']].map(x => `<button data-x="rdLh" data-l="${x[0]}" class="rth ${(RD.lh || 1.6) === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>`}
+  <p class="note" style="margin:8px 0 0">Tip: tap the middle of the page to hide the bars; tap the left or right edge to turn pages.</p>`);
+}
+function bmToggle() {
+ const b = RD.b; if (!b) return; b.bm = b.bm || [];
+ if (RD.kind === 'pdf') { const i = b.bm.indexOf(RD.pg); if (i >= 0) { b.bm.splice(i, 1); toast('Bookmark removed'); } else { b.bm.push(RD.pg); b.bm.sort((x, y) => x - y); toast('Page ' + RD.pg + ' bookmarked'); } }
+ else if (RD.kind === 'epub' && b.cfi) { const i = b.bm.findIndex(x => x.cfi === b.cfi); if (i >= 0) { b.bm.splice(i, 1); toast('Bookmark removed'); } else { b.bm.push({cfi:b.cfi, pct:b.pct || 0}); toast('Bookmarked'); } }
+ touch('settings'); hlDraw(); $('#rdMark').classList.toggle('on', RD.kind === 'pdf' ? b.bm.includes(RD.pg) : b.bm.some(x => x.cfi === b.cfi));
+}
+function bkGo(b) {
+ if (!b) return;
+ if (canRead(b) || b.kind === 'article') { RD.pendingHl = null; bkRead(b); } else bookSheet(b);
+}
+async function bkNotesOpen(b, then) {
+ // open the book (if needed) and then go to a highlight or bookmark
+ if (RD.b !== b) { await bkRead(b); let n = 0; while (RD.b === b && !RD.kind && n++ < 40) await new Promise(r => setTimeout(r, 150)); }
+ if (RD.b === b) then();
+}
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-x]');
+ // taps on the page: highlights, turning pages, hiding bars
+ if (!b && !$('#reader').hidden && RD.kind === 'pdf' && e.target.closest('#pdfWrap')) {
+  const sel = getSelection(); if (sel && !sel.isCollapsed) return;
+  const pg = $('#pdfPage'), R = pg.getBoundingClientRect(), x = (e.clientX - R.left) / R.width, y = (e.clientY - R.top) / R.height;
+  const hit = (RD.b.hl || []).find(h => h.pg === RD.pg && (h.r || []).some(r => x >= r[0] && x <= r[0] + r[2] && y >= r[1] - 0.004 && y <= r[1] + r[3] + 0.004));
+  if (hit) { hlEdit(hit.id); return; }
+  const W = window.innerWidth, cx = e.clientX;
+  if (cx < W * 0.22) rdGo(-1); else if (cx > W * 0.78) rdGo(1); else $('#reader').classList.toggle('immersive');
+  return;
+ }
+ if (!b) return;
+ const x = b.dataset.x, BK = id => shelfL().find(y => y.id === id);
+ switch (x) {
+  case 'bkGo': bkGo(BK(b.dataset.id)); return;
+  case 'bkNotes': notesSheet(BK(b.dataset.id)); return;
+  case 'libView': LV.view = b.dataset.v; lvSave(); renderLibrary(); return;
+  case 'libGoal': goalSheet(); return;
+  case 'libFindOpen': { const f = $('#libFind'); f.hidden = !f.hidden; if (!f.hidden) setTimeout(() => $('#libQ').focus(), 50); return; }
+  case 'rdToc': tocSheet(); return;
+  case 'rdNotes': notesSheet(); return;
+  case 'rdAa': aaSheet(); return;
+  case 'rdMark': bmToggle(); return;
+  case 'rdTheme': RD.theme = b.dataset.t; try { localStorage.setItem('rdTheme', RD.theme); } catch (er) {} rdThemeApply(); $$('#xsheet [data-x=rdTheme]').forEach(y => y.classList.toggle('on', y === b)); return;
+  case 'rdFont': RD.ff = b.dataset.f; epTheme(); $$('#xsheet [data-x=rdFont]').forEach(y => y.classList.toggle('on', y === b)); return;
+  case 'rdLh': RD.lh = +b.dataset.l; epTheme(); $$('#xsheet [data-x=rdLh]').forEach(y => y.classList.toggle('on', y === b)); return;
+  case 'rdFit': RD.zoom = 1; pdfShow(); { const z = $('#aaZoom'); if (z) z.textContent = '100%'; } return;
+  case 'selHl': hlAdd(b.dataset.c); return;
+  case 'selNote': hlAdd('y', true); return;
+  case 'selCopy': { const t = RD.sel && (RD.sel.ep ? (RD.epSel || {}).text : RD.sel.text); if (t) { try { navigator.clipboard.writeText(t); toast('Copied'); } catch (er) {} } hideSel(); return; }
+  case 'tocGo': if (b.dataset.p) { closeSheet(); rdJump(+b.dataset.p); } return;
+  case 'tocHref': closeSheet(); if (RD.rend) RD.rend.display(b.dataset.h); return;
+  case 'ntab': notesSheet(BK(b.dataset.b), b.dataset.t); return;
+  case 'hlEditB': hlEdit(b.dataset.h); return;
+  case 'hlGo': { const bk = BK(b.dataset.b), h = bk && (bk.hl || []).find(y => y.id === b.dataset.h); if (!h) return; closeSheet(); bkNotesOpen(bk, () => { if (h.pg) rdJump(h.pg); else if (h.cfi && RD.rend) RD.rend.display(h.cfi); }); return; }
+  case 'bmGo': { const bk = BK(b.dataset.b), m = bk && (bk.bm || [])[+b.dataset.i]; if (m == null) return; closeSheet(); bkNotesOpen(bk, () => { if (typeof m === 'number') rdJump(m); else if (m.cfi && RD.rend) RD.rend.display(m.cfi); }); return; }
+  case 'bmDel': { const bk = BK(b.dataset.b); if (!bk) return; bk.bm.splice(+b.dataset.i, 1); touch('settings'); notesSheet(bk, 'bm'); hlDraw(); return; }
+  case 'hlDel': { const bk = BK(b.dataset.b); if (!bk) return; const h = (bk.hl || []).find(y => y.id === b.dataset.h); bk.hl = (bk.hl || []).filter(y => y.id !== b.dataset.h); if (h && h.cfi && RD.rend) { try { RD.rend.annotations.remove(h.cfi, 'highlight'); } catch (er) {} } touch('settings'); closeSheet(); hlDraw(); toast('Highlight deleted'); return; }
+  case 'hlCopy': { const bk = BK(b.dataset.b), h = bk && (bk.hl || []).find(y => y.id === b.dataset.h); if (h) { try { navigator.clipboard.writeText(`"${h.t}" (${bk.t}${bk.a ? ', ' + bk.a : ''}${h.pg ? ', p. ' + h.pg : ''})`); toast('Quote copied'); } catch (er) {} } return; }
+  case 'hlExport': { const bk = BK(b.dataset.b); if (!bk) return; const txt = `${bk.t}${bk.a ? ' by ' + bk.a : ''}\n\n` + [...(bk.hl || [])].sort((p, q) => (p.pg || 0) - (q.pg || 0)).map(h => `${h.pg ? 'p. ' + h.pg : (h.pct || 0) + '%'}: "${h.t}"${h.n ? '\n   Note: ' + h.n : ''}`).join('\n\n'); try { navigator.clipboard.writeText(txt); toast('Highlights and notes copied'); } catch (er) { toast('Could not copy on this device'); } return; }
+  case 'rdEndYes': { const bk = RD.b; if (!bk) return; bk.st = 'done'; bk.pct = 100; bk.done = todayKey(); touch('settings'); $('#rdEnd').hidden = true; toast('Finished. Well done, masha Allah!'); return; }
+  case 'rdEndNo': $('#rdEnd').hidden = true; return;
+  case 'msgAlerts': msgAlertsToggle(); return;
+ }
+});
+document.addEventListener('submit', e => {
+ const f = e.target;
+ if (f.id === 'hlF') { e.preventDefault(); const bk = shelfL().find(y => y.id === f.dataset.b), h = bk && (bk.hl || []).find(y => y.id === f.dataset.h); if (!h) return; h.n = String(f.elements.n.value || '').trim().slice(0, 2000); const c = (f.querySelector('input[name=c]:checked') || {}).value; if (c && c !== h.c) { h.c = c; if (h.cfi && RD.rend) { try { RD.rend.annotations.remove(h.cfi, 'highlight'); RD.rend.annotations.highlight(h.cfi, {id:h.id}, () => hlEdit(h.id), 'ehl', {fill:hlc(c), 'fill-opacity':'0.38', 'mix-blend-mode':'multiply'}); } catch (er) {} } } touch('settings'); closeSheet(); hlDraw(); toast('Saved'); return; }
+ if (f.id === 'pgGoF') { e.preventDefault(); const p = +f.elements.p.value; if (p) { closeSheet(); rdJump(p); } return; }
+ if (f.id === 'goalBkF') { e.preventDefault(); S.settings.readGoal = Math.max(1, Math.min(365, +f.elements.g.value || 12)); S.settings.minPerPage = Math.max(0.5, Math.min(15, +f.elements.m.value || 2)); touch('settings'); closeSheet(); renderLibrary(); return; }
+});
+document.addEventListener('change', e => {
+ const t = e.target;
+ if (t.id === 'libSort') { LV.sort = t.value; lvSave(); renderLibrary(); }
+ if (t.classList && t.classList.contains('libFile2')) { if (t.files && t.files.length) libUpload(t.files); t.value = ''; }
+ if (t.id === 'rdRange') { if (RD.kind === 'pdf') rdJump(+t.value); else if (RD.kind === 'epub' && RD.ep && RD.ep.locations && RD.ep.locations.length()) RD.rend.display(RD.ep.locations.cfiFromPercentage(+t.value / 100)); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'rdRange' && RD.kind === 'pdf') $('#rdInfo').textContent = `Go to page ${e.target.value} of ${RD.n}`; });
+/* swipe to turn pages on the PDF (when not zoomed in and not selecting text) */
+(() => { let sx = null, sy = 0, st = 0; document.addEventListener('touchstart', e => { if ($('#reader').hidden || RD.kind !== 'pdf' || !e.target.closest('#pdfWrap')) { sx = null; return; } const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); }, {passive:true});
+ document.addEventListener('touchend', e => { if (sx == null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy, w = $('#pdfWrap'); sx = null; const sel = getSelection(); if (sel && !sel.isCollapsed) return; if (Date.now() - st < 700 && Math.abs(dx) > 70 && Math.abs(dy) < 50 && w && w.scrollWidth <= w.clientWidth + 4) rdGo(dx < 0 ? 1 : -1); }, {passive:true}); })();
+/* keep finish date when a book is marked finished in its details */
+document.addEventListener('submit', e => { if (e.target.id === 'bkF') { const bk = shelfL().find(y => y.id === e.target.dataset.id); setTimeout(() => { if (bk && bk.st === 'done' && !bk.done) { bk.done = todayKey(); touch('settings'); } }, 0); } }, true);
+/* ---------- message alerts: notification and vibration ---------- */
+var MA = () => ({on:S.settings.msgAlerts !== false, vib:S.settings.msgVibe !== false});
+async function msgAlert(c, m) {
+ const a = MA(); if (!a.on || !m) return;
+ const title = c && c.dm ? (m.name || 'New message') : `${m.name || 'Someone'} in ${c ? c.name : 'a group'}`, body = clip(msgPreview(m), 120);
+ if (a.vib && navigator.vibrate) { try { navigator.vibrate([70, 50, 70]); } catch (e) {} }
+ if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+  const opt = {body, tag:'chat-' + (c ? c.id : ''), renotify:true, icon:'icon-192.png', badge:'icon-192.png', vibrate:a.vib ? [70, 50, 70] : undefined, data:{url:'./#people', gid:c ? c.id : ''}};
+  try { const r = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration(); if (r) await r.showNotification(title, opt); else new Notification(title, opt); } catch (e) {}
+ }
+}
+async function msgAlertsToggle() {
+ const on = !MA().on || ('Notification' in window && Notification.permission === 'default');
+ S.settings.msgAlerts = on; touch('settings');
+ if (on && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) {} }
+ if (on && navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} }
+ msgAlertsUI(); toast(on ? 'Message alerts on' : 'Message alerts off');
+}
+function msgAlertsUI() {
+ const el = $('#maState'); if (!el) return; const a = MA(), p = ('Notification' in window) ? Notification.permission : 'unsupported';
+ el.textContent = !a.on ? 'Off' : p === 'granted' ? 'On: notifications when the app is in the background' + (navigator.vibrate ? ', and a vibration' : '') + '.' : p === 'denied' ? 'Notifications are blocked for this site in your browser settings; the app still shows messages inside it' + (navigator.vibrate ? ' and vibrates' : '') + '.' : p === 'unsupported' ? 'This browser has no notifications. On iPhone, add the app to your Home Screen first.' : 'Tap Turn on and allow notifications.';
+ $('#maBtn').textContent = a.on && p !== 'default' ? 'Turn off' : 'Turn on';
+ const v = $('#maVib'); if (v) { v.checked = a.vib; v.disabled = !navigator.vibrate; }
+}
+document.addEventListener('change', e => { if (e.target.id === 'maVib') { S.settings.msgVibe = e.target.checked; touch('settings'); if (e.target.checked && navigator.vibrate) { try { navigator.vibrate(60); } catch (er) {} } } });
+var _rs31 = renderSettings;
+renderSettings = function () { const r = _rs31(); msgAlertsUI(); return r; };
+V34 = true;
+if (page === 'library') renderLibrary();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.chat && CIRC.list.some(c => c.id === ev.data.chat)) chatOpen(ev.data.chat); });
 
 })();
