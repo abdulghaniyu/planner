@@ -1,4 +1,18 @@
 'use strict';
+/* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
+(function sameRelease() {
+ var BUILD = '35';
+ if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
+ var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
+ if (tried === BUILD) return;
+ try { sessionStorage.setItem('relFix', BUILD); } catch (e) {}
+ var go = function () { location.reload(); };
+ var jobs = [];
+ try { if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })); } catch (e) {}
+ try { if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.update().catch(function () {}); })); })); } catch (e) {}
+ Promise.all(jobs).then(go, go);
+ throw new Error('Updating to the newest version');
+})();
 (() => {
 (function steadyHTML() {
  const d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'); if (!d || !d.set) return;
@@ -1847,7 +1861,7 @@ async function notify(key, title, body, tag) {
  const tk = todayKey(); if (NFIRED.d !== tk) NFIRED = {d:tk}; if (NFIRED[key]) return; NFIRED[key] = 1; try { localStorage.setItem('nfired', JSON.stringify(NFIRED)); } catch (e) {}
  showPop(title, body, tag);
  if (notifPerm() === 'granted') {
-  const opt = {body, tag:key, icon:'icon-192.png', badge:'icon-192.png', data:{url:location.href.split('#')[0] + '#' + (tag || 'today')}};
+  const opt = {body, tag:key, icon:new URL('icon-192.png', location.href).href, badge:new URL('badge-96.png', location.href).href, data:{url:location.href.split('#')[0] + '#' + (tag || 'today')}};
   try { const r = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration(); if (r) await r.showNotification(title, opt); else new Notification(title, opt); } catch (e) { try { new Notification(title, opt); } catch (x) {} }
  }
  buzz([120, 60, 120]);
@@ -4561,9 +4575,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'34', date:'2026-12-23'};
+var APPV = {n:'35', date:'2026-12-24'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
  const a = ABOUT_DEF;
@@ -4661,7 +4675,16 @@ function bkRow(b) {
 }
 renderLibrary = function () {
  if (!NEWREADY || !$('#libShelf')) return;
- migrateSaved();
+ try { libRender34(); }
+ catch (e) {
+  console.error('library', e);
+  try { const L = shelfL(); $('#libShelf').innerHTML = L.length ? `<div class="bkgrid">${L.map(b => { try { return bkTile(b); } catch (x) { return ''; } }).join('')}</div>` : ''; } catch (x) {}
+ }
+ try { renderLibRes(); } catch (e) {} try { renderRec(); } catch (e) {}
+};
+function libRender34() {
+ try { migrateSaved(); } catch (e) {}
+ shelfL().forEach(b => { if (b && typeof b.t !== 'string') b.t = String(b.t || b.title || 'Untitled'); });
  const L = shelfL(), bks = L.filter(b => b.kind !== 'article'), rd = L.filter(b => b.st === 'reading'), st = readStats();
  $('#libSum').textContent = L.length ? `${bks.length} book${bks.length === 1 ? '' : 's'}${L.length > bks.length ? ', ' + (L.length - bks.length) + ' article' + (L.length - bks.length > 1 ? 's' : '') : ''} · ${rd.length} reading · ${st.fin} finished this year` : 'Your books, your progress and your notes in one place.';
  // reading now
@@ -4687,8 +4710,7 @@ renderLibrary = function () {
  else if (!F.length) h = '<p class="empty">No books here yet.</p>';
  else h = LV.view === 'list' ? `<div class="bklist">${F.map(bkRow).join('')}</div>` : `<div class="bkgrid">${F.map(bkTile).join('')}</div>`;
  $('#libShelf').innerHTML = h;
- renderLibRes(); renderRec();
-};
+}
 function goalSheet() {
  sheet('Reading goal', `<form id="goalBkF" class="xform"><label class="xlab">Books to finish in ${todayKey().slice(0, 4)}<input name="g" type="number" min="1" max="365" value="${+S.settings.readGoal || 12}" inputmode="numeric"></label><label class="xlab">Minutes you usually need per page (for "time left")<input name="m" type="number" min="0.5" max="15" step="0.5" value="${+S.settings.minPerPage || 2}" inputmode="decimal"></label><button class="btn p wide">Save</button></form>`);
 }
@@ -4968,7 +4990,7 @@ async function msgAlert(c, m) {
  const title = c && c.dm ? (m.name || 'New message') : `${m.name || 'Someone'} in ${c ? c.name : 'a group'}`, body = clip(msgPreview(m), 120);
  if (a.vib && navigator.vibrate) { try { navigator.vibrate([70, 50, 70]); } catch (e) {} }
  if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-  const opt = {body, tag:'chat-' + (c ? c.id : ''), renotify:true, icon:'icon-192.png', badge:'icon-192.png', vibrate:a.vib ? [70, 50, 70] : undefined, data:{url:'./#people', gid:c ? c.id : ''}};
+  const opt = {body, tag:'chat-' + (c ? c.id : ''), renotify:true, icon:new URL('icon-192.png', location.href).href, badge:new URL('badge-96.png', location.href).href, vibrate:a.vib ? [70, 50, 70] : undefined, data:{url:'./#people', gid:c ? c.id : ''}};
   try { const r = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration(); if (r) await r.showNotification(title, opt); else new Notification(title, opt); } catch (e) {}
  }
 }
