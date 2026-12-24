@@ -1252,7 +1252,7 @@ async function calViaSync() {
 function calConnect(selectAccount) {
  if (!selectAccount && window.firebase && firebase.auth && firebase.auth().currentUser) { calViaSync(); return; }
  const cid = clientId();
- if (!cid) { toast(selectAccount ? 'To use a different Google account, paste a client ID in Settings (README Step 7).' : 'Sign in with Google under Sync first, or paste a client ID.'); window.SOPEN = selectAccount ? 'cal' : 'sync'; location.hash = '#settings'; return; }
+ if (!cid) { toast(selectAccount ? 'To use a different Google account, paste a client ID in Settings (README Step 7).' : 'Sign in with Google first, or paste a client ID.'); window.SOPEN = 'sync'; location.hash = '#settings'; return; }
  if (!(window.google && google.accounts && google.accounts.oauth2)) { loadGsi().then(() => toast('Ready. Tap Connect again.')).catch(() => toast('Could not reach Google. Check your connection.')); return; }
  const tc = google.accounts.oauth2.initTokenClient({client_id:cid, scope:GSCOPE, prompt:selectAccount ? 'select_account consent' : '',
   callback:r => {
@@ -2095,7 +2095,7 @@ function importData(txt) {
   S.settings = {...old, habits, wake:ns.wake ?? old.wake, sleep:ns.sleep ?? old.sleep, ...(ns.list ? {list:ns.list} : {}), ...(ns.series ? {series:ns.series} : {}), ...(ns.research ? {research:ns.research} : {})};
   dirty.add('settings');
  }
- $('#pasteData').value = ''; saveLocal(); flush(); renderAll(); toast('Imported ' + n + ' day' + (n === 1 ? '' : 's') + ' of planner data');
+ { const pd = $('#pasteData'); if (pd) pd.value = ''; } saveLocal(); flush(); renderAll(); toast('Imported ' + n + ' day' + (n === 1 ? '' : 's') + ' of planner data');
 }
 $('#importFile').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; f.text().then(importData); e.target.value = ''; });
 $('#sCid').addEventListener('change', e => { S.settings.gClientId = e.target.value.trim(); touch('settings'); toast('Client ID saved'); });
@@ -4532,29 +4532,19 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'31', date:'2026-12-23'};
+var APPV = {n:'32', date:'2026-12-23'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
- const a = {...ABOUT_DEF, ...(S.settings.about || {})};
+ const a = ABOUT_DEF;
  const waiting = new Set([...dirty, ...inflight]).size;
  const st = !window.FIREBASE_CONFIG || !window.FIREBASE_CONFIG.apiKey ? 'Saved on this device only (sync is not set up).' : !fuser ? 'Saved on this device. Sign in to keep it in your account.' : waiting ? waiting + ' change' + (waiting > 1 ? 's' : '') + ' waiting to reach your account' + (SYNCERR ? ' (' + SYNCERR + ')' : '') + '.' : 'All changes are saved in your account' + (LASTSYNC ? ', last at ' + fmtT(new Date(LASTSYNC).getHours() * 60 + new Date(LASTSYNC).getMinutes()) : '') + '.';
  el.innerHTML = `<div class="abhead"><img src="icon-192.png" alt=""><div><b>Daily Planner</b><span>Version ${APPV.n} · updated ${esc(fromKey(APPV.date).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}))}</span></div></div>
   <dl class="abdl"><dt>Developed by</dt><dd>${esc(a.by)}</dd><dt>Made for</dt><dd>${esc(a.forWho)}</dd>${a.contact ? `<dt>Contact</dt><dd>${/^[^\s@]+@[^\s@]+$/.test(a.contact) ? `<a href="mailto:${esc(a.contact)}">${esc(a.contact)}</a>` : esc(a.contact)}</dd>` : ''}<dt>Your data</dt><dd class="${waiting && fuser ? 'warnt' : ''}">${esc(st)}</dd></dl>
   <details class="abch"><summary>What's new</summary>${CHANGES.map(c => `<p><b>Version ${c[0]}</b> ${esc(c[1])}</p>`).join('')}</details>
-  <button class="btn sm" data-x="aboutEdit">Edit these details</button>`;
+`;
 }
-document.addEventListener('click', e => {
- const b = e.target.closest('[data-x=aboutEdit]'); if (!b) return;
- const a = {...ABOUT_DEF, ...(S.settings.about || {})};
- sheet('About this app', `<form id="aboutF" class="xform"><label class="xlab">Developed by<input name="by" value="${esc(a.by)}" maxlength="80" required></label><label class="xlab">Made for<textarea name="forWho" rows="3" maxlength="200">${esc(a.forWho)}</textarea></label><label class="xlab">Contact (email or website)<input name="contact" value="${esc(a.contact)}" maxlength="120"></label><p class="note" style="margin:0">The version number changes by itself with each update.</p><button class="btn p wide">Save</button></form>`);
-});
-document.addEventListener('submit', e => {
- if (e.target.id !== 'aboutF') return; e.preventDefault();
- const f = e.target; S.settings.about = {by:f.elements.by.value.trim(), forWho:f.elements.forWho.value.trim(), contact:f.elements.contact.value.trim()};
- touch('settings'); closeSheet(); renderAbout(); toast('Saved');
-});
 setInterval(() => { if (page === 'settings') renderAbout(); }, 3000);
 if (S.settings.about && /, BSN, RN$/.test(S.settings.about.by || '')) { S.settings.about.by = S.settings.about.by.replace(/, BSN, RN$/, ''); touch('settings'); }
 var _rs29 = renderSettings;

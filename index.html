@@ -1860,7 +1860,7 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 .cform .btn{grid-column:1 / -1;justify-self:start}
 @media(max-width:420px){.cform{grid-template-columns:minmax(0,1fr)}}
 </style>
-<details class="card set sdet" data-k="sync"><summary><span><b>Sign in and sync</b><small>Your account and your devices</small></span><svg viewBox="0 0 24 24" class="chev" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="sbody set">
+<details class="card set sdet" data-k="sync"><summary><span><b>Sign in and sync</b><small>Your account, devices and Google Calendar</small></span><svg viewBox="0 0 24 24" class="chev" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="sbody set">
  <div class="sync" id="syncState"><i></i><span>Checking</span></div>
  <div id="syncOff" hidden><p class="note" style="margin:0">Sync is not set up yet, so your data is saved on this device. To sync your phone and computer, add your free Firebase settings to config.js (see the README).</p></div>
  <div id="syncIn" hidden class="set">
@@ -1871,9 +1871,20 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
   <div class="row"><button class="btn" data-act="emIn">Sign in</button><button class="btn" data-act="emNew">Create account</button><button class="linkb" data-act="emReset">Forgot password</button></div>
  </div>
  <div id="syncOut" hidden class="row"><span id="who" style="flex:1;font-weight:600"></span><button class="btn" data-act="signout">Sign out</button></div>
- <p class="note" id="outNote" style="margin:0">Signing out removes your planner, assistant key and chat from this device. Your planner stays in your account and comes back when you sign in again. The assistant key does not sync, so you add it again.</p>
-</div></details>
-<details class="card set sdet" id="custSet" data-k="cust"><summary><span><b>Customize</b><small>Your name, day and night look, sources and topics</small></span><svg viewBox="0 0 24 24" class="chev" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="sbody set">
+ <p class="note" id="outNote" style="margin:0">Signing out removes your planner from this device; it comes back when you sign in again. The assistant key does not sync, so you add it again.</p>
+<p class="sub" style="margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)">Google Calendar</p><div id="calCard" class="set">
+ <div class="sync" id="calState"><i></i><span>Not connected</span></div>
+ <p class="note" style="margin:0">Signing in with Google above connects that account's calendar automatically. Already signed in? Tap Connect calendar.</p>
+ <div class="row"><button class="btn p" data-act="calConnect">Connect calendar</button><button class="btn" data-act="calSwitch" id="calSwitch" hidden>Use another account</button><button class="btn" data-act="calOff" id="calOff" hidden>Disconnect</button></div>
+ <div id="calList" class="note" style="margin:0"></div>
+ <details><summary class="linkb" style="cursor:pointer">Use a different Google account (optional)</summary>
+  <label style="margin-top:8px">Google client ID<input id="sCid" placeholder="123456789-abc.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
+  <p class="note" style="margin:4px 0 0">Only needed to show a calendar from an account other than the one you sync with, such as your U-M account. See README Step 7.</p>
+ </details>
+ <label class="chkrow"><input type="checkbox" id="sGTasks"> Add my tasks to Google Calendar</label>
+ <p class="note" id="gWriteNote" style="margin:0">Each task goes to your main Google Calendar at its time and updates when you change it. Your other events are only read.</p>
+</div></div></details>
+<details class="card set sdet" id="custSet" data-k="cust"><summary><span><b>Customize</b><small>Your name, look, reminders, sources and topics</small></span><svg viewBox="0 0 24 24" class="chev" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="sbody set">
  <label>Your name, for the greeting<input id="sName" maxlength="40" autocomplete="given-name"></label>
  <p class="sub" style="margin:6px 0 0">Day and night look</p>
  <div class="seg3" id="themeSeg"><button data-act="setTheme" data-t="auto">Auto</button><button data-act="setTheme" data-t="day">Day</button><button data-act="setTheme" data-t="night">Night</button></div>
@@ -1881,7 +1892,20 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
  <label class="chkrow" style="margin-top:10px"><input type="checkbox" id="sFx"> Celebrations (confetti and vibration)</label>
  <label class="chkrow"><input type="checkbox" id="sSound"> Sounds when you finish things</label>
 
-<p class="sub" style="margin:10px 0 0">What the app follows</p>
+<p class="sub" style="margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)">Reminders and notifications</p>
+ <p class="note" style="margin:0 0 10px" id="nState">Off</p>
+ <div class="row"><button class="btn sm p" data-act="nOn" id="nOn">Turn on</button><button class="btn sm" data-act="nAllow" id="nAllow" hidden>Allow notifications</button><button class="btn sm" data-act="nTest">Test</button></div>
+ <div id="nOpts" hidden>
+  <label class="nchk"><input type="checkbox" id="n_blocks"> Time blocks, at the start and <select id="nLead" aria-label="Minutes before"><option value="0">no early</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option></select> before</label>
+  <label class="nchk"><input type="checkbox" id="n_tasks"> Tasks tagged with a prayer (After Asr and others), when that time starts</label>
+  <label class="nchk"><input type="checkbox" id="n_prayer"> Prayer times</label>
+  <label class="nchk"><input type="checkbox" id="n_review"> Review reminders: Sunday evening, the last day of each month and December 31</label>
+  <label class="nchk"><input type="checkbox" id="n_deadlines"> Research deadlines: 7, 3 and 1 day before, and the day it is due</label>
+ </div>
+ <p class="note" style="margin:10px 0 6px">Reminders show while the planner is open. For alarms when it is closed, add your plan to your phone calendar.</p>
+ <button class="btn sm" data-act="icsRem">Add next 7 days and deadlines to my calendar</button>
+
+<p class="sub" style="margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)">What the app follows</p>
  <p class="note" style="margin:0">Change what the app follows and shows, without new code. Changes sync to your other devices.</p>
  <div id="custBody"></div>
 </div></details>
@@ -1898,64 +1922,25 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
   <p class="note">When you ask a question, the planner details needed for it go over an encrypted connection to Groq, which says it does not train on your data and may keep requests for up to 30 days for abuse checks. Web searches go through Groq's search tool. Nothing is sent until you ask.</p>
  </details>
 </div></details>
-<details class="card set sdet" data-k="pray"><summary><span><b>Prayer times</b><small>City, calculation method and Asr time</small></span><svg viewBox="0 0 24 24" class="chev" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="sbody set">
+<details class="card set sdet" data-k="pray"><summary><span><b>Prayer and Quran</b><small>Prayer location, calculation method and reciter</small></span><svg viewBox="0 0 24 24" class="chev" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="sbody set">
  <div class="two"><label>City<input id="sCity"></label><label>State<input id="sState"></label></div>
  <label>Country<input id="sCountry"></label>
  <label>Calculation method<select id="sMethod">
   <option value="2">ISNA (North America)</option><option value="3">Muslim World League</option><option value="4">Umm al-Qura, Makkah</option><option value="5">Egyptian General Authority</option><option value="1">University of Islamic Sciences, Karachi</option></select></label>
  <label>Asr time<select id="sSchool"><option value="0">Standard (Shafi, Maliki, Hanbali)</option><option value="1">Hanafi</option></select></label>
  <button class="btn p" data-act="savePray">Save prayer settings</button>
-</div></details>
-<details class="card set sdet" data-k="quran"><summary><span><b>Quran</b><small>Reciter and translation</small></span><svg viewBox="0 0 24 24" class="chev" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="sbody set">
+<p class="sub" style="margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)">Quran</p>
  <label>Reciter<select id="sReciter"><option value="ar.alafasy">Mishary Alafasy</option></select></label>
  <p class="note" style="margin:0">Translation: Sahih International.</p>
-</div></details>
-<details class="card set sdet" id="calCard" data-k="cal"><summary><span><b>Google Calendar</b><small>Connect your calendar and send tasks to it</small></span><svg viewBox="0 0 24 24" class="chev" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="sbody set">
- <div class="sync" id="calState"><i></i><span>Not connected</span></div>
- <p class="note" style="margin:0">Signing in with Google under Sync connects that account's calendar automatically. Already signed in? Tap Connect calendar.</p>
- <div class="row"><button class="btn p" data-act="calConnect">Connect calendar</button><button class="btn" data-act="calSwitch" id="calSwitch" hidden>Use another account</button><button class="btn" data-act="calOff" id="calOff" hidden>Disconnect</button></div>
- <div id="calList" class="note" style="margin:0"></div>
- <details><summary class="linkb" style="cursor:pointer">Use a different Google account (optional)</summary>
-  <label style="margin-top:8px">Google client ID<input id="sCid" placeholder="123456789-abc.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
-  <p class="note" style="margin:4px 0 0">Only needed to show a calendar from an account other than the one you sync with, such as your U-M account. See README Step 7.</p>
- </details>
- <label class="chkrow"><input type="checkbox" id="sGTasks"> Add my tasks to Google Calendar</label>
- <p class="note" id="gWriteNote" style="margin:0">Each task goes to your main Google Calendar at its time, and changes when you edit, move, finish or delete it. Your other events are only read, never changed. Google access lasts about an hour, then the Today page shows a Refresh button; changes made meanwhile are sent when you reconnect.</p>
-</div></details>
-<details class="card set sdet" data-k="notif"><summary><span><b>Reminders and notifications</b><small>Alerts for blocks, prayers, reviews and deadlines</small></span><svg viewBox="0 0 24 24" class="chev" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="sbody set">
- <p class="note" style="margin:0 0 10px" id="nState">Off</p>
- <div class="row"><button class="btn sm p" data-act="nOn" id="nOn">Turn on</button><button class="btn sm" data-act="nAllow" id="nAllow" hidden>Allow notifications</button><button class="btn sm" data-act="nTest">Test</button></div>
- <div id="nOpts" hidden>
-  <label class="nchk"><input type="checkbox" id="n_blocks"> Time blocks, at the start and <select id="nLead" aria-label="Minutes before"><option value="0">no early</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option></select> before</label>
-  <label class="nchk"><input type="checkbox" id="n_tasks"> Tasks tagged with a prayer (After Asr and others), when that time starts</label>
-  <label class="nchk"><input type="checkbox" id="n_prayer"> Prayer times</label>
-  <label class="nchk"><input type="checkbox" id="n_review"> Review reminders: Sunday evening, the last day of each month and December 31</label>
-  <label class="nchk"><input type="checkbox" id="n_deadlines"> Research deadlines: 7, 3 and 1 day before, and the day it is due</label>
- </div>
- <p class="note" style="margin:10px 0 6px">Reminders pop up while the planner is open. On a phone, a web app cannot schedule alerts for when it is closed, so also add your blocks and deadlines to your phone calendar, whose alarms ring even when the planner is closed.</p>
- <button class="btn sm" data-act="icsRem">Add next 7 days and deadlines to my calendar</button>
 </div></details>
 <details class="card set sdet" data-k="backup"><summary><span><b>Backup</b><small>Download a copy or restore from one</small></span><svg viewBox="0 0 24 24" class="chev" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="sbody set">
  <p class="note" style="margin:0">Save a copy of everything to a file, or restore from one.</p>
  <div class="row"><button class="btn p" data-act="export">Download backup</button><label class="btn" style="color:var(--ink);font-size:16px">Restore from file<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
- <p class="sub" style="margin:8px 0 0">Move data from the Claude planner</p>
- <textarea class="code" id="pasteData" placeholder="Paste the data you copied from the Claude version here" aria-label="Pasted data"></textarea>
- <button class="btn" data-act="importPaste">Import pasted data</button>
-</div></details>
-<details class="card set sdet" data-k="tips"><summary><span><b>Quick add tips</b><small>Ways to type tasks and time blocks</small></span><svg viewBox="0 0 24 24" class="chev" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="sbody set">
- <div class="help">
-  <div><code>read paper after Asr</code> adds a task tagged After Asr.</div>
-  <div><code>call mom before Maghrib</code> tags it for the time before Maghrib.</div>
-  <div><code>Stata analysis 2pm-4pm</code> makes a time block.</div>
-  <div><code>submit abstract tomorrow !</code> adds a priority for tomorrow.</div>
- </div>
-</div></details>
-<details class="card set sdet" data-k="src"><summary><span><b>Sources</b><small>Where the content comes from</small></span><svg viewBox="0 0 24 24" class="chev" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="sbody set">
- <p class="note">Prayer times, Hijri dates, qibla and the names of Allah: AlAdhan. Quran text, Sahih International and recitations: Al-Quran Cloud. Hadith: fawazahmed0 Hadith API (weak and fabricated grades are skipped). Research: PubMed (NCBI E-utilities). Books: Open Library. Videos: YouTube.</p>
 </div></details>
 <section class="card" id="aboutCard">
  <h2>About</h2>
  <div id="aboutBox"></div>
+ <p class="note" style="margin:10px 0 0">Content comes from AlAdhan (prayer times, Hijri dates, qibla, names of Allah), Al-Quran Cloud (Quran, Sahih International, recitations), the fawazahmed0 Hadith API (weak and fabricated grades skipped), PubMed, Open Library and YouTube.</p>
 </section>
 </div>
 </main>
