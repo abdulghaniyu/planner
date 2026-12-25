@@ -2120,9 +2120,9 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 
 <div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 100px)"><span id="tmsg"></span><button id="tview" hidden style="border:0;background:var(--teal);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:800">View</button><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
 
-<script>window.HTMLV='41';</script>
-<script src="config.js?v=41"></script>
-<script src="app.js?v=41"></script>
+<script>window.HTMLV='42';</script>
+<script src="config.js?v=42"></script>
+<script src="app.js?v=42"></script>
 <div id="npop" class="npop" hidden role="alert"><button class="npb" data-act="npopGo"><i aria-hidden="true"></i><div><b></b><span></span></div></button><button class="npx" data-act="npopX" aria-label="Dismiss">&times;</button></div>
 <style>
 .npop{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;width:min(440px,calc(100% - 20px));display:flex;align-items:center;gap:4px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 34px #0004;transition:transform .3s ease;padding:4px}
@@ -2397,5 +2397,47 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 .tterm.bad{border-color:#d23c3c!important}
 @media (prefers-reduced-motion:reduce){.gw.gpop,.gw.gland,.glives.hit{animation:none}}
 .typer.game .tterm .tyin{border:0!important;background:transparent!important;box-shadow:none!important;outline:0;padding-left:4px}.typer.game .tterm{display:flex;align-items:center;gap:6px}
+
+/* v42 */
+#toast{z-index:140!important}
+body.reading #toast{bottom:calc(92px + env(safe-area-inset-bottom))!important}
+.dshr{display:flex;justify-content:flex-end;margin-top:10px}
+#ytShare .dshr{margin-top:8px}
+.stlist button{display:flex!important;align-items:center;gap:12px;text-align:left}
+.stlist button>span{display:grid;min-width:0}.stlist .cav2{flex:none}
+.scimg{padding:4px!important;display:block!important;background:transparent!important;border:0!important}
+.scimgb{display:block;border:0;padding:0;background:none;border-radius:14px;overflow:hidden;cursor:pointer;max-width:260px}
+.scimgb img{display:block;width:100%;max-height:340px;object-fit:cover;border-radius:14px;background:var(--soft)}
+.scfile{display:grid!important;grid-template-columns:auto 1fr;gap:10px;align-items:center}
+.scfile>i{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#d23c3c1a;color:#c0453a}
+.scfile>i .i{width:22px;height:22px}.scfile>div:nth-child(2){min-width:0}.scfile b{display:block;word-break:break-word}
+.scfile .row,.scard.bk2 .row{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.scdeen{display:block!important}.scdeen em{display:block}
+.scdeen .ar{font-family:"Amiri","Scheherazade New",serif;font-size:22px;line-height:1.9;margin:6px 0;text-align:right}
+.scdeen .tx{margin:4px 0 6px;line-height:1.5;font-size:14.5px}
+.scdeen>span{display:block;font-size:12.5px;color:var(--mute)}.scdeen .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.scvid{display:block!important;padding:0!important;overflow:hidden;text-decoration:none;color:inherit;max-width:300px}
+.scvid .vth{display:grid;place-items:center;aspect-ratio:16/9;background:#111 center/cover no-repeat}
+.scvid .vth i{width:46px;height:46px;border-radius:50%;background:#000a;display:grid;place-items:center;color:#fff}
+.scvid .vth i .i{width:22px;height:22px;fill:#fff;stroke:none}
+.scvid .vtx{display:grid;gap:2px;padding:10px 12px}.scvid .vtx small{color:var(--mute)}
+.scard.plan .pli{display:grid;grid-template-columns:70px 1fr auto;gap:8px;align-items:baseline}
+.scard.plan .pli b{font-weight:600;min-width:0;word-break:break-word}
+.scard.plan .pli i{font-style:normal;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.scard.plan .pli.st-done b{text-decoration:line-through;opacity:.65}.scard.plan .pli.st-done i{background:#2f8f5b22;color:#2f8f5b}
+.scard.plan .pli.st-now i{background:#e0663a22;color:#c4532a}.scard.plan .pli.st-miss i{background:#c0453a1f;color:#c0453a}
+[data-theme=dark] .scard.plan .pli.st-done i{color:#6fd39a}[data-theme=dark] .scard.plan .pli.st-now i{color:#ff9a70}[data-theme=dark] .scard.plan .pli.st-miss i{color:#ff8a7e}
+.plsum{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.plsum span{font-size:12.5px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--mute)}.plsum b{color:var(--ink)}
+.plh{display:block;margin:-2px 0 6px;color:var(--mute)}
+#chMsgs .mn,#chMsgs .mav:not(.sp){cursor:pointer}
+#xsheet .mems>span[data-u]{cursor:pointer;border-radius:12px}#xsheet .mems>span[data-u]:hover{background:var(--soft)}
+.mem2{display:block;color:var(--mute);font-size:12px;word-break:break-all}
+.memem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.memem span{display:flex;align-items:center;gap:8px;min-width:0}.memem b{word-break:break-all;font-weight:600}
+.invcard .av.big{width:72px;height:72px;font-size:26px}
+.phview{position:fixed;inset:0;z-index:150;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+.phview img{max-width:100%;max-height:calc(100% - 70px);object-fit:contain;border-radius:8px}
+.phbar{display:flex;gap:10px}.phbar .btn{background:#ffffff22;color:#fff;border-color:#ffffff40}
+.msg.me .scard.plan .pli span{color:#ffffffb3}.msg.me .scard.plan .pli i{background:#ffffff26!important;color:#fff!important}.msg.me .plsum span{background:#ffffff22;color:#ffffffcc}.msg.me .plsum b{color:#fff}.msg.me .plh{color:#ffffffb3}
 </style>
 </body></html>

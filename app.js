@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '41';
+ var BUILD = '42';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  try { for (var i = 0; i < sessionStorage.length; i++) { if (/^firebase:pendingRedirect|^authRedirect$/.test(sessionStorage.key(i) || '')) return; } } catch (e) {}
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
@@ -4616,9 +4616,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'41', date:'2026-12-25'};
+var APPV = {n:'42', date:'2026-12-25'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 var WHATS = [['Library and reader:', 'highlight in four colours, add notes and bookmarks, and jump through the contents. Your place, highlights and notes follow you to every device.'], ['Typing and writing:', 'type real research abstracts or your own papers, see your speed and accuracy, and write short summaries.'], ['Today:', 'time blocks, prayer times, habits and points that grow your baobab tree.'], ['Studies:', 'courses and manuscripts with their deadlines in one place.'], ['Community:', 'chats and groups with friends and family, with message alerts.']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
@@ -6102,6 +6102,315 @@ var _tp41 = tyPanel; tyPanel = function (compact) {
  h = h.replace('<div class="npacts n3">', '<div class="npacts n4">').replace('<div class="npacts">', '<div class="npacts n3">');
  return h;
 };
+
+/* ===================== v42: chat sharing, Deen sharing, member emails, files, day report ===================== */
+const fsz = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+const nowM = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const SV = {file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>', img:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>', play:'<path d="M8 5v14l11-7z"/>', quran:'<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/>'};
+const svi = k => `<svg viewBox="0 0 24 24" class="i" aria-hidden="true">${SV[k]}</svg>`;
+
+/* ---------- files shared in a chat: stored in small pieces under the chat ---------- */
+var CF = {max:5e6, bookMax:15e6, cache:{}};
+const cfCol = gid => db().collection('circles').doc(gid).collection('files');
+async function cfPut(gid, blob, name, label) {
+ const s = await b64(blob), CH = 700000, n = Math.max(1, Math.ceil(s.length / CH)), fid = 'f' + Date.now().toString(36) + uid();
+ for (let i = 0; i < n; i++) {
+  await cfCol(gid).doc(fid + '_' + i).set({uid:CIRC.uid, i, n, d:s.slice(i * CH, (i + 1) * CH)});
+  if (n > 1) toast((label || 'Sending') + ' ' + Math.round(100 * (i + 1) / n) + '%');
+ }
+ return {fid, n, size:blob.size, type:blob.type || 'application/octet-stream', name:String(name || 'file').slice(0, 120)};
+}
+async function cfGet(gid, f) {
+ const k = gid + '/' + f.fid; if (CF.cache[k]) return CF.cache[k];
+ const docs = await Promise.all(Array.from({length:f.n}, (_, i) => cfCol(gid).doc(f.fid + '_' + i).get()));
+ if (docs.some(d => !d.exists)) throw new Error('missing');
+ const s = docs.map(d => d.data().d).join('');
+ const blob = await (await fetch('data:' + (f.type || 'application/octet-stream') + ';base64,' + s)).blob();
+ CF.cache[k] = blob; return blob;
+}
+const cfErr = e => toast(e && e.code === 'permission-denied' ? 'Files need the updated database rules (README, step 8).' : 'Could not get the file. Check your connection.');
+function readBlob(o, blob) {
+ const v = {...o, id:'tmp', pct:0, pg:0, kind:'book', st:'want', cat:o.cat || 'other'};
+ RD.tmp = true; closeSheet(); readerClear(); RD.b = v; readerShell(v); $('#rdSave').hidden = true;
+ const ep = /epub/i.test(blob.type || '') || /\.epub$/i.test(o.fname || '');
+ return ep ? openEPUB(v, blob) : openPDF(v, blob);
+}
+async function shrinkImg(file) {
+ const bmp = await createImageBitmap(file), big = Math.max(bmp.width, bmp.height);
+ const draw = (m, q) => new Promise(res => { const s = Math.min(1, m / big), c = document.createElement('canvas'); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height); c.toBlob(b => res({b, c}), 'image/jpeg', q); });
+ const full = await draw(1600, .82), th = await draw(420, .62);
+ const thumb = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(th.b); });
+ return {blob:full.b, thumb, w:full.c.width, h:full.c.height};
+}
+async function sendFile(file) {
+ const gid = CIRC.open; if (!gid || !file) return;
+ const isImg = /^image\//.test(file.type) && !/svg/.test(file.type), isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+ if (!isImg && !isPdf) { toast('Send a photo or a PDF'); return; }
+ try {
+  if (isImg) {
+   toast('Preparing the photo');
+   const im = await shrinkImg(file); if (im.blob.size > CF.max) { toast('This photo is too big to send'); return; }
+   const meta = await cfPut(gid, im.blob, file.name.replace(/\.[^.]+$/, '') + '.jpg', 'Sending photo');
+   { const prev = CIRC.open; CIRC.open = gid; sendMsg({kind:'file', data:{...meta, img:1, thumb:im.thumb, w:im.w, h:im.h}}); CIRC.open = prev; } return;
+  }
+  if (file.size > CF.max) { toast('PDFs up to 5 MB can be sent in a chat. This one is ' + fsz(file.size) + '.'); return; }
+  toast('Sending ' + clip(file.name, 30));
+  const meta = await cfPut(gid, file, file.name, 'Sending PDF');
+  { const prev = CIRC.open; CIRC.open = gid; sendMsg({kind:'file', data:meta}); CIRC.open = prev; } toast('Sent');
+ } catch (e) { cfErr(e); }
+}
+/* a book from the shelf goes with its PDF when this device or the account has it */
+async function sendBook(r) {
+ const gid = CIRC.open; if (!gid) return;
+ const d = {...r.data}, b = shelfL().find(y => y.t === d.t && (y.a || '') === (d.a || ''));
+ closeSheet();
+ let blob = null;
+ if (b) { try { if (OFF.has(b.id)) blob = await IDB.get(b.id); if (!blob && b.cloud && bfCol()) { toast('Getting the PDF from your account'); blob = await cloudGet(b); } } catch (e) { blob = null; } }
+ if (blob && blob.size > CF.bookMax) { toast('The PDF is ' + fsz(blob.size) + '. Books up to 15 MB can be sent; sent the book details only.'); blob = null; }
+ if (blob) {
+  try { d.file = await cfPut(gid, blob, (b.file && b.file.name) || (b.t + '.pdf'), 'Sending the book'); }
+  catch (e) { cfErr(e); return; }
+ }
+ if (!CIRC.list.some(c => c.id === gid)) return;
+ const prev = CIRC.open; CIRC.open = gid; sendMsg({kind:'book', data:d}); CIRC.open = prev;
+ toast(d.file ? 'Book sent with its PDF' : 'Book sent');
+}
+
+/* ---------- day report: what was planned, what is done, in progress or still to do ---------- */
+function dayRep(k) {
+ const D = S.days[k] || {}, tk = todayKey(), past = k < tk, isT = k === tk, nm = nowM();
+ const items = [];
+ (D.blocks || []).forEach(b => items.push({s:b.s, e:b.e, t:b.t, c:b.c || '', k:'b', st:past || (isT && nm >= b.e) ? 'done' : isT && nm >= b.s ? 'now' : 'todo'}));
+ (D.tasks || []).forEach(t => { const s = t.at, e = t.at != null ? t.at + (t.dur || 30) : null; items.push({s, e, t:t.text, c:'Task', k:'t', st:t.done ? 'done' : s == null ? (past ? 'miss' : 'todo') : past || (isT && nm >= e) ? 'miss' : isT && nm >= s ? 'now' : 'todo'}); });
+ const timed = items.filter(q => q.s != null).sort((a, b) => a.s - b.s), loose = items.filter(q => q.s == null);
+ const tasks = (D.tasks || []), H = S.settings.habits || [];
+ const pr = PRAYERS.map(n => [n, stat(D, n)]), prayed = pr.filter(p => p[1] && p[1] !== 'missed').length;
+ const hb = H.map(h => [h.name, !!(D.habits && D.habits[h.id])]);
+ let typed = 0; try { typed = tyDay(k).w || 0; } catch (e) {}
+ return {k, timed, loose, tdone:tasks.filter(t => t.done).length, tall:tasks.length, pr, prayed, hb, hdone:hb.filter(h => h[1]).length, focus:D.focus || 0, watch:Math.round((D.watch || 0) / 60), tasbih:D.tasbih || 0, typed, upto:k <= tk};
+}
+const ST_T = {done:'Done', now:'In progress', todo:'To do', miss:'Not done'};
+const ST_M = {done:'\u2705', now:'\u25b6\ufe0f', todo:'\u2b1c', miss:'\u274c'};
+schedText = function (k) {
+ const R = dayRep(k), L = [fromKey(k).toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric'})];
+ if (!R.timed.length && !R.loose.length) L.push('Nothing planned');
+ R.timed.forEach(q => L.push(ST_M[q.st] + ' ' + fmtT(q.s) + (q.k === 'b' ? ' to ' + fmtT(q.e) : '') + ': ' + q.t + (R.upto ? ' (' + ST_T[q.st].toLowerCase() + ')' : '')));
+ if (R.loose.length) { L.push('Tasks'); R.loose.forEach(q => L.push(ST_M[q.st] + ' ' + q.t)); }
+ if (R.upto) {
+  if (R.tall) L.push('Tasks done: ' + R.tdone + ' of ' + R.tall);
+  L.push('Salah: ' + R.prayed + ' of 5 (' + R.pr.map(p => p[0] + (p[1] && p[1] !== 'missed' ? ' \u2713' : p[1] === 'missed' ? ' missed' : ' -')).join(', ') + ')');
+  if (R.hb.length) L.push('Habits: ' + R.hdone + ' of ' + R.hb.length + ' (' + R.hb.map(h => (h[1] ? '\u2713 ' : '\u25cb ') + h[0]).join(', ') + ')');
+  const ex = [R.focus ? 'Focus ' + dur(R.focus) : '', R.watch ? 'Lectures ' + dur(R.watch) : '', R.typed ? 'Typed ' + R.typed + ' words' : '', R.tasbih ? 'Tasbih ' + R.tasbih : ''].filter(Boolean);
+  if (ex.length) L.push(ex.join(' \u00b7 '));
+ }
+ return L.join('\n');
+};
+function planMsg(k) {
+ const R = dayRep(k);
+ return {date:k, title:'My day', items:R.timed.map(q => ({s:q.s, e:q.e, t:String(q.t).slice(0, 140), st:q.st, b:q.k === 'b' ? 1 : 0})), loose:R.loose.map(q => ({t:String(q.t).slice(0, 140), st:q.st})), tasks:{d:R.tdone, n:R.tall}, salah:R.prayed, habits:{d:R.hdone, n:R.hb.length, names:R.hb.filter(h => h[1]).map(h => h[0]).slice(0, 6)}, focus:R.focus, typed:R.typed, rep:1};
+}
+var _dc42 = drawCard;
+drawCard = async function (which) {
+ if (which === 'week') return _dc42(which);
+ try { await Promise.race([Promise.all([document.fonts.load('600 64px Fraunces'), document.fonts.load('700 30px Manrope'), document.fonts.load('500 30px Manrope')]), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+ const tk = todayKey(), R = dayRep(tk), all = [...R.timed, ...R.loose], show = all.slice(0, 8), rowH = 92;
+ const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+ const serif = 'Fraunces, Georgia, serif', sans = 'Manrope, Arial, sans-serif', nm = String(S.settings.name || '').trim().split(/\s+/)[0];
+ const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0f3b45'); g.addColorStop(.6, '#1f6f78'); g.addColorStop(1, '#e0a052'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+ x.globalAlpha = .1; x.fillStyle = '#fff'; x.beginPath(); x.arc(W - 120, 140, 240, 0, 7); x.fill(); x.globalAlpha = 1;
+ x.fillStyle = 'rgba(255,255,255,.85)'; x.font = `700 30px ${sans}`; x.fillText(nm ? nm + '\u2019s day' : 'My day', 80, 110);
+ x.fillStyle = '#fff'; x.font = `600 72px ${serif}`; const d0 = fromKey(tk); x.fillText(d0.toLocaleDateString('en-US', {weekday:'long'}), 80, 192);
+ x.font = `500 32px ${sans}`; x.fillStyle = 'rgba(255,255,255,.9)'; x.fillText(d0.toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}), 80, 240);
+ // summary tiles
+ const tiles = [[R.tdone + '/' + R.tall, 'tasks done'], [R.prayed + '/5', 'salah'], [R.hdone + '/' + R.hb.length, 'habits'], [R.focus ? dur(R.focus) : (R.typed ? R.typed : '0m'), R.focus ? 'focus' : R.typed ? 'words typed' : 'focus']];
+ const tw = (W - 160 - 3 * 16) / 4; let y = 280;
+ tiles.forEach((t, i) => { const px = 80 + i * (tw + 16); x.fillStyle = 'rgba(255,255,255,.16)'; rrect(x, px, y, tw, 112, 24); x.fill(); x.fillStyle = '#fff'; x.font = `800 40px ${sans}`; x.fillText(String(t[0]), px + 22, y + 56); x.fillStyle = 'rgba(255,255,255,.85)'; x.font = `600 22px ${sans}`; x.fillText(t[1], px + 22, y + 92); });
+ y += 140;
+ const ph = Math.max(1, show.length) * rowH + 40 + (all.length > 8 ? 44 : 0);
+ x.fillStyle = 'rgba(255,255,255,.95)'; rrect(x, 60, y, W - 120, ph, 32); x.fill(); y += 22;
+ const SC = {done:'#2f8f5b', now:'#e0663a', todo:'#8b8a96', miss:'#c0453a'};
+ if (!show.length) { x.fillStyle = '#8b8a96'; x.font = `600 30px ${sans}`; x.fillText('Nothing planned today.', 100, y + 48); y += rowH; }
+ show.forEach((q, i) => {
+  const col = SC[q.st], cy = y + rowH / 2;
+  x.strokeStyle = col; x.lineWidth = 4; x.fillStyle = q.st === 'done' ? col : '#fff';
+  x.beginPath(); x.arc(118, cy, 18, 0, 7); x.fill(); x.stroke();
+  if (q.st === 'done') { x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.moveTo(109, cy); x.lineTo(116, cy + 7); x.lineTo(128, cy - 7); x.stroke(); }
+  if (q.st === 'now') { x.fillStyle = col; x.beginPath(); x.arc(118, cy, 8, 0, 7); x.fill(); }
+  if (q.st === 'miss') { x.strokeStyle = col; x.lineWidth = 4; x.beginPath(); x.moveTo(111, cy - 7); x.lineTo(125, cy + 7); x.moveTo(125, cy - 7); x.lineTo(111, cy + 7); x.stroke(); }
+  x.fillStyle = q.st === 'done' ? '#6b6a76' : '#1d1b2e'; x.font = `700 29px ${sans}`;
+  const t = wrapLines(x, q.t, W - 560, 1)[0] || ''; x.fillText(t, 156, cy - 4);
+  if (q.st === 'done') { const tw2 = x.measureText(t).width; x.fillStyle = 'rgba(107,106,118,.6)'; x.fillRect(156, cy - 14, tw2, 2.5); }
+  x.fillStyle = '#8b8a96'; x.font = `500 22px ${sans}`; x.fillText(q.s != null ? fmtT(q.s) + (q.k === 'b' ? ' to ' + fmtT(q.e) : '') : 'Any time', 156, cy + 28);
+  const lab = ST_T[q.st]; x.font = `700 22px ${sans}`; const lw = x.measureText(lab).width + 32;
+  x.fillStyle = col + '22'; rrect(x, W - 100 - lw, cy - 22, lw, 44, 22); x.fill(); x.fillStyle = col; x.fillText(lab, W - 100 - lw + 16, cy + 8);
+  if (i < show.length - 1) { x.fillStyle = '#ece8e1'; x.fillRect(156, y + rowH - 2, W - 256, 2); }
+  y += rowH;
+ });
+ if (all.length > 8) { x.fillStyle = '#1f6f78'; x.font = `700 24px ${sans}`; x.fillText('and ' + (all.length - 8) + ' more', 156, y + 26); y += 44; }
+ y += 80;
+ // salah and habits
+ x.fillStyle = 'rgba(255,255,255,.92)'; x.font = `700 26px ${sans}`; x.fillText('Salah', 80, y); y += 18;
+ const cw = (W - 160 - 4 * 12) / 5;
+ R.pr.forEach((p, i) => { const px = 80 + i * (cw + 12), ok = p[1] && p[1] !== 'missed'; x.fillStyle = ok ? 'rgba(255,255,255,.92)' : 'rgba(255,255,255,.16)'; rrect(x, px, y, cw, 64, 18); x.fill(); x.fillStyle = ok ? '#0f3b45' : '#fff'; x.font = `700 24px ${sans}`; x.fillText((ok ? '\u2713 ' : '') + p[0], px + 16, y + 41); });
+ y += 124;
+ if (R.hb.length && y < H - 140) {
+  x.fillStyle = 'rgba(255,255,255,.92)'; x.font = `700 26px ${sans}`; x.fillText('Habits', 80, y); y += 18;
+  let hx = 80; x.font = `600 23px ${sans}`;
+  R.hb.forEach(h => { const lab = (h[1] ? '\u2713 ' : '') + h[0], w2 = x.measureText(lab).width + 34; if (hx + w2 > W - 80) { hx = 80; y += 58; } if (y > H - 130) return; x.fillStyle = h[1] ? 'rgba(255,255,255,.92)' : 'rgba(255,255,255,.16)'; rrect(x, hx, y, w2, 46, 23); x.fill(); x.fillStyle = h[1] ? '#0f3b45' : '#fff'; x.fillText(lab, hx + 17, y + 31); hx += w2 + 10; });
+ }
+ x.fillStyle = 'rgba(255,255,255,.85)'; x.font = `600 24px ${sans}`; x.fillText('Shared from my Daily Planner', 80, H - 50);
+ CARD.canvas = c; CARD.which = which; return c;
+};
+
+/* ---------- send to a chat (from Deen and elsewhere) ---------- */
+var DSH = null;
+function sendToSheet(payload, text, title) {
+ DSH = {payload, text};
+ const L = fuser ? [...CIRC.list].sort((a, b) => (b.last || 0) - (a.last || 0)) : [];
+ sheet(title || 'Share', `${!fuser ? `<p class="note" style="margin:0">Sign in to share in your chats and groups.</p><button class="btn p wide" data-x="circSignIn">Sign in with Google</button>` : L.length ? `<p class="xl">Send to a chat or group</p><div class="picklist stlist">${L.map(c => `<button data-x="stGo" data-id="${esc(c.id)}">${cAvatar(c, 'sm')}<span><b>${esc(cTitle(c))}</b><small>${c.dm ? 'Direct chat' : (c.members || []).length + ' members'}</small></span></button>`).join('')}</div>` : '<p class="note" style="margin:0">No chats yet. Start one in Community.</p>'}<button class="btn wide" data-x="stOther">${icon('share')} Other apps (WhatsApp, Messages, email)</button>`);
+}
+function deenPayload(k, v) {
+ if (k === 'ayah' && AY) return [{kind:'deen', data:{k:'Quran', ar:AY.ar, t:AY.en, ref:'Surah ' + AY.sur + ' ' + AY.sn + ':' + AY.an, url:'https://quran.com/' + AY.sn + '/' + AY.an, audio:httpsOnly(AY.audio || '')}}, AY.ar + '\n\n' + AY.en + '\n(Surah ' + AY.sur + ' ' + AY.sn + ':' + AY.an + ')'];
+ if (k === 'hadith' && HD) { const ref = HD.book + ', hadith ' + HD.num; return [{kind:'deen', data:{k:'Hadith', t:HD.text, ref, grade:(HD.grades || [])[0] || ''}}, HD.text + '\n(' + ref + ')']; }
+ if (k === 'name' && NM) return [{kind:'deen', data:{k:'Name of Allah', ar:NM.ar, t:NM.tr + (NM.en ? ': ' + NM.en : ''), ref:NM.n + ' of the 99 names'}}, NM.ar + ' ' + NM.tr + (NM.en ? ', ' + NM.en : '')];
+ if (k === 'yt') { const it = ytItems().find(y => y.v === v) || (ytNow && ytNow.v === v ? ytNow : null); if (!it) return null; return [{kind:'video', data:{v:it.v, t:it.t, au:it.au || ''}}, it.t + '\nhttps://www.youtube.com/watch?v=' + it.v]; }
+ return null;
+}
+const dshBtn = (k, v) => `<div class="dshr"><button type="button" class="btn sm" data-x="dShare" data-k="${k}"${v ? ` data-v="${esc(v)}"` : ''}>${icon('share')} Share${k === 'yt' ? ' this lecture' : ''}</button></div>`;
+var _ra42 = renderAyah; renderAyah = function () { _ra42(); const el = $('#ayah'); if (AY && el && !el.querySelector('.dshr')) el.insertAdjacentHTML('beforeend', dshBtn('ayah')); };
+var _rh42 = renderHadith; renderHadith = function () { _rh42(); const el = $('#hadith'); if (HD && el && !el.querySelector('.dshr')) el.insertAdjacentHTML('beforeend', dshBtn('hadith')); };
+var _ry42 = renderYt; renderYt = function () {
+ _ry42(); const box = $('#ytbox'); if (!box) return;
+ const V = ytItems(), cur = (ytNow && V.find(x => x.v === ytNow.v)) || ytNow || V[0];
+ let row = $('#ytShare'); if (!row) { box.insertAdjacentHTML('afterend', '<div id="ytShare"></div>'); row = $('#ytShare'); }
+ const h = cur ? dshBtn('yt', cur.v) : ''; if (row.innerHTML !== h) row.innerHTML = h;
+};
+(function nameShare() { const el = $('#name99'); if (!el) return; new MutationObserver(() => { if (NM && el.firstElementChild && !el.querySelector('.dshr')) el.insertAdjacentHTML('beforeend', dshBtn('name')); }).observe(el, {childList:true}); })();
+try { if (AY) renderAyah(); if (HD) renderHadith(); if ($('#ytbox')) renderYt(); } catch (e) {}
+
+/* ---------- message cards ---------- */
+var _sc42 = shareCard;
+shareCard = function (m, gid, feed) {
+ const d = m.data || {}, other = m.uid !== CIRC.uid || feed, g = esc(gid || CIRC.open), mid = esc(m.id), at = `data-g="${g}" data-m="${mid}"`;
+ if (m.kind === 'book') {
+  const can = d.file || d.ia || /^https:\/\//.test(d.url || '');
+  return `<div class="scard bk2">${coverHTML(d, 'sm')}<div><em>Book${d.file ? ' \u00b7 PDF ' + fsz(d.file.size) : ''}</em><b>${esc(d.t || '')}</b><span>${esc(d.a || '')}</span></div><div class="row">${can ? `<button class="btn sm p" data-x="scRead2" ${at}>${icon('play')} Read</button>` : ''}${other ? `<button class="btn sm" data-x="scShelf2" ${at}>${icon('plus')} Add to shelf</button>` : ''}</div></div>`;
+ }
+ if (m.kind === 'file') {
+  if (d.img) return `<div class="scard scimg"><button class="scimgb" data-x="fiView" ${at} aria-label="Open photo"><img src="${esc(d.thumb || '')}" alt="Photo" style="aspect-ratio:${+d.w || 4}/${+d.h || 3}" loading="lazy"></button></div>`;
+  return `<div class="scard scfile"><i>${svi('file')}</i><div><em>PDF \u00b7 ${fsz(+d.size || 0)}</em><b>${esc(d.name || 'File')}</b></div><div class="row"><button class="btn sm p" data-x="fiRead" ${at}>${icon('play')} Read</button><button class="btn sm" data-x="fiShelf" ${at}>${icon('plus')} Add to shelf</button></div></div>`;
+ }
+ if (m.kind === 'deen') return `<div class="scard scdeen"><em>${esc(d.k || 'Deen')}</em>${d.ar ? `<p class="ar" lang="ar" dir="rtl">${esc(d.ar)}</p>` : ''}${d.t ? `<p class="tx">${esc(clip(d.t, 600))}</p>` : ''}<span>${esc(d.ref || '')}${d.grade ? ' \u00b7 ' + esc(d.grade) : ''}</span>${d.url || d.audio ? `<div class="row">${d.audio ? `<button class="btn sm" data-x="dListen" ${at}>${svi('play')} Listen</button>` : ''}${/^https:\/\//.test(d.url || '') ? `<a class="btn sm" href="${esc(d.url)}" target="_blank" rel="noopener">Read the surah</a>` : ''}</div>` : ''}</div>`;
+ if (m.kind === 'video') return `<a class="scard scvid" href="https://www.youtube.com/watch?v=${encodeURIComponent(d.v || '')}" target="_blank" rel="noopener"><span class="vth" style="background-image:url('${esc(ytThumb(d.v || ''))}')"><i>${svi('play')}</i></span><span class="vtx"><em>Lecture</em><b>${esc(clip(d.t || '', 110))}</b><small>${esc(d.au || '')}</small></span></a>`;
+ if (m.kind === 'plan') {
+  const its = (d.items || []).map(q => Array.isArray(q) ? {s:q[0], e:q[1], t:q[2], st:''} : q), lo = d.loose || [];
+  const row = q => `<div class="pli ${q.st ? 'st-' + q.st : ''}"><span>${q.s != null ? fmtT(q.s) : 'Any time'}</span><b>${esc(q.t)}</b>${q.st ? `<i>${ST_T[q.st]}</i>` : ''}</div>`;
+  const all = [...its, ...lo.map(q => ({...q, s:null}))];
+  const sum = d.rep ? `<div class="plsum">${d.tasks && d.tasks.n ? `<span><b>${d.tasks.d}/${d.tasks.n}</b> tasks</span>` : ''}<span><b>${d.salah || 0}/5</b> salah</span>${d.habits && d.habits.n ? `<span><b>${d.habits.d}/${d.habits.n}</b> habits</span>` : ''}${d.focus ? `<span><b>${dur(d.focus)}</b> focus</span>` : ''}${d.typed ? `<span><b>${d.typed}</b> words</span>` : ''}</div>${d.habits && d.habits.names && d.habits.names.length ? `<small class="plh">\u2713 ${esc(d.habits.names.join(', '))}</small>` : ''}` : '';
+  return `<div class="scard plan"><em>${esc(niceDay(d.date || todayKey()))}</em><b>${esc(d.title || 'Plan')}</b>${sum}${all.slice(0, 10).map(row).join('') || '<div class="pli">Nothing planned</div>'}${all.length > 10 ? `<small>+${all.length - 10} more</small>` : ''}</div>`;
+ }
+ return _sc42(m, gid, feed);
+};
+var _mp42 = msgPreview;
+msgPreview = function (m) {
+ if (m && m.kind === 'file') return m.data && m.data.img ? 'Photo' : 'PDF: ' + ((m.data && m.data.name) || '');
+ if (m && m.kind === 'deen') return 'Shared ' + (((m.data || {}).k || 'a reminder')).toLowerCase() + ': ' + clip((m.data || {}).t || '', 60);
+ if (m && m.kind === 'video') return 'Shared a lecture: ' + ((m.data || {}).t || '');
+ return _mp42(m);
+};
+function photoView(src) {
+ const o = document.createElement('div'); o.className = 'phview'; o.innerHTML = `<img src="${esc(src)}" alt="Photo"><div class="phbar"><a class="btn sm" href="${esc(src)}" download="photo.jpg">${icon('down')} Save</a><button class="btn sm" data-phx="1">Close</button></div>`;
+ o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-phx]')) o.remove(); });
+ document.body.appendChild(o);
+}
+
+/* ---------- people in groups: tap a name for their email; nobody is added to People by itself ---------- */
+var EMS = new Set();
+function emailsCheck() {
+ if (!fuser || !fuser.email || !CIRC.uid) return;
+ CIRC.list.forEach(c => { const ek = c.id + '|' + ((c.emails || {})[CIRC.uid] || ''); if ((c.members || []).includes(CIRC.uid) && (c.emails || {})[CIRC.uid] !== fuser.email && !EMS.has(ek)) { EMS.add(ek); db().collection('circles').doc(c.id).update({['emails.' + CIRC.uid]:fuser.email}).catch(() => {}); } });
+}
+function memSheet(u, name, gid) {
+ const c = CIRC.list.find(x => x.id === gid) || {}, nm = (c.names || {})[u] || name || 'Member', em = (c.emails || {})[u] || '', me = u === CIRC.uid;
+ const p = peopleL().find(q => q.uid === u);
+ sheet(nm, `<div class="invcard" style="--h:${hue(nm)}"><i class="av big" style="--h:${hue(nm)}">${esc(initials(nm))}</i><b>${esc(nm)}${me ? ' (you)' : ''}</b><span>${c.dm ? 'Direct chat' : 'Member of ' + esc(cTitle(c))}</span></div>
+ ${em ? `<div class="memem"><span>${icon('mail')}<b>${esc(em)}</b></span><button class="linkb" data-x="memCopy" data-t="${esc(em)}">Copy</button></div>` : `<p class="note" style="margin:0;text-align:center">${me ? 'Your email shows to members after a moment.' : 'Their email shows here once they open the updated app.'}</p>`}
+ ${me ? '' : `<div class="row xact">${em ? `<a class="btn p" href="mailto:${esc(em)}">${icon('mail')} Email</a>` : ''}<button class="btn${em ? '' : ' p'}" data-x="gmChat" data-u="${esc(u)}" data-n="${esc(nm)}">${icon('chat')} Message</button>${p ? `<button class="btn" disabled>In your people</button>` : `<button class="btn" data-x="memAdd" data-u="${esc(u)}" data-n="${esc(nm)}" data-e="${esc(em)}">${icon('plus')} Add to my people</button>`}</div>`}`);
+}
+var _ci42 = circInfo;
+circInfo = function (id) {
+ _ci42(id); const c = CIRC.list.find(x => x.id === id); if (!c) return;
+ const spans = $$('#xsheet .mems > span'); (c.members || []).forEach((u, i) => { const s = spans[i]; if (!s) return; s.dataset.u = u; s.dataset.g = id; s.setAttribute('role', 'button'); s.tabIndex = 0; const em = (c.emails || {})[u]; if (em && !s.querySelector('.mem2')) s.querySelector('b').insertAdjacentHTML('afterend', `<small class="mem2">${esc(em)}</small>`); });
+};
+var _rpa42 = renderPeopleApp;
+renderPeopleApp = function () {
+ const gm = groupMembers; groupMembers = () => gm().filter(m => dmFor(m.uid));
+ try { _rpa42(); } finally { groupMembers = gm; }
+ const el = $('#pplApp'), sec = el && el.closest('section'); if (sec) { const h = sec.querySelector('.ch h2'), s = sec.querySelector('.ch span'); if (h && h.textContent !== 'Direct chats') h.textContent = 'Direct chats'; if (s && s.textContent !== 'Not in your list yet') s.textContent = 'Not in your list yet'; }
+};
+var _cu42 = circUI; circUI = function () { _cu42(); try { emailsCheck(); } catch (e) {} };
+
+/* ---------- share menu in a chat ---------- */
+shareMenu = function () {
+ sheet('Share in this chat', `<div class="morel">${[['file', 'A photo or PDF', 'Small files up to 5 MB', SV.img], ['plan', 'My day', 'Done, in progress and still to do, with salah and habits', IC.task], ['event', 'An event from my plan', 'They can add it to their plan', IC.clock], ['book', 'A book from my shelf', 'Sent with its PDF so they can read it', IC.book], ['paper', 'A paper I saved', 'From Explore', IC.book], ['opp', 'A scholarship, call or deadline', 'From your tracker and Explore', IC.flag], ['link', 'A link', 'Any article, event page or form', IC.link]].map(o => `<button type="button" data-x="shPick" data-k="${o[0]}"><svg viewBox="0 0 24 24" class="i">${o[3]}</svg><span><b>${o[1]}</b><small>${o[2]}</small></span></button>`).join('')}</div>`);
+};
+function pickFile() {
+ const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,application/pdf'; i.style.display = 'none';
+ i.onchange = () => { const f = i.files && i.files[0]; i.remove(); if (f) sendFile(f); };
+ document.body.appendChild(i); closeSheet(); i.click();
+}
+/* clicks: these run before the older handlers */
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-x]');
+ if (!b) {
+  const t = e.target.closest('#chMsgs .mn, #chMsgs .mav:not(.sp)');
+  if (t) { const mel = t.closest('.msg'), m = mel && findMsg(CIRC.open, mel.dataset.mid); if (m) { e.preventDefault(); e.stopPropagation(); memSheet(m.uid, m.name, CIRC.open); } return; }
+  const s = e.target.closest('#xsheet .mems > span[data-u]');
+  if (s) { e.stopPropagation(); memSheet(s.dataset.u, '', s.dataset.g); }
+  return;
+ }
+ const x = b.dataset.x, M = () => findMsg(b.dataset.g || CIRC.open, b.dataset.m), G = () => b.dataset.g || CIRC.open;
+ const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+ switch (x) {
+  case 'shPick':
+   if (b.dataset.k === 'file') { stop(); pickFile(); return; }
+   if (b.dataset.k === 'plan') { stop(); sendMsg({kind:'plan', data:planMsg(todayKey())}); closeSheet(); return; }
+   return;
+  case 'pickGo': if (b.dataset.k === 'book') { stop(); const r = (CIRC.pick || [])[+b.dataset.i]; if (r) sendBook(r); } return;
+  case 'cardTo': { stop(); const id = b.dataset.id, prev = CIRC.open; CIRC.open = id; sendMsg({kind:'plan', data:planMsg(todayKey()), noReply:true}); CIRC.open = prev; closeSheet(); toast('Sent'); return; }
+  case 'cardCirc': stop(); sheet('Send to a chat', `<div class="picklist stlist">${[...CIRC.list].sort((a, c) => (c.last || 0) - (a.last || 0)).map(c => `<button data-x="cardTo" data-id="${esc(c.id)}">${cAvatar(c, 'sm')}<span><b>${esc(cTitle(c))}</b><small>${c.dm ? 'Direct chat' : (c.members || []).length + ' members'}</small></span></button>`).join('')}</div>`); return;
+  case 'scRead2': {
+   stop(); const m = M(), d = m && m.data; if (!d) return;
+   const have = shelfL().find(y => (d.ia && y.ia === d.ia) || (y.t === d.t && (y.a || '') === (d.a || '') && (OFF.has(y.id) || y.cloud)));
+   if (have && (OFF.has(have.id) || have.cloud || have.ia)) { chatClose(); setTimeout(() => bkRead(have), 200); return; }
+   if (d.file) { toast('Opening the book'); cfGet(G(), d.file).then(bl => { chatClose(); setTimeout(() => readBlob({...d, fname:d.file.name}, bl), 200); }, cfErr); return; }
+   if (d.ia) { chatClose(); setTimeout(() => readTemp({...d, id:'tmp', st:'want', kind:'book', cat:d.cat || 'other'}), 200); return; }
+   if (/^https:\/\//.test(d.url || '')) window.open(d.url, '_blank', 'noopener');
+   return;
+  }
+  case 'scShelf2': case 'fiShelf': {
+   stop(); const m = M(), d = m && m.data; if (!d) return;
+   const isFile = x === 'fiShelf', f = isFile ? d : d.file;
+   const o = isFile ? {t:String(d.name || 'Document').replace(/\.(pdf|epub)$/i, ''), a:'', cat:'other', kind:'book'} : {...d};
+   delete o.file;
+   const had = new Set(shelfL()), bk = addBook({...o, src:'shared', st:'want'}, true), isNew = !had.has(bk);
+   if (!isNew && (!f || OFF.has(bk.id) || bk.cloud)) { toast('Already on your shelf: ' + clip(bk.t, 40)); return; }
+   if (!f) { toast('Added to your shelf'); if (page === 'library') renderLibrary(); return; }
+   toast('Adding to your shelf');
+   cfGet(G(), f).then(async bl => { await IDB.put(bk.id, bl); OFF.add(bk.id); bk.file = {name:f.name, size:f.size, type:f.type}; touch('settings'); try { cloudKick(); } catch (er) {} toast(isNew ? 'Added to your shelf with its PDF' : 'PDF added to ' + clip(bk.t, 30)); if (page === 'library') renderLibrary(); }, er => { if (isNew) toast('Added to your shelf. The PDF could not be downloaded now.'); else cfErr(er); });
+   return;
+  }
+  case 'fiRead': { stop(); const m = M(), d = m && m.data; if (!d) return; toast('Opening'); cfGet(G(), d).then(bl => { chatClose(); setTimeout(() => readBlob({t:String(d.name || 'Document').replace(/\.pdf$/i, ''), a:'', fname:d.name}, bl), 200); }, cfErr); return; }
+  case 'fiView': { stop(); const m = M(), d = m && m.data; if (!d) return; photoView(d.thumb); cfGet(G(), d).then(bl => { const im = $('.phview img'); if (im) { im.src = URL.createObjectURL(bl); const a = $('.phview a'); if (a) a.href = im.src; } }, () => {}); return; }
+  case 'dListen': { stop(); const m = M(), d = m && m.data; if (!d || !d.audio) return; let a = $('#dAud'); if (!a) { a = document.createElement('audio'); a.id = 'dAud'; document.body.appendChild(a); } if (a.src === d.audio && !a.paused) { a.pause(); b.lastChild.textContent = ' Listen'; return; } a.src = d.audio; a.play().catch(() => toast('Could not play the recitation')); b.lastChild.textContent = ' Pause'; a.onended = () => { b.lastChild.textContent = ' Listen'; }; return; }
+  case 'dShare': { stop(); const r = deenPayload(b.dataset.k, b.dataset.v); if (!r) return; sendToSheet(r[0], r[1], b.dataset.k === 'yt' ? 'Share this lecture' : b.dataset.k === 'hadith' ? 'Share this hadith' : b.dataset.k === 'name' ? 'Share this name' : 'Share this verse'); return; }
+  case 'stGo': { stop(); if (!DSH) return; const c = CIRC.list.find(y => y.id === b.dataset.id); if (!c) return; const prev = CIRC.open, rep = CUI.reply; CUI.reply = null; CIRC.open = c.id; sendMsg({...DSH.payload, noReply:true}); CIRC.open = prev; CUI.reply = rep; if (prev) chatMsgs(); closeSheet(); toast('Sent to ' + cTitle(c)); return; }
+  case 'stOther': { stop(); if (!DSH) return; closeSheet(); shareText(DSH.text); return; }
+  case 'memAdd': { stop(); const u = b.dataset.u; if (peopleL().some(p => p.uid === u)) { toast('Already in your people'); return; } peopleL().push({id:uid(), name:b.dataset.n || 'Friend', uid:u, grp:'friends', every:0, last:'', rel:'', phone:'', email:b.dataset.e || '', note:''}); touch('settings'); closeSheet(); toast(b.dataset.n + ' added to your people'); if (page === 'people') renderPeople(); return; }
+  case 'memCopy': { stop(); try { navigator.clipboard.writeText(b.dataset.t).then(() => toast('Email copied'), () => toast('Long-press the email to copy it')); } catch (er) { toast('Long-press the email to copy it'); } return; }
+ }
+}, true);
+window.addEventListener('keydown', e => { if (e.key === 'Enter') { const s = e.target.closest && e.target.closest('#xsheet .mems > span[data-u]'); if (s) memSheet(s.dataset.u, '', s.dataset.g); } });
 
 var _ddEnc40 = docData; docData = function (id) { return fsEnc(_ddEnc40(id)); };
 /* save your place at once when the app is closed, refreshed or hidden */

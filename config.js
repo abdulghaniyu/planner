@@ -8,3 +8,6 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "367017902848",
   appId: "1:367017902848:web:0ef6a40b9ec30fb694e9e5"
 };
+
+// Google Calendar: optional. You can also paste the client ID in the app's Settings.
+window.GOOGLE_CLIENT_ID = '';
