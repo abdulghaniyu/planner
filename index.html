@@ -296,14 +296,14 @@ body.vopen{overflow:hidden}
  <a href="#deen" data-p="deen"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Deen</a>
  <a href="#studies" data-p="studies"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5M22 9v6"/></svg>Studies</a>
  <a href="#library" data-p="library"><svg viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="M16.5 4.6l3.8-1 3.2 15.5-3.8.9z" transform="translate(-2.2 .6)"/></svg>Library</a>
+ <a href="#explore" data-p="explore"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Explore</a>
  <a href="#people" data-p="circles"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Community</a>
- <a href="#explore" data-p="explore" class="side"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Explore</a>
  <span class="navgrp">More</span>
  <a href="#money" data-p="money" class="side"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M6 10v4M18 10v4"/></svg>Money</a>
  <a href="#review" data-p="review" class="side"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Review</a>
  <a href="#ask" data-p="ask" class="side"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Ask</a>
  <a href="#settings" data-p="settings" class="side"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings and About</a>
- <button class="navmore" data-x="more" aria-label="More sections: Explore, Money, Review, Ask, Settings and About"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</button>
+ <button class="navmore" data-x="more" aria-label="More sections: Money, Review, Ask, Settings and About"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</button>
  <div class="sprog" id="sprog"></div>
 <button class="navt" id="themeBtn" data-act="theme" aria-label="Day or night look"><svg viewBox="0 0 24 24" id="themeIco"></svg><span id="themeTxt">Auto</span></button>
 </div></nav>
@@ -621,6 +621,7 @@ a.brw{text-decoration:none}
  <ul class="tl" id="habits"></ul>
  <form class="qa" id="hform" hidden style="margin-top:10px"><div class="in"><input id="newhab" placeholder="New habit" aria-label="New habit" autocomplete="off" style="padding-left:12px;background:var(--soft);min-height:44px;font-size:16px"><button class="btn p" style="min-height:44px">Add</button></div></form>
 </section>
+<section data-card="typing" class="card tyday" id="tyDay"></section>
 <section data-card="evening" class="card refl">
  <div class="ch" style="margin:0"><h2>Evening review</h2><span id="revDate"></span></div>
  <div class="stats" id="stats"></div>
@@ -718,7 +719,7 @@ audio{width:100%;margin-top:10px}
 .evr span{display:block;font-size:13px;color:var(--mute);font-weight:600}
 </style>
 <section class="page" id="p-deen">
-<header class="band deenb"><div class="hd">
+<header class="band deenb"><button class="hdtheme" data-act="theme" aria-label="Day or night look"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button><div class="hd">
  <div><small>Assalamu alaikum</small><h1 id="hijri">Deen</h1><p id="deenSub"></p></div>
  <div class="cd" id="cd"></div>
 </div></header>
@@ -833,7 +834,7 @@ audio{width:100%;margin-top:10px}
 @media(max-width:420px){.pick{grid-template-columns:90px minmax(0,1fr)}.pick img{width:90px}.op{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="page" id="p-explore">
-<header class="band expb"><canvas id="stars" aria-hidden="true"></canvas><div class="hd" style="padding-bottom:44px">
+<header class="band expb"><button class="hdtheme" data-act="theme" aria-label="Day or night look"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button><canvas id="stars" aria-hidden="true"></canvas><div class="hd" style="padding-bottom:44px">
  <small>Digital health, oncology and global health</small>
  <h1>Explore</h1>
  <p>New research, calls for abstracts and papers, funding and news. Books are in the Library.</p>
@@ -1685,7 +1686,7 @@ body.au main{padding-bottom:90px}
 </style>
 <!-- ================= LIBRARY ================= -->
 <section class="page" id="p-library">
-<header class="band libb lib2"><div class="hd">
+<header class="band libb lib2"><button class="hdtheme" data-act="theme" aria-label="Day or night look"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button><div class="hd">
  <small>Your reading room</small>
  <h1>Library</h1>
  <p id="libSum"></p>
@@ -1722,7 +1723,7 @@ body.au main{padding-bottom:90px}
 
 <!-- ================= STUDIES ================= -->
 <section class="page" id="p-studies">
-<header class="band stub"><svg class="bandart" viewBox="0 0 200 120" aria-hidden="true"><path d="M20 60l70-34 70 34-70 34z"/><path d="M48 74v26c0 8 20 16 42 16s42-8 42-16V74M160 60v34"/></svg><div class="hd">
+<header class="band stub"><button class="hdtheme" data-act="theme" aria-label="Day or night look"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button><svg class="bandart" viewBox="0 0 200 120" aria-hidden="true"><path d="M20 60l70-34 70 34-70 34z"/><path d="M48 74v26c0 8 20 16 42 16s42-8 42-16V74M160 60v34"/></svg><div class="hd">
  <small id="stSem"></small>
  <h1>Studies</h1>
  <p id="stSum"></p>
@@ -1735,7 +1736,7 @@ body.au main{padding-bottom:90px}
 
 <!-- ================= CIRCLES ================= -->
 <section class="page" id="p-circles">
-<header class="band circb"><svg class="bandart" viewBox="0 0 200 120" aria-hidden="true"><circle cx="70" cy="60" r="34"/><circle cx="120" cy="50" r="28"/><circle cx="160" cy="72" r="22"/><path d="M58 64h24M58 54h18M110 50h20M150 74h16"/></svg><div class="hd" style="padding-bottom:22px">
+<header class="band circb"><button class="hdtheme" data-act="theme" aria-label="Day or night look"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button><svg class="bandart" viewBox="0 0 200 120" aria-hidden="true"><circle cx="70" cy="60" r="34"/><circle cx="120" cy="50" r="28"/><circle cx="160" cy="72" r="22"/><path d="M58 64h24M58 54h18M110 50h20M150 74h16"/></svg><div class="hd" style="padding-bottom:22px">
  <small>Your people and groups</small>
  <h1>Community</h1>
  <p id="cirSum"></p>
@@ -1753,7 +1754,7 @@ body.au main{padding-bottom:90px}
 
 <!-- ================= MONEY ================= -->
 <section class="page" id="p-money">
-<header class="band monb"><svg class="bandart" viewBox="0 0 200 120" aria-hidden="true"><circle cx="150" cy="60" r="40"/><circle cx="150" cy="60" r="28"/><path d="M10 100l40-30 30 18 40-46 30 20M140 42v36M132 50h14a6 6 0 0 1 0 12h-12a6 6 0 0 0 0 12h16"/></svg><div class="hd" style="padding-bottom:46px">
+<header class="band monb"><button class="hdtheme" data-act="theme" aria-label="Day or night look"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button><svg class="bandart" viewBox="0 0 200 120" aria-hidden="true"><circle cx="150" cy="60" r="40"/><circle cx="150" cy="60" r="28"/><path d="M10 100l40-30 30 18 40-46 30 20M140 42v36M132 50h14a6 6 0 0 1 0 12h-12a6 6 0 0 0 0 12h16"/></svg><div class="hd" style="padding-bottom:46px">
  <small id="monMonth"></small>
  <h1>Money</h1>
  <p id="monSum"></p>
@@ -1784,7 +1785,7 @@ body.au main{padding-bottom:90px}
 
 <!-- ================= PEOPLE ================= -->
 <section class="page" id="p-people">
-<header class="band pplb"><svg class="bandart" viewBox="0 0 200 120" aria-hidden="true"><circle cx="60" cy="44" r="16"/><path d="M30 104a30 30 0 0 1 60 0"/><circle cx="120" cy="40" r="18"/><path d="M86 104a34 34 0 0 1 68 0"/><circle cx="170" cy="50" r="12"/><path d="M150 100a22 22 0 0 1 40-6"/></svg><div class="hd" style="padding-bottom:46px">
+<header class="band pplb"><button class="hdtheme" data-act="theme" aria-label="Day or night look"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button><svg class="bandart" viewBox="0 0 200 120" aria-hidden="true"><circle cx="60" cy="44" r="16"/><path d="M30 104a30 30 0 0 1 60 0"/><circle cx="120" cy="40" r="18"/><path d="M86 104a34 34 0 0 1 68 0"/><circle cx="170" cy="50" r="12"/><path d="M150 100a22 22 0 0 1 40-6"/></svg><div class="hd" style="padding-bottom:46px">
  <small>Your people and groups</small>
  <h1>Community</h1>
  <p id="pplSum"></p>
@@ -1902,7 +1903,7 @@ textarea.code{width:100%;min-height:90px;font:13px/1.4 "JetBrains Mono",ui-monos
 .rbanner{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:var(--soft);margin-bottom:14px;font-weight:700;font-size:14px}
 @media(min-width:900px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.bars{height:150px}}
 </style>
-<header class="band revb"><div class="hd">
+<header class="band revb"><button class="hdtheme" data-act="theme" aria-label="Day or night look"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button><div class="hd">
  <div><small>Look back, then plan ahead</small><h1>Review</h1><p id="revSub">Your week, month and year at a glance.</p></div>
 </div></header>
 <main>
@@ -2119,9 +2120,9 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 
 <div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 100px)"><span id="tmsg"></span><button id="tview" hidden style="border:0;background:var(--teal);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:800">View</button><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
 
-<script>window.HTMLV='37';</script>
-<script src="config.js?v=37"></script>
-<script src="app.js?v=37"></script>
+<script>window.HTMLV='38';</script>
+<script src="config.js?v=38"></script>
+<script src="app.js?v=38"></script>
 <div id="npop" class="npop" hidden role="alert"><button class="npb" data-act="npopGo"><i aria-hidden="true"></i><div><b></b><span></span></div></button><button class="npx" data-act="npopX" aria-label="Dismiss">&times;</button></div>
 <style>
 .npop{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;width:min(440px,calc(100% - 20px));display:flex;align-items:center;gap:4px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 34px #0004;transition:transform .3s ease;padding:4px}
@@ -2205,5 +2206,19 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 .tygc input:checked+span{background:var(--teal);border-color:var(--teal);color:#fff}.tygc input:focus-visible+span{outline:2px solid var(--acc)}
 .tychk{display:flex;gap:10px;align-items:center;margin:4px 0 14px;font-size:14px}.tychk input{width:20px;height:20px}
 .tyhist{border-bottom:1px solid var(--line);padding:10px 0}.tyhist summary{cursor:pointer;font-size:14px}.tyhist summary small{display:block;color:var(--mute);font-size:12px}.tyhist p{font-size:14.5px;line-height:1.6}
+
+/* v38 */
+#p-library .ltype{margin-top:18px}
+.tocit.cur{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc)}.tocit.cur span{font-weight:800}
+.tocsrc{margin:0 0 8px}
+.tydrow{display:flex;align-items:center;gap:12px;margin:2px 0 12px}
+.tyring.sm{width:48px;height:48px}
+.tydacts{display:flex;flex-wrap:wrap;gap:8px}.tydacts .btn{min-height:44px;flex:1 1 0;white-space:nowrap}
+.hdtheme{position:absolute;z-index:5;top:calc(env(safe-area-inset-top) + 10px);right:12px;width:40px;height:40px;border-radius:50%;border:1px solid #ffffff55;background:#00000033;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.hdtheme svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hdtheme:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(min-width:900px){.hdtheme{display:none}}
+@media(max-width:899px){.nav .in{grid-template-columns:repeat(7,minmax(0,1fr))!important;max-width:760px}.nav a,.navmore{font-size:10px!important;letter-spacing:-.45px;padding:0!important}}
+@media(max-width:380px){.nav a,.navmore{font-size:9.5px!important;letter-spacing:-.5px}.nav a svg,.navmore svg{width:21px!important;height:21px!important}}
 </style>
 </body></html>

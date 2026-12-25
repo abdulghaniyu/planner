@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '37';
+ var BUILD = '38';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
  if (tried === BUILD) return;
@@ -3313,7 +3313,7 @@ function sideProg() {
 }
 function newAll() { if (!NEWREADY) return; newToday(); if (page === 'library') renderLibrary(); if (page === 'money') renderMoney(); if (page === 'people') renderPeople(); if (page === 'studies' && typeof V28 !== 'undefined' && V28) renderStudies(); }
 function moreSheet() {
- const L = [['explore', 'Explore', 'Research, calls, news and saved items', '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'], ['money', 'Money', 'Spending, bills and savings', IC.money], ['review', 'Review', 'Your week, month and year', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['ask', 'Ask', 'Your planner assistant', '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/>'], ['settings', 'Settings and About', 'Sync, calendar, look, app version and who made it', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']];
+ const L = [['money', 'Money', 'Spending, bills and savings', IC.money], ['review', 'Review', 'Your week, month and year', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['ask', 'Ask', 'Your planner assistant', '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/>'], ['settings', 'Settings and About', 'Sync, calendar, look, app version and who made it', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']];
  sheet('More', `<div class="morel">${L.map(l => `<a href="#${l[0] === 'circles' ? 'people' : l[0]}" data-x="close" class="${page === l[0] || (l[0] === 'circles' && page === 'people') ? 'on' : ''}"><svg viewBox="0 0 24 24" class="i">${l[3]}</svg><span><b>${l[1]}</b><small>${l[2]}</small></span></a>`).join('')}<button type="button" data-act="theme" data-x="close" class="mtheme"><svg viewBox="0 0 24 24" class="i">${IC.moon}</svg><span><b>Day or night look</b><small>Now: ${esc(typeof themeMode === 'function' ? themeMode() : 'auto')}. Tap to switch</small></span></button></div>`, 'more');
 }
 
@@ -3421,7 +3421,7 @@ document.addEventListener('submit', e => {
 /* (old swipe handler removed in v37: the v34 handler below checks for a text selection) */
 addEventListener('resize', () => { if (RD.kind === 'pdf') { clearTimeout(RD.rz); RD.rz = setTimeout(pdfShow, 200); } });
 NEWREADY = true;
-newAll();
+/* the open page is drawn at the end of this file, once every part of the app has loaded */
 
 
 /* ===================== v26: steadier rendering, audio lectures, share cards, circles, health facts ===================== */
@@ -4575,9 +4575,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'37', date:'2026-12-25'};
+var APPV = {n:'38', date:'2026-12-25'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
  const a = ABOUT_DEF;
@@ -5325,4 +5325,157 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('change', e => { if (e.target && e.target.name === 'gp' && e.target.form && e.target.form.id === 'tyGoalF') e.target.form.elements.g.value = e.target.value; });
 
+/* ================= v38: cleaner PDF contents ================= */
+/* Uses the PDF's own contents, without the hidden Word bookmarks (such as _GoBack or OLE_LINK1) that many journal PDFs carry.
+   When a PDF has no contents of its own, headings are found from the size of the text. The result always belongs to the book that is open. */
+const TOC_JUNK = /^(_|ole_link|_hlk|_ref|_toc|_gob|bm_|bookmark\s*\d*$|untitled$|page\s*\d+$|blank$)/i;
+pdfOutline = async function (b) {
+ const pdf = RD.pdf; RD.outlineSrc = '';
+ const same = () => RD.b === b && RD.pdf === pdf;
+ try {
+  const ol = await pdf.getOutline(); if (!same()) return;
+  let n = 0;
+  const res = async (items, lv) => {
+   const out = [];
+   for (const it of items || []) {
+    if (n++ > 500) break;
+    const t = String(it.title || '').replace(/\s+/g, ' ').trim();
+    let pg = null;
+    try { let d = it.dest; if (typeof d === 'string') d = await pdf.getDestination(d); if (Array.isArray(d) && d[0] != null) pg = (typeof d[0] === 'object' ? await pdf.getPageIndex(d[0]) : +d[0]) + 1; } catch (e) {}
+    if (pg && (pg < 1 || pg > pdf.numPages)) pg = null;
+    const kids = it.items && it.items.length && lv < 3 ? await res(it.items, lv + 1) : [];
+    if (!t || t.length < 2 || TOC_JUNK.test(t) || /^[\d\s.\-]+$/.test(t)) { out.push(...kids); continue; }
+    if (!pg && !kids.length) continue;
+    out.push({t, pg, lv, kids});
+   }
+   return out;
+  };
+  let o = ol && ol.length ? await res(ol, 0) : [];
+  const seen = new Set(), dd = arr => arr.filter(x => { const k = x.t.toLowerCase() + '|' + x.pg; if (seen.has(k)) return false; seen.add(k); x.kids = dd(x.kids); return true; });
+  o = dd(o);
+  if (!same()) return;
+  if (o.length) { RD.outline = o; RD.outlineSrc = 'pdf'; return; }
+  const h = await pdfHeadings(pdf); if (!same()) return;
+  RD.outline = h; RD.outlineSrc = h.length ? 'text' : '';
+ } catch (e) { if (same()) { RD.outline = []; RD.outlineSrc = ''; } }
+};
+async function pdfHeadings(pdf) {
+ const N = Math.min(pdf.numPages, 80), lines = [], wt = {};
+ for (let p = 1; p <= N; p++) {
+  if (RD.pdf !== pdf) return [];
+  let tc; try { tc = await (await pdf.getPage(p)).getTextContent(); } catch (e) { continue; }
+  const rows = new Map();
+  for (const it of tc.items) {
+   const s = it.str; if (!s || !s.trim() || !it.transform) continue;
+   const t = it.transform, fs = Math.round(Math.hypot(t[2], t[3]) * 2) / 2; if (!fs) continue;
+   wt[fs] = (wt[fs] || 0) + s.length;
+   const y = Math.round(t[5] / 2) * 2, k = y + '|' + fs;
+   const r = rows.get(k) || {p, y, fs, parts:[]}; r.parts.push([t[4], s]); rows.set(k, r);
+  }
+  [...rows.values()].sort((a, b) => b.y - a.y).forEach(r => { r.text = r.parts.sort((a, b) => a[0] - b[0]).map(x => x[1]).join('').replace(/\s+/g, ' ').trim(); lines.push(r); });
+ }
+ const body = +Object.entries(wt).sort((a, b) => b[1] - a[1])[0]?.[0] || 0; if (!body) return [];
+ const cnt = {}; lines.forEach(l => { const k = l.text.toLowerCase(); cnt[k] = (cnt[k] || new Set()).add(l.p); });
+ let H = lines.filter(l => l.fs >= body * 1.18 && l.text.length >= 3 && l.text.length <= 110 && /[A-Za-z]{2}/.test(l.text) && !/^(page\s*)?\d+(\s*of\s*\d+)?$/i.test(l.text) && cnt[l.text.toLowerCase()].size < 3 && !/^(https?:|www\.|doi|©|copyright)/i.test(l.text));
+ const out = [];
+ H.forEach(l => {
+  const prev = out[out.length - 1];
+  if (prev && prev.p === l.p && prev.fs === l.fs && prev.y - l.y < l.fs * 1.8 && prev.t.length + l.text.length < 140) { prev.t += ' ' + l.text; prev.y = l.y; return; }
+  out.push({t:l.text, p:l.p, fs:l.fs, y:l.y});
+ });
+ if (out.length < 2) return [];
+ const big = Math.max(...out.map(x => x.fs));
+ return out.slice(0, 60).map(x => ({t:x.t, pg:x.p, lv:x.fs >= Math.max(body * 1.5, big * 0.9) ? 0 : 1, kids:[]}));
+}
+tocSheet = function () {
+ const b = RD.b; if (!b) return;
+ if (RD.kind === 'pdf') {
+  const O = RD.outline;
+  const flat = []; const walk = a => (a || []).forEach(x => { flat.push(x); walk(x.kids); }); walk(O);
+  let cur = null; flat.forEach(x => { if (x.pg && x.pg <= RD.pg && (!cur || x.pg >= cur.pg)) cur = x; });
+  const row = it => `<button class="tocit lv${it.lv}${it === cur ? ' cur' : ''}" data-x="tocGo" data-p="${it.pg || ''}" ${it.pg ? '' : 'disabled'}><span>${esc(it.t)}</span><small>${it.pg || ''}</small></button>${(it.kids || []).map(row).join('')}`;
+  const note = RD.outlineSrc === 'text' ? '<p class="note tocsrc">This PDF has no contents of its own. These headings were found in the text.</p>' : '';
+  sheet('Contents', `${O === null ? '<p class="loading">Reading the contents</p>' : O.length ? note + `<div class="toc">${O.map(row).join('')}</div>` : `<p class="note" style="margin:0">This PDF has no contents or clear headings. Jump to a page instead.</p>`}<form id="pgGoF" class="row" style="gap:8px;margin-top:12px"><input name="p" type="number" min="1" max="${RD.n}" placeholder="Page (1 to ${RD.n})" inputmode="numeric" style="flex:1"><button class="btn">Go</button></form>`, 'tocsheet');
+  if (O === null) setTimeout(() => { if ($('#xsheet.tocsheet') && RD.outline !== null) tocSheet(); else if ($('#xsheet.tocsheet')) setTimeout(() => { if ($('#xsheet.tocsheet')) tocSheet(); }, 1200); }, 900);
+  const c = $('#xsheet .tocit.cur'); if (c) c.scrollIntoView({block:'center'});
+ } else if (RD.kind === 'epub') {
+  RD.ep.loaded.navigation.then(nav => {
+   const row = (it, lv) => `<button class="tocit lv${lv}" data-x="tocHref" data-h="${esc(it.href)}"><span>${esc((it.label || '').trim())}</span></button>${(it.subitems || []).map(s => row(s, lv + 1)).join('')}`;
+   sheet('Contents', nav.toc && nav.toc.length ? `<div class="toc">${nav.toc.map(t => row(t, 0)).join('')}</div>` : '<p class="note">This book has no table of contents.</p>', 'tocsheet');
+  }).catch(() => sheet('Contents', '<p class="note">Could not read the contents.</p>'));
+ }
+};
+
+/* ================= v38: typing and writing grow the baobab ================= */
+/* 2 points for every 50 words typed or written (up to 40 a day), plus 10 for reaching the daily word goal. */
+function tyXP(k) {
+ const T = S.settings.typing, d = T && T.log && T.log[k]; if (!d || !d.w) return 0;
+ const g = Math.max(50, +T.goal || 300);
+ return Math.min(40, Math.floor(d.w / 50) * 2) + (d.w >= g ? 10 : 0);
+}
+const DK38 = new WeakMap();
+function dKey38(D) {
+ if (!D || typeof D !== 'object') return null;
+ let k = DK38.get(D); if (k && S.days[k] === D) return k;
+ for (const kk in S.days) { const v = S.days[kk]; if (v && typeof v === 'object') DK38.set(v, kk); }
+ k = DK38.get(D); return k && S.days[k] === D ? k : null;
+}
+var _dx38 = dayXP; dayXP = function (D) { let x = _dx38(D); const k = dKey38(D); if (k) x += tyXP(k); return x; };
+var _tot38 = totals; totals = function () {
+ const t = _tot38(), L = (S.settings.typing && S.settings.typing.log) || {};
+ let extra = 0; Object.keys(L).forEach(k => { if (!S.days[k]) extra += tyXP(k); });
+ if (!extra) return t;
+ const xp = t.xp + extra; let lvl = 1; while (need(lvl + 1) <= xp) lvl++;
+ return {xp, lvl, cur:xp - need(lvl), next:need(lvl + 1) - need(lvl)};
+};
+var _gc38 = growCard; growCard = function () {
+ _gc38.apply(this, arguments);
+ const p = $('#growBody .xphow p');
+ if (p && !p.dataset.ty) { p.dataset.ty = '1'; p.textContent = p.textContent.replace('and 2 for telling the app how a task felt.', '2 for telling the app how a task felt, and 2 for every 50 words you type or write (up to 40 a day) plus 10 for reaching your daily word goal.'); }
+};
+/* a habit such as "Write 300 words" ticks itself when today's typing and writing reach that number */
+function tyHabits() {
+ const tot = tyDay().w; if (!tot) return false;
+ const k = todayKey(), D = day(k); D.habits = D.habits || {}; let ch = [];
+ (S.settings.habits || []).forEach(h => {
+  const nm = String(h.name || ''); if (!/writ|typ/i.test(nm)) return;
+  const m = nm.replace(/(\d),(\d)/g, '$1$2').match(/(\d+(?:\.\d+)?)\s*(k)?\s*words?\b/i); if (!m) return;
+  const N = Math.round(+m[1] * (m[2] ? 1000 : 1));
+  if (N > 0 && tot >= N && !D.habits[h.id]) { D.habits[h.id] = true; ch.push(nm); }
+ });
+ if (ch.length) { touch('d' + k); toast('Habit done: ' + ch[0]); }
+ return ch.length > 0;
+}
+/* ---------- the Today card ---------- */
+function tyDayCard() {
+ const el = $('#tyDay'); if (!el) return;
+ const s = tyS(), d = tyDay(), g = s.goal, pc = Math.min(1, d.w / g), C = 2 * Math.PI * 20, st = tyStreak(), pts = tyXP(todayKey());
+ el.innerHTML = `<div class="ch"><h2>Typing and writing</h2><span>${pc >= 1 ? 'Goal reached' : d.w ? Math.max(0, g - d.w).toLocaleString() + ' words to go' : g.toLocaleString() + ' words a day'}</span></div>
+ <div class="tydrow"><svg viewBox="0 0 48 48" class="tyring sm" aria-hidden="true"><circle cx="24" cy="24" r="20" class="tr"></circle><circle cx="24" cy="24" r="20" class="fg${pc >= 1 ? ' done' : ''}" stroke-dasharray="${(pc * C).toFixed(1)} ${C.toFixed(1)}"></circle></svg>
+ <div class="tyhd"><b>${d.w.toLocaleString()} <small>of ${g.toLocaleString()} words today</small></b><span>${st ? st + '-day streak' : 'Start a streak today'}${pts ? ' · +' + pts + ' points' : ' · 2 points every 50 words'}</span></div></div>
+ <div class="tydacts"><button class="btn sm p" data-x="tyPaper">Type a paper</button><button class="btn sm" data-x="tyWrite">Write</button><button class="btn sm" data-x="tyOwn">My text</button></div>`;
+}
+if (Array.isArray(TODAY_CARDS) && !TODAY_CARDS.some(c => c[0] === 'typing')) { const i = TODAY_CARDS.findIndex(c => c[0] === 'habits'); TODAY_CARDS.splice(i < 0 ? TODAY_CARDS.length : i + 1, 0, ['typing', 'Typing and writing']); }
+var _nt38 = newToday; newToday = function () { _nt38.apply(this, arguments); try { tyDayCard(); } catch (e) { console.error('typing today', e); } };
+var _tl38 = tyLog; tyLog = function () {
+ _tl38.apply(this, arguments);
+ let habit = false; try { habit = tyHabits(); } catch (e) { console.error('typing habit', e); }
+ try { tyDayCard(); growCard(); } catch (e) {}
+ TY.needAll = TY.needAll || habit;
+};
+var _tc38 = tyClose; tyClose = function (fromPop) { _tc38(fromPop); if (TY.needAll) { TY.needAll = false; try { renderAll(); } catch (e) {} } };
+
+/* ================= v38: Explore on the bar, day and night button on every page ================= */
+{ const i = SIDEP.indexOf('explore'); if (i >= 0) SIDEP.splice(i, 1); }
+function hdThemeSync() {
+ const md = themeMode(), name = md === 'auto' ? 'Auto' : md === 'day' ? 'Day' : 'Night';
+ $$('.hdtheme').forEach(b => { const s = b.querySelector('svg'); if (s && s.dataset.md !== md) { s.innerHTML = ICO[md]; s.dataset.md = md; } b.setAttribute('aria-label', 'Look: ' + name + '. Tap to change.'); b.title = 'Look: ' + name; });
+}
+var _at38 = applyTheme; applyTheme = function () { _at38.apply(this, arguments); try { hdThemeSync(); } catch (e) {} };
+hdThemeSync();
+
+/* save your place at once when the app is closed, refreshed or hidden */
+(() => { const now = () => { try { if (RD.b) { clearTimeout(RD.sv); touch('settings'); } } catch (e) {} }; addEventListener('pagehide', now); document.addEventListener('visibilitychange', () => { if (document.hidden) now(); }); })();
+/* draw the open page now that every part of the app has loaded (drawing it earlier, with older code, left the Library blank after a refresh) */
+try { newAll(); } catch (e) { console.error('render', e); }
 })();
