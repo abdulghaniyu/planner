@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '35';
+ var BUILD = '37';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
  if (tried === BUILD) return;
@@ -3418,7 +3418,7 @@ document.addEventListener('submit', e => {
   case 'shF': shareText(v('txt'), v('to')); closeSheet(); return;
  }
 });
-(function swipeRd() { let x0 = null; const el = () => $('#rdBody'); document.addEventListener('touchstart', e => { if ($('#reader').hidden || RD.kind !== 'pdf' || !el().contains(e.target) || e.touches.length > 1) { x0 = null; return; } x0 = e.touches[0].clientX; }, {passive:true}); document.addEventListener('touchend', e => { if (x0 == null || RD.kind !== 'pdf') return; const w = $('#pdfWrap'); if (w && w.scrollWidth > w.clientWidth + 4) { x0 = null; return; } const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 60) rdGo(dx < 0 ? 1 : -1); }, {passive:true}); })();
+/* (old swipe handler removed in v37: the v34 handler below checks for a text selection) */
 addEventListener('resize', () => { if (RD.kind === 'pdf') { clearTimeout(RD.rz); RD.rz = setTimeout(pdfShow, 200); } });
 NEWREADY = true;
 newAll();
@@ -4575,9 +4575,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'35', date:'2026-12-24'};
+var APPV = {n:'37', date:'2026-12-25'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
  const a = ABOUT_DEF;
@@ -4706,7 +4706,7 @@ function libRender34() {
  $('#libSort').value = LV.sort;
  const F = libSort(L.filter(b => (LIB.st === 'all' || b.st === LIB.st) && (LIB.cat === 'all' || b.cat === LIB.cat)));
  let h;
- if (!L.length) h = `<div class="lempty">${icon('book')}<p><b>Start your library.</b> Upload a PDF or EPUB, find a free book, or add one by title. Your place, highlights and notes are kept for every book.</p><div class="row" style="justify-content:center;gap:8px"><label class="btn sm p">${icon('upload')} Upload<input type="file" class="libFile2" accept=".pdf,.epub,application/pdf,application/epub+zip" multiple hidden></label><button class="btn sm" data-x="libFindOpen">${icon('srch')} Find free books</button></div></div>`;
+ if (!L.length) h = `<div class="lempty">${icon('book')}<p><b>Start your library.</b> Upload a PDF or EPUB, find a free book, or add one by title. Your place, highlights and notes are kept for every book.</p><div class="row lerow"><label class="btn sm p">${icon('upload')} Upload<input type="file" class="libFile2" accept=".pdf,.epub,application/pdf,application/epub+zip" multiple hidden></label><button class="btn sm" data-x="libFindOpen">${icon('srch')} Find free books</button></div></div>`;
  else if (!F.length) h = '<p class="empty">No books here yet.</p>';
  else h = LV.view === 'list' ? `<div class="bklist">${F.map(bkRow).join('')}</div>` : `<div class="bkgrid">${F.map(bkTile).join('')}</div>`;
  $('#libShelf').innerHTML = h;
@@ -4743,7 +4743,6 @@ openPDF = async function (b, blob) {
  RD.kind = 'pdf'; RD.n = RD.pdf.numPages; RD.pg = Math.min(Math.max(1, b.pg || 1), RD.n); RD.lastPg = RD.pg;
  $('#rdBody').innerHTML = '<div class="pdfwrap" id="pdfWrap"><div class="pdfpage" id="pdfPage"><canvas id="rdCanvas"></canvas><div class="hlLayer" id="hlLayer"></div><div class="textLayer" id="txtLayer"></div></div></div>';
  $('#rdNav').hidden = false; rdTools(true);
- const rg = $('#rdRange'); rg.min = 1; rg.max = RD.n; rg.value = RD.pg;
  await pdfShow();
  if (b.pg > 1) toast(`Picking up at page ${RD.pg} of ${RD.n}`);
  RD.outline = null; pdfOutline(b);
@@ -4768,7 +4767,7 @@ pdfShow = async function () {
  cv.width = off.width; cv.height = off.height; cv.style.width = W2 + 'px'; cv.style.height = H2 + 'px'; cv.getContext('2d').drawImage(off, 0, 0);
  pg.style.width = W2 + 'px'; pg.style.height = H2 + 'px';
  const tl = $('#txtLayer'); tl.innerHTML = ''; tl.style.setProperty('--scale-factor', sc);
- try { const tc = await page.getTextContent(); if (tok !== RD.tok) return; const task = window.pdfjsLib.renderTextLayer({textContentSource:tc, container:tl, viewport:vpCss, textDivs:[]}); await task.promise; RD.hasText = tc.items.length > 0; } catch (e) { RD.hasText = false; }
+ try { const tc = await page.getTextContent(); if (tok !== RD.tok) return; const task = window.pdfjsLib.renderTextLayer({textContentSource:tc, container:tl, viewport:vpCss, textDivs:[]}); await task.promise; const eoc = document.createElement('div'); eoc.className = 'endOfContent'; tl.appendChild(eoc); RD.hasText = tc.items.length > 0; } catch (e) { RD.hasText = false; }
  if (tok !== RD.tok) return;
  hlDraw(); wrap.scrollTop = 0; wrap.scrollLeft = 0; rdProg(RD.pg, RD.n);
  RD.pdf.getPage(Math.min(RD.n, RD.pg + 1)).catch(() => {});
@@ -4784,7 +4783,6 @@ rdProg = function (p, n, pct) {
  const label = n ? `Page ${p} of ${n}` : (RD.locN ? `${RD.locI || 1} of ${RD.locN}` : '') + (b.pct ? (RD.locN ? ' · ' : '') + b.pct + '%' : '');
  $('#rdInfo').textContent = label + (n && minsLeft(b) ? ' · ' + minsLeft(b) : '');
  $('#rdBar i').style.width = Math.min(100, b.pct || 0) + '%';
- const rg = $('#rdRange'); if (rg && n && document.activeElement !== rg) rg.value = p;
  $('#rdPrev').disabled = n ? p <= 1 : false; $('#rdNext').disabled = n ? p >= n : false;
  // pages read today (forward moves only)
  if (n && RD.lastPg && p === RD.lastPg + 1) logRead(1, 0);
@@ -4804,13 +4802,13 @@ openEPUB = async function (b, blob) {
  } catch (e) { if (RD.b === b) $('#rdBody').innerHTML = '<div class="rdmsg"><p>Could not open this EPUB. The file may be damaged, or the reader could not load.</p></div>'; return; }
  if (RD.b !== b) return;
  RD.kind = 'epub'; $('#rdNav').hidden = false; rdTools(true); RD.locN = 0;
- $('#rdRange').min = 0; $('#rdRange').max = 100; $('#rdRange').value = b.pct || 0;
+ 
  (b.hl || []).filter(h => h.cfi).forEach(h => { try { RD.rend.annotations.highlight(h.cfi, {id:h.id}, () => hlEdit(h.id), 'ehl', {fill:hlc(h.c), 'fill-opacity':'0.38', 'mix-blend-mode':'multiply'}); } catch (e) {} });
  RD.rend.on('relocated', loc => {
   if (RD.b !== b || !loc || !loc.start) return; b.cfi = loc.start.cfi; const L = RD.ep.locations;
   if (L && L.length()) { RD.locN = L.length(); RD.locI = L.locationFromCfi(loc.start.cfi) + 1; const prevI = RD.lastLoc || 0; if (RD.locI === prevI + 1) logRead(1, 0); RD.lastLoc = RD.locI; }
   rdProg(0, 0, L && L.length() ? Math.round(100 * L.percentageFromCfi(loc.start.cfi)) : b.pct || 0);
-  const rg = $('#rdRange'); if (document.activeElement !== rg) rg.value = b.pct || 0;
+
   $('#rdMark').classList.toggle('on', (b.bm || []).some(x => x.cfi === b.cfi));
  });
  RD.rend.on('selected', (cfi, contents) => { RD.epSel = {cfi, contents}; RD.ep.getRange(cfi).then(r => { RD.epSel.text = r ? r.toString() : ''; selBar(null, true); }).catch(() => {}); });
@@ -4926,9 +4924,7 @@ document.addEventListener('click', e => {
   const sel = getSelection(); if (sel && !sel.isCollapsed) return;
   const pg = $('#pdfPage'), R = pg.getBoundingClientRect(), x = (e.clientX - R.left) / R.width, y = (e.clientY - R.top) / R.height;
   const hit = (RD.b.hl || []).find(h => h.pg === RD.pg && (h.r || []).some(r => x >= r[0] && x <= r[0] + r[2] && y >= r[1] - 0.004 && y <= r[1] + r[3] + 0.004));
-  if (hit) { hlEdit(hit.id); return; }
-  const W = window.innerWidth, cx = e.clientX;
-  if (cx < W * 0.22) rdGo(-1); else if (cx > W * 0.78) rdGo(1); else $('#reader').classList.toggle('immersive');
+  if (hit) hlEdit(hit.id);
   return;
  }
  if (!b) return;
@@ -5014,5 +5010,319 @@ V34 = true;
 if (page === 'library') renderLibrary();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.chat && CIRC.list.some(c => c.id === ev.data.chat)) chatOpen(ev.data.chat); });
+
+/* ================= v37: clean text selection in the PDF reader ================= */
+/* pdf.js keeps an "end of content" block at the end of the text layer. While a selection is being made it is moved
+   next to the moving end of the selection, so dragging between lines selects only what the finger or mouse covers,
+   instead of jumping to the whole page. This is the same method pdf.js's own viewer uses. */
+(() => {
+ let prev = null;
+ const tlNow = () => { const t = $('#txtLayer'); return t && !$('#reader').hidden ? t : null; };
+ const reset = tl => { const e = tl.querySelector('.endOfContent'); if (e) { if (e !== tl.lastChild) tl.appendChild(e); e.style.width = ''; e.style.height = ''; } tl.classList.remove('selecting'); };
+ document.addEventListener('pointerdown', e => { const tl = tlNow(); if (tl && e.target && e.target.closest && e.target.closest('#txtLayer')) tl.classList.add('selecting'); }, true);
+ const up = () => { const tl = tlNow(); if (!tl) return; const s = getSelection(); if (!s || s.isCollapsed) { reset(tl); prev = null; } };
+ document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
+ document.addEventListener('selectionchange', () => {
+  const tl = tlNow(); if (!tl) return;
+  const s = getSelection();
+  if (!s || !s.rangeCount || s.isCollapsed) { reset(tl); prev = null; return; }
+  const r = s.getRangeAt(0);
+  let inside = false; try { inside = r.intersectsNode(tl); } catch (e) {}
+  if (!inside) { reset(tl); prev = null; return; }
+  tl.classList.add('selecting');
+  let modStart = false;
+  try { modStart = !!prev && (r.compareBoundaryPoints(Range.END_TO_END, prev) === 0 || r.compareBoundaryPoints(Range.START_TO_END, prev) === 0); } catch (e) {}
+  let a = modStart ? r.startContainer : r.endContainer; if (a && a.nodeType === 3) a = a.parentNode;
+  const eoc = tl.querySelector('.endOfContent');
+  if (a && eoc && a !== eoc && a !== tl && a.parentElement && tl.contains(a)) {
+   eoc.style.width = tl.style.width; eoc.style.height = tl.style.height;
+   const ref = modStart ? a : a.nextSibling;
+   if (ref !== eoc && eoc.nextSibling !== ref) a.parentElement.insertBefore(eoc, ref);
+  }
+  prev = r.cloneRange();
+ });
+})();
+
+/* ================= v37: typing and writing practice ================= */
+/* Read an abstract from your own research topics, type it to build speed and accuracy, then write a short summary.
+   Speed is counted the usual way: five typed characters make one word. */
+var TY = {st:null};
+function tyS() {
+ const s = S.settings.typing = S.settings.typing && typeof S.settings.typing === 'object' ? S.settings.typing : {};
+ s.goal = Math.max(50, Math.min(10000, +s.goal || 300)); s.log = s.log && typeof s.log === 'object' ? s.log : {};
+ s.hist = Array.isArray(s.hist) ? s.hist : []; s.used = Array.isArray(s.used) ? s.used : []; return s;
+}
+const tyDay = k => tyS().log[k || todayKey()] || {w:0, t:0, n:0};
+function tyStreak() { const L = tyS().log, d = new Date(); let n = 0; if (!(L[key(d)] && L[key(d)].w > 0)) d.setDate(d.getDate() - 1); while (L[key(d)] && L[key(d)].w > 0 && n < 4000) { n++; d.setDate(d.getDate() - 1); } return n; }
+const tyBest = () => tyS().hist.filter(h => h.m === 'type' && h.wpm).reduce((m, h) => Math.max(m, h.wpm), 0);
+const tyWords = t => { const m = String(t || '').trim().match(/\S+/g); return m ? m.length : 0; };
+function tyClean(s) {
+ return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[\u2018\u2019\u201a\u2032\u0060\u00b4]/g, "'").replace(/[\u201c\u201d\u201e\u2033]/g, '"').replace(/[\u2010-\u2015\u2212]/g, '-')
+  .replace(/\u2026/g, '...').replace(/\u00b1/g, '+/-').replace(/\u2265/g, '>=').replace(/\u2264/g, '<=').replace(/\u00d7/g, 'x')
+  .replace(/[\u00b5\u03bc]/g, 'u').replace(/\u00b0/g, ' degrees ').replace(/\u03b1/g, 'alpha').replace(/\u03b2/g, 'beta').replace(/\u2044/g, '/')
+  .replace(/[^\x20-\x7e]/g, ' ').replace(/\s+/g, ' ').replace(/\s+([,.;:)])/g, '$1').trim();
+}
+/* practice passages written for this app, used when there is no connection or no research topic */
+const TY_OWN = [
+ {t:'Why reading every day matters', ab:'Reading a little every day builds knowledge faster than reading a lot once a week. Short, regular sessions help the brain connect new ideas with what it already knows. A useful habit is to read one abstract each morning, note the main finding in one sentence, and ask how it could change your own work. Over a year, that small habit adds up to hundreds of papers and a clearer view of your field.'},
+ {t:'Typing as a research skill', ab:'Researchers spend many hours writing proposals, papers, emails and notes. Typing quickly and accurately saves that time for thinking. Good typing depends on rhythm more than speed: keep your eyes on the text, press each key with the nearest finger, and correct mistakes as soon as you make them. Speed comes naturally once accuracy is steady above ninety five percent.'},
+ {t:'Writing in plain language', ab:'Clear writing uses short sentences, familiar words and one idea per paragraph. Readers should understand the main point after the first sentence. Replace long phrases with simple ones, prefer the active voice, and define every abbreviation the first time you use it. When a draft feels hard to read, read it aloud and cut the words you stumble over.'},
+ {t:'Planning a study session', ab:'A focused study session starts with one clear goal, such as finishing a methods section or reading two papers. Put your phone away, set a timer for forty five minutes, and take a short break when it ends. Write down what you finished and the next small step before you stop. That note makes it easy to begin again tomorrow without losing momentum.'},
+ {t:'Health information on the internet', ab:'Many people look for health information online before they speak with a nurse or doctor. Good sources explain who wrote the content, when it was last updated and what evidence supports it. Patients may need help judging which websites to trust, especially when the information is not in their first language. Nurses can point patients to reliable sources and talk through what they have read.'},
+ {t:'Small habits and big goals', ab:'Large goals, such as writing a dissertation, are easier to reach when they are broken into daily actions. Writing three hundred words a day produces more than one hundred thousand words in a year. The aim is not a perfect page each day but a steady routine. Track what you do, celebrate small progress and adjust the plan when life gets busy.'}
+];
+const TY_PROMPTS = [
+ 'Explain the main idea of your research to a friend who is not a researcher. Use plain words and one example.',
+ 'Describe a problem you saw in practice or in your community, and one question research could ask about it.',
+ 'Write about a paper you read recently: what did it find, and do you trust the result? Why?',
+ 'What is one barrier people face when using health technology, and how could a nurse help remove it?',
+ 'Plan your next week of work: what must be finished, what can wait, and what will you say no to?',
+ 'Write a short email to your advisor summarising your progress this week and one question you have.',
+ 'Choose one method you know well and explain when it is the right choice and when it is not.'
+];
+async function tyPaper(fresh) {
+ const s = tyS();
+ if (!fresh && s.cur && s.cur.d === todayKey() && s.cur.p && s.cur.p.ab && !s.cur.done) return s.cur.p;
+ const tops = ((CUST().topics || []).filter(t => t && t.q)).sort(() => Math.random() - 0.5);
+ for (const t of tops.slice(0, 3)) {
+  try {
+   const j = await getJSON(EU + 'esearch.fcgi?db=pubmed&retmode=json&sort=relevance&retmax=60&term=' + encodeURIComponent('(' + t.q + ') AND hasabstract AND english[la]' + PM_NOT));
+   const ids = ((j.esearchresult || {}).idlist || []).filter(id => !s.used.includes(String(id))).sort(() => Math.random() - 0.5).slice(0, 5);
+   if (!ids.length) continue;
+   const r = await fetch(EU + 'efetch.fcgi?db=pubmed&retmode=xml&id=' + ids.join(',')); if (!r.ok) continue;
+   const x = new DOMParser().parseFromString(await r.text(), 'text/xml');
+   for (const a of x.querySelectorAll('PubmedArticle')) {
+    const g = q => ((a.querySelector(q) || {}).textContent || '').trim();
+    const ab = tyClean([...a.querySelectorAll('Abstract > AbstractText')].map(n => n.textContent).join(' '));
+    const n = tyWords(ab); if (n < 70 || n > 420) continue;
+    const pmid = g('MedlineCitation > PMID'); if (!pmid) continue;
+    const au = [...a.querySelectorAll('AuthorList > Author')].slice(0, 3).map(z => (((z.querySelector('LastName') || {}).textContent || '') + ' ' + ((z.querySelector('Initials') || {}).textContent || '')).trim()).filter(Boolean).join(', ');
+    const p = {id:pmid, t:tyClean(g('ArticleTitle')).replace(/\.$/, ''), j:g('Journal > Title'), y:g('JournalIssue PubDate Year') || (g('JournalIssue PubDate MedlineDate').match(/\d{4}/) || [''])[0], au, ab, topic:t.name || '', url:'https://pubmed.ncbi.nlm.nih.gov/' + pmid + '/'};
+    s.used.push(pmid); s.used = s.used.slice(-300); s.cur = {d:todayKey(), p}; touch('settings'); return p;
+   }
+  } catch (e) {}
+ }
+ const used = s.usedOwn = Array.isArray(s.usedOwn) ? s.usedOwn : [];
+ let i = TY_OWN.findIndex((o, k) => !used.includes(k)); if (i < 0) { s.usedOwn = []; i = Math.floor(Math.random() * TY_OWN.length); }
+ s.usedOwn.push(i);
+ return {id:'own' + i, t:TY_OWN[i].t, j:'Practice passage', y:'', au:'', ab:TY_OWN[i].ab, topic:'', url:'', own:true};
+}
+/* ---------- the practice card in the Library ---------- */
+function typingCard() {
+ const el = $('#libType'); if (!el) return;
+ const s = tyS(), d = tyDay(), g = s.goal, pc = Math.min(1, d.w / g), C = 2 * Math.PI * 26, st = tyStreak(), best = tyBest();
+ const days = []; for (let k = 6; k >= 0; k--) { const x = new Date(); x.setDate(x.getDate() - k); const kk = key(x); days.push([kk, (s.log[kk] || {}).w || 0]); }
+ const mx = Math.max(g, ...days.map(z => z[1]));
+ el.innerHTML = `<div class="lsec"><h2>Typing and writing</h2><div class="tylinks"><button class="linkb" data-x="tyHist">Writing</button><button class="linkb" data-x="tyGoal">Goal</button></div></div>
+ <div class="tyhead"><svg viewBox="0 0 64 64" class="tyring" aria-hidden="true"><circle cx="32" cy="32" r="26" class="tr"></circle><circle cx="32" cy="32" r="26" class="fg${pc >= 1 ? ' done' : ''}" stroke-dasharray="${(pc * C).toFixed(1)} ${C.toFixed(1)}"></circle></svg>
+ <div class="tyhd"><b>${d.w.toLocaleString()} <small>of ${g.toLocaleString()} words today</small></b><span>${st ? st + (st === 1 ? '-day streak' : '-day streak') : 'Start a streak today'}${best ? ' · best ' + best + ' wpm' : ''}</span></div></div>
+ <div class="tyacts"><button class="tyact p" data-x="tyPaper"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"></rect><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"></path></svg><span><b>Type a paper</b><small>Read, then type an abstract</small></span></button>
+ <button class="tyact" data-x="tyWrite"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M4 20h7M14.5 4.5l5 5L10 19H5v-5z"></path></svg><span><b>Write</b><small>Answer a prompt</small></span></button>
+ <button class="tyact" data-x="tyOwn"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M8 4h8a2 2 0 0 1 2 2v14l-6-3-6 3V6a2 2 0 0 1 2-2z"></path></svg><span><b>My text</b><small>Paste and type it</small></span></button></div>
+ <div class="tyweek" aria-label="Words typed and written in the last 7 days">${days.map(z => `<span title="${esc(niceDay(z[0]))}: ${z[1]} words"><i style="height:${Math.max(4, Math.round(z[1] / mx * 100))}%" class="${z[1] >= g ? 'met' : z[1] ? 'on' : ''}"></i><small>${fromKey(z[0]).toLocaleDateString('en-US', {weekday:'narrow'})}</small></span>`).join('')}</div>`;
+}
+var _rl37 = renderLibrary; renderLibrary = function () { _rl37.apply(this, arguments); try { typingCard(); } catch (e) { console.error('typing card', e); } };
+function tyGoalSheet() {
+ const s = tyS();
+ sheet('Typing and writing goal', `<form id="tyGoalF" class="xform"><div class="tygoals">${[300, 500, 1000, 2000, 3000].map(v => `<label class="tygc"><input type="radio" name="gp" value="${v}"${s.goal === v ? ' checked' : ''}><span>${v.toLocaleString()} words</span></label>`).join('')}</div>
+ <label class="xlab">Or your own number of words a day<input name="g" type="number" min="50" max="10000" step="50" value="${s.goal}" inputmode="numeric"></label>
+ <label class="tychk"><input type="checkbox" name="nc"${s.nocase ? ' checked' : ''}> Ignore capital letters while typing</label>
+ <button class="btn p wide">Save</button></form>`);
+}
+/* ---------- the practice screen ---------- */
+function tyShell() {
+ const el = $('#typer'); el.hidden = false; document.body.classList.add('reading');
+ if (!history.state || !history.state.typer) history.pushState({typer:1}, '');
+ tyFit(); return el;
+}
+function tyFit() { const el = $('#typer'); if (!el || el.hidden) return; const vv = window.visualViewport; el.style.height = vv ? Math.round(vv.height) + 'px' : ''; el.style.top = vv ? Math.round(vv.offsetTop) + 'px' : ''; }
+if (window.visualViewport) { visualViewport.addEventListener('resize', tyFit); visualViewport.addEventListener('scroll', tyFit); }
+function tyHead(title, sub) { return `<div class="tyh"><button class="ic" data-x="tyClose" aria-label="Close practice"><svg viewBox="0 0 24 24" class="i"><path d="M15 5l-7 7 7 7"></path></svg></button><div class="tyt"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>`; }
+function tyClose(fromPop) {
+ tyStop(); tyPartial();
+ const el = $('#typer'); if (!el || el.hidden) return; el.hidden = true; el.innerHTML = ''; el.style.height = ''; el.style.top = '';
+ if ($('#reader').hidden && $('#chat').hidden) document.body.classList.remove('reading');
+ if (!fromPop && history.state && history.state.typer) history.back();
+ if (typeof page !== 'undefined' && page === 'library') renderLibrary();
+}
+addEventListener('popstate', () => { const el = $('#typer'); if (el && !el.hidden) tyClose(true); });
+async function tyOpenPaper(fresh) {
+ const el = tyShell(); TY.st = {mode:'read'};
+ el.innerHTML = tyHead('Type a paper', 'Step 1 of 3: read') + '<div class="tyb"><p class="loading">Finding an abstract in your research topics</p></div>';
+ const p = await tyPaper(fresh); if (el.hidden) return;
+ TY.paper = p;
+ el.innerHTML = tyHead('Type a paper', 'Step 1 of 3: read') + `<div class="tyb"><article class="tyread">
+ ${p.topic ? `<span class="tytag">${esc(p.topic)}</span>` : ''}<h2>${esc(p.t)}</h2>
+ <p class="tymeta">${esc([p.au, p.j, p.y].filter(Boolean).join(' · '))}</p>
+ <p class="tyab">${esc(p.ab)}</p>
+ ${p.url ? `<a class="linkb" href="${esc(p.url)}" target="_blank" rel="noopener">Open on PubMed</a>` : ''}
+ <p class="note">Read it once for meaning (${tyWords(p.ab)} words). Next you will type it word for word, then write a short summary from memory.</p></article></div>
+ <div class="tyf"><button class="btn" data-x="tyAnother">Another paper</button><button class="btn p" data-x="tyStart">Start typing</button></div>`;
+}
+function tyOwnSheet() {
+ sheet('Type your own text', `<form id="tyOwnF" class="xform"><label class="xlab">Paste a paragraph from a paper, your notes or anything you want to practise<textarea name="t" rows="8" maxlength="6000" required placeholder="Paste text here"></textarea></label><button class="btn p wide">Start typing</button></form>`);
+}
+function tyStartType(text, src) {
+ const el = tyShell(), p = tyClean(text); if (!p) { tyClose(); return; }
+ TY.st = {mode:'type', p, src:src || '', v:'', keys:0, err:0, miss:{}, t0:0, t1:0, nocase:!!tyS().nocase, saved:false};
+ el.innerHTML = tyHead('Type a paper', (TY.paper && src === TY.paper.t ? 'Step 2 of 3: type' : 'Typing practice')) + `<div class="tystats" aria-live="off"><span><b id="tyWpm">0</b><small>wpm</small></span><span><b id="tyAcc">100%</b><small>accuracy</small></span><span><b id="tyTime">0:00</b><small>time</small></span><span><b id="tyProg">0/${tyWords(p)}</b><small>words</small></span></div>
+ <div class="typrog"><i id="tyBar"></i></div>
+ <div class="tyb tybox" id="tyBox"><p class="tytxt" id="tyTxt"></p></div>
+ <div class="tyinw"><textarea id="tyIn" class="tyin" rows="2" maxlength="${p.length}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Type the text above here" placeholder="Start typing here"></textarea>
+ <div class="tyrow2"><small>${TY.st.nocase ? 'Capitals ignored · ' : ''}Mistakes show in red. Backspace to fix them.</small><button class="linkb" data-x="tyFinish">Finish</button></div></div>`;
+ tyRender(); setTimeout(() => { const t = $('#tyIn'); if (t) t.focus(); }, 60);
+}
+const tyEq = (a, b) => a === b || (TY.st && TY.st.nocase && String(a).toLowerCase() === String(b).toLowerCase());
+function tyCorrect() { const s = TY.st; let c = 0; for (let i = 0; i < s.v.length; i++) if (tyEq(s.v[i], s.p[i])) c++; return c; }
+function tyRender() {
+ const s = TY.st, box = $('#tyTxt'); if (!s || !box) return;
+ const p = s.p, v = s.v; let h = '', run = '', cls = '';
+ const flush = () => { if (run) h += `<span class="${cls}">${esc(run)}</span>`; run = ''; };
+ for (let i = 0; i < v.length; i++) { const c = tyEq(v[i], p[i]) ? 'ok' : 'bad'; if (c !== cls) { flush(); cls = c; } run += (c === 'bad' && p[i] === ' ') ? '\u00b7' : p[i]; }
+ flush();
+ if (v.length < p.length) h += `<span class="cur">${esc(p[v.length])}</span><span class="rest">${esc(p.slice(v.length + 1))}</span>`;
+ box.innerHTML = h;
+ const cur = box.querySelector('.cur'), wrap = $('#tyBox');
+ if (cur && wrap) { const top = cur.offsetTop - wrap.clientHeight * 0.3; if (Math.abs(wrap.scrollTop - top) > 24) wrap.scrollTop = Math.max(0, top); }
+ tyStats();
+}
+function tyStats() {
+ const s = TY.st; if (!s || s.mode !== 'type') return;
+ const sec = s.t0 ? ((s.t1 || Date.now()) - s.t0) / 1000 : 0, ok = tyCorrect();
+ const wpm = sec >= 1 ? Math.round(ok / 5 / (sec / 60)) : 0, acc = s.keys ? Math.max(0, Math.floor(100 * (s.keys - s.err) / s.keys)) : 100;
+ const q = id => document.getElementById(id);
+ if (q('tyWpm')) q('tyWpm').textContent = wpm; if (q('tyAcc')) q('tyAcc').textContent = acc + '%';
+ if (q('tyTime')) q('tyTime').textContent = Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
+ if (q('tyProg')) q('tyProg').textContent = tyWords(s.v) + '/' + tyWords(s.p);
+ if (q('tyBar')) q('tyBar').style.width = (100 * s.v.length / s.p.length).toFixed(1) + '%';
+ return {sec, wpm, acc, ok};
+}
+function tyStop() { clearInterval(TY.tick); TY.tick = null; }
+document.addEventListener('input', e => {
+ if (e.target.id === 'tyIn') {
+  const s = TY.st; if (!s || s.mode !== 'type') return;
+  const nv = e.target.value.replace(/\n/g, ' ').slice(0, s.p.length);
+  if (nv !== e.target.value) e.target.value = nv;
+  if (!s.t0 && nv.length) { s.t0 = Date.now(); tyStop(); TY.tick = setInterval(tyStats, 1000); }
+  for (let k = s.v.length; k < nv.length; k++) { s.keys++; if (!tyEq(nv[k], s.p[k])) { s.err++; const c = s.p[k] === ' ' ? 'space' : s.p[k].toLowerCase(); s.miss[c] = (s.miss[c] || 0) + 1; } }
+  s.v = nv; tyRender();
+  if (nv.length >= s.p.length) tyFinish();
+ }
+ if (e.target.id === 'tyW') { const s = TY.st; if (!s || s.mode !== 'write') return; if (!s.t0) { s.t0 = Date.now(); tyStop(); TY.tick = setInterval(tyWStats, 1000); } s.txt = e.target.value; tyWStats(); }
+});
+document.addEventListener('paste', e => { if (e.target && e.target.id === 'tyIn') { e.preventDefault(); toast('Pasting is off here: type it out'); } });
+document.addEventListener('drop', e => { if (e.target && e.target.id === 'tyIn') e.preventDefault(); });
+function tyLog(words, sec, entry) {
+ const s = tyS(), k = todayKey(), d = s.log[k] = s.log[k] || {w:0, t:0, n:0};
+ d.w += Math.max(0, Math.round(words)); d.t += Math.max(0, Math.round(sec)); d.n += 1;
+ s.hist.unshift(Object.assign({d:k, ts:Date.now()}, entry)); s.hist = s.hist.slice(0, 40);
+ const keys = Object.keys(s.log).sort(); if (keys.length > 400) keys.slice(0, keys.length - 400).forEach(z => delete s.log[z]);
+ touch('settings');
+}
+function tyPartial() {
+ const s = TY.st; if (!s || s.saved) return;
+ if (s.mode === 'type' && s.t0 && tyWords(s.v) >= 10) { const st = tyStats() || {}; s.saved = true; tyLog(tyWords(s.v), st.sec || 0, {m:'type', w:tyWords(s.v), wpm:st.wpm || 0, acc:st.acc || 0, sec:Math.round(st.sec || 0), src:clip(s.src, 160), part:1}); }
+ if (s.mode === 'write' && tyWords(s.txt) >= 10) { s.saved = true; const sec = s.t0 ? (Date.now() - s.t0) / 1000 : 0; tyLog(tyWords(s.txt), sec, {m:'write', w:tyWords(s.txt), sec:Math.round(sec), src:clip(s.src || s.q, 160), txt:String(s.txt).slice(0, 4000)}); }
+}
+function tyFinish() {
+ const s = TY.st; if (!s || s.mode !== 'type' || s.saved) return;
+ if (!s.t0 || !s.v.length) { toast('Type a little first'); return; }
+ s.t1 = Date.now(); tyStop(); const st = tyStats(); s.saved = true; s.mode = 'done';
+ const words = tyWords(s.v);
+ const isBest = st.wpm > tyBest() && words >= 20;
+ tyLog(words, st.sec, {m:'type', w:words, wpm:st.wpm, acc:st.acc, sec:Math.round(st.sec), src:clip(s.src, 160)});
+ if (TY.paper && s.src === TY.paper.t) { const ss = tyS(); if (ss.cur && ss.cur.p && ss.cur.p.id === TY.paper.id) { ss.cur.done = 1; touch('settings'); } }
+ const miss = Object.entries(s.miss).sort((a, b) => b[1] - a[1]).slice(0, 4);
+ const g = tyS().goal, d = tyDay(), left = Math.max(0, g - d.w), fromPaper = TY.paper && s.src === TY.paper.t;
+ $('#typer').innerHTML = tyHead(fromPaper ? 'Type a paper' : 'Typing practice', fromPaper ? 'Step 2 of 3: done' : 'Done') + `<div class="tyb"><div class="tydone">
+ ${isBest ? '<span class="tytag best">New best speed</span>' : ''}
+ <div class="tybig"><b>${st.wpm}</b><small>words per minute</small></div>
+ <div class="tystats sm"><span><b>${st.acc}%</b><small>accuracy</small></span><span><b>${Math.floor(st.sec / 60)}:${String(Math.round(st.sec % 60)).padStart(2, '0')}</b><small>time</small></span><span><b>${words}</b><small>words</small></span></div>
+ ${miss.length ? `<p class="tymiss">Keys to practise: ${miss.map(m => `<kbd>${esc(m[0])}</kbd>`).join(' ')}</p>` : '<p class="tymiss">No mistakes. Excellent.</p>'}
+ <div class="tygoalbar"><i style="width:${Math.min(100, 100 * d.w / g).toFixed(1)}%"></i></div>
+ <p class="note">${d.w.toLocaleString()} of ${g.toLocaleString()} words today${left ? `: ${left.toLocaleString()} to go` : '. Goal reached, masha Allah!'}</p></div></div>
+ <div class="tyf">${fromPaper ? '<button class="btn" data-x="tyAnother">Next paper</button><button class="btn p" data-x="tySum">Write a summary</button>' : '<button class="btn" data-x="tyClose">Close</button><button class="btn p" data-x="tyPaper">Type a paper</button>'}</div>`;
+}
+function tyStartWrite(fromPaper) {
+ const el = tyShell(), p = fromPaper && TY.paper;
+ const q = p ? 'From memory, summarise this paper in your own words: what was studied, how, what was found, and what it means for your work.' : TY_PROMPTS[Math.floor(Math.random() * TY_PROMPTS.length)];
+ const aim = p ? 100 : Math.max(100, Math.min(500, tyS().goal - tyDay().w));
+ TY.st = {mode:'write', q, src:p ? p.t : '', ab:p ? p.ab : '', aim, txt:'', t0:0, saved:false};
+ el.innerHTML = tyHead(p ? 'Type a paper' : 'Write', p ? 'Step 3 of 3: summarise' : 'Writing practice') + `<div class="tyb tywb">
+ <p class="tyq">${esc(q)}</p>${p ? `<p class="tymeta">${esc(p.t)}</p>` : '<button class="linkb" data-x="tyPrompt">Another prompt</button>'}
+ <textarea id="tyW" class="tyw" placeholder="Start writing" spellcheck="true" autocapitalize="sentences" aria-label="Your writing"></textarea></div>
+ <div class="tywf"><div class="tywc"><div class="tygoalbar"><i id="tyWBar"></i></div><small id="tyWInfo">0 of ${aim} words</small></div>
+ <button class="btn" data-x="tyFb">Feedback</button><button class="btn p" data-x="tySave">Save</button></div>`;
+ setTimeout(() => { const t = $('#tyW'); if (t) t.focus(); }, 60);
+}
+function tyWStats() {
+ const s = TY.st; if (!s || s.mode !== 'write') return;
+ const n = tyWords(s.txt), sec = s.t0 ? (Date.now() - s.t0) / 1000 : 0;
+ const i = $('#tyWInfo'), b = $('#tyWBar');
+ if (i) i.textContent = `${n} of ${s.aim} words` + (sec >= 30 ? ` · ${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}` : '');
+ if (b) { b.style.width = Math.min(100, 100 * n / s.aim).toFixed(1) + '%'; b.classList.toggle('met', n >= s.aim); }
+}
+function tySaveWrite() {
+ const s = TY.st; if (!s || s.mode !== 'write') return;
+ const n = tyWords(s.txt); if (n < 5) { toast('Write a few sentences first'); return; }
+ tyStop(); const sec = s.t0 ? (Date.now() - s.t0) / 1000 : 0; s.saved = true;
+ tyLog(n, sec, {m:'write', w:n, sec:Math.round(sec), src:clip(s.src || s.q, 160), txt:String(s.txt).slice(0, 4000)});
+ const g = tyS().goal, d = tyDay(), left = Math.max(0, g - d.w), wpm = sec >= 30 ? Math.round(n / (sec / 60)) : 0;
+ s.mode = 'wdone';
+ $('#typer').innerHTML = tyHead('Saved', 'Writing practice') + `<div class="tyb"><div class="tydone">
+ <div class="tybig"><b>${n}</b><small>words written</small></div>
+ <div class="tystats sm"><span><b>${Math.max(1, Math.round(sec / 60))}</b><small>minutes</small></span><span><b>${wpm || '-'}</b><small>words a minute</small></span><span><b>${tyStreak()}</b><small>day streak</small></span></div>
+ <div class="tygoalbar"><i style="width:${Math.min(100, 100 * d.w / g).toFixed(1)}%"></i></div>
+ <p class="note">${d.w.toLocaleString()} of ${g.toLocaleString()} words today${left ? `: ${left.toLocaleString()} to go` : '. Goal reached, masha Allah!'}</p>
+ <p class="note">Find it again under Writing on the Typing and writing card in your Library.</p></div></div>
+ <div class="tyf"><button class="btn" data-x="tyClose">Close</button><button class="btn p" data-x="tyPaper">Type a paper</button></div>`;
+}
+async function tyFeedback() {
+ const s = TY.st; if (!s || s.mode !== 'write') return;
+ if (tyWords(s.txt) < 20) { toast('Write at least 20 words for feedback'); return; }
+ const key = await aiKey(); if (!key) { toast('Add your AI key in Settings, AI assistant, to get feedback'); return; }
+ const btn = $('#typer [data-x=tyFb]'); if (btn) { btn.disabled = true; btn.textContent = 'Reading...'; }
+ const sys = 'You are a kind, precise writing coach for a graduate student in health research. Reply in plain text, no markdown headings or asterisks, under 160 words: two things done well, two specific improvements (grammar, clarity or structure, quoting the words to change), and one improved version of the weakest sentence.' + (s.ab ? ' If a source abstract is given, also say in one sentence whether the summary is accurate and what key point is missing.' : '');
+ const user = (s.ab ? 'Source abstract:\n' + s.ab + '\n\n' : 'Prompt: ' + s.q + '\n\n') + 'My writing:\n' + String(s.txt).slice(0, 5000);
+ let out = '';
+ for (const model of AI_MODELS) {
+  try { const j = await aiCall({model, messages:[{role:'system', content:sys}, {role:'user', content:user}], temperature:0.4}, key); out = ((((j || {}).choices || [])[0] || {}).message || {}).content || ''; if (out) break; } catch (e) { if (e.status === 401) { out = ''; toast('Your AI key was not accepted. Check it in Settings.'); break; } }
+ }
+ if (btn) { btn.disabled = false; btn.textContent = 'Feedback'; }
+ if (!out) { if (!btn || !btn.isConnected) return; toast('Could not get feedback right now'); return; }
+ const box = $('#typer .tywb'); if (!box) return;
+ let fb = box.querySelector('.tyfb'); if (!fb) { fb = document.createElement('div'); fb.className = 'tyfb'; box.appendChild(fb); }
+ fb.innerHTML = '<b>Feedback</b>' + esc(out.replace(/\*\*?/g, '').trim()).replace(/\n+/g, '<br>');
+ fb.scrollIntoView({block:'nearest', behavior:'smooth'});
+}
+function tyHistSheet() {
+ const h = tyS().hist.filter(x => x.m === 'write' && x.txt);
+ sheet('My writing', h.length ? `<div class="nlist">${h.slice(0, 20).map(x => `<details class="tyhist"><summary><b>${esc(niceDay(x.d))}</b> · ${x.w} words<small>${esc(clip(x.src, 90))}</small></summary><p>${esc(x.txt).replace(/\n/g, '<br>')}</p></details>`).join('')}</div>` : '<p class="note">Your saved writing will appear here.</p>');
+}
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-x]'); if (!b) { if (e.target.closest('#tyBox')) { const t = $('#tyIn'); if (t) t.focus(); } return; }
+ switch (b.dataset.x) {
+  case 'tyPaper': tyOpenPaper(false); return;
+  case 'tyAnother': tyOpenPaper(true); return;
+  case 'tyStart': if (TY.paper) tyStartType(TY.paper.ab, TY.paper.t); return;
+  case 'tyWrite': tyStartWrite(false); return;
+  case 'tyPrompt': { const s = TY.st; if (s && s.mode === 'write' && tyWords(s.txt) === 0) tyStartWrite(false); else toast('Clear your text to change the prompt'); return; }
+  case 'tySum': tyStartWrite(true); return;
+  case 'tyOwn': tyOwnSheet(); return;
+  case 'tyGoal': tyGoalSheet(); return;
+  case 'tyHist': tyHistSheet(); return;
+  case 'tyFinish': tyFinish(); return;
+  case 'tySave': tySaveWrite(); return;
+  case 'tyFb': tyFeedback(); return;
+  case 'tyClose': tyClose(false); return;
+ }
+});
+document.addEventListener('submit', e => {
+ const f = e.target;
+ if (f.id === 'tyGoalF') { e.preventDefault(); const s = tyS(); const r = f.querySelector('input[name=gp]:checked'), own = +f.elements.g.value; s.goal = Math.max(50, Math.min(10000, own && own !== s.goal ? own : (r ? +r.value : own || 300))); s.nocase = !!f.elements.nc.checked; touch('settings'); closeSheet(); typingCard(); toast('Goal saved: ' + s.goal.toLocaleString() + ' words a day'); return; }
+ if (f.id === 'tyOwnF') { e.preventDefault(); const t = String(f.elements.t.value || ''); if (tyWords(tyClean(t)) < 5) { toast('Paste at least a sentence'); return; } closeSheet(); TY.paper = null; tyStartType(t, 'Your text'); return; }
+});
+document.addEventListener('change', e => { if (e.target && e.target.name === 'gp' && e.target.form && e.target.form.id === 'tyGoalF') e.target.form.elements.g.value = e.target.value; });
 
 })();
