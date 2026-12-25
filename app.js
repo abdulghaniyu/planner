@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '40';
+ var BUILD = '41';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  try { for (var i = 0; i < sessionStorage.length; i++) { if (/^firebase:pendingRedirect|^authRedirect$/.test(sessionStorage.key(i) || '')) return; } } catch (e) {}
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
@@ -4616,9 +4616,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'40', date:'2026-12-25'};
+var APPV = {n:'41', date:'2026-12-25'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 var WHATS = [['Library and reader:', 'highlight in four colours, add notes and bookmarks, and jump through the contents. Your place, highlights and notes follow you to every device.'], ['Typing and writing:', 'type real research abstracts or your own papers, see your speed and accuracy, and write short summaries.'], ['Today:', 'time blocks, prayer times, habits and points that grow your baobab tree.'], ['Studies:', 'courses and manuscripts with their deadlines in one place.'], ['Community:', 'chats and groups with friends and family, with message alerts.']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
@@ -5603,7 +5603,7 @@ hdChipSync();
 /* ---------- uploaded papers: read the whole paper, from title to conclusion, into parts to type ---------- */
 const TYP_KEY = 'ty.papers';
 var tyPapers = () => { try { const v = JSON.parse(localStorage.getItem(TYP_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
-function tyPapersSave(L) { L = L.slice(0, 8); for (let n = L.length; n >= 1; n--) { try { localStorage.setItem(TYP_KEY, JSON.stringify(L.slice(0, n))); return true; } catch (e) {} } return false; }
+function tyPapersSave(L) { L = (L || []).slice(0, 8); if (!L.length) { try { localStorage.setItem(TYP_KEY, '[]'); return true; } catch (e) { return false; } } for (let n = L.length; n >= 1; n--) { try { localStorage.setItem(TYP_KEY, JSON.stringify(L.slice(0, n))); return true; } catch (e) {} } return false; }
 const tyDone = id => { const pp = tyS().pp = tyS().pp && typeof tyS().pp === 'object' ? tyS().pp : {}; return pp[id] = Array.isArray(pp[id]) ? pp[id] : []; };
 function tyNextPart(P) { const d = tyDone(P.id); for (let si = 0; si < P.secs.length; si++) for (let pi = 0; pi < P.secs[si].parts.length; pi++) if (!d.includes(si + '.' + pi)) return [si, pi]; return null; }
 const TY_HEAD = /^(?:\d+(?:\.\d+)*\.?\s+)?(abstract|summary|introduction|background|literature review|aims?|objectives?|theoretical framework|conceptual framework|methods?|materials and methods|methodology|design|participants|setting|data analysis|statistical analysis|measures|procedures?|results|findings|discussion|limitations|strengths and limitations|implications(?: for [a-z ]+)?|recommendations|conclusions?|summary and conclusions?)\s*:?\s*$/i;
@@ -5704,7 +5704,7 @@ function tyUpload() {
   catch (e) { console.error('paper', e); }
   if (el.hidden) return;
   if (!P) { el.innerHTML = tyHead('Your paper', '') + `<div class="tyb"><div class="tyread"><h2>Could not read text from this file</h2><p class="tyab">A scanned PDF is a picture of the pages and has no text to read. Try the publisher's PDF, a Word file, or paste the text with My text.</p></div></div><div class="tyf"><button class="btn" data-x="tyClose">Close</button><button class="btn p" data-x="tyUp">Try another file</button></div>`; return; }
-  const L = tyPapers().filter(x => x.t !== P.t); L.unshift(P); tyPapersSave(L); tyDone(P.id); touch('settings');
+  const old = tyPapers(), L = old.filter(x => x.t !== P.t); old.filter(x => x.t === P.t).forEach(x => { try { tpGoneAdd(x.id); tpSync(x.id); } catch (e) {} }); L.unshift(P); tyPapersSave(L); tyDone(P.id); touch('settings'); try { tpSync(P.id); } catch (e) {}
   tyPaperView(P.id);
  });
  inp.click();
@@ -5888,7 +5888,7 @@ tyPanel = function (compact) {
  <div class="npchips"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/></svg>${st} day${st === 1 ? '' : 's'}</span>${best ? `<span>${best} wpm best</span>` : ''}<span class="pt">+${pts} points</span></div></div></div>
  <div class="npweek" aria-label="Words in the last 7 days">${wk.map(z => `<span title="${esc(niceDay(z[0]))}: ${z[1]} words"><i style="height:${Math.max(6, Math.round(z[1] / mx * 100))}%" class="${z[1] >= g ? 'met' : z[1] ? 'on' : ''}"></i><small>${fromKey(z[0]).toLocaleDateString('en-US', {weekday:'narrow'})}</small></span>`).join('')}</div>
  ${co ? `<button class="npcont" data-x="tyPart" data-p="${co.P.id}" data-s="${co.nx[0]}" data-i="${co.nx[1]}"><span><small>Continue your paper</small><b>${esc(clip(co.P.t, 70))}</b></span><em>${co.d}/${co.tot}</em></button>` : ''}
- <div class="npacts${compact ? '' : ' n3'}"><button class="npb p" data-x="tyPaper"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>Type a paper</button><button class="npb" data-x="tyUp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>${compact ? 'Upload paper' : 'Upload'}</button><button class="npb" data-x="tyWrite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h7M14.5 4.5l5 5L10 19H5v-5z"/></svg>Write</button>${compact ? '' : '<button class="npb" data-x="tyOwn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8a2 2 0 0 1 2 2v14l-6-3-6 3V6a2 2 0 0 1 2-2z"/></svg>Paste</button>'}</div></div>`;
+ <div class="npacts${compact ? '' : ' n3'}"><button class="npb p" data-x="tyPaper"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>Type a paper</button><button class="npb" data-x="tyUp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>Upload</button><button class="npb" data-x="tyWrite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h7M14.5 4.5l5 5L10 19H5v-5z"/></svg>Write</button>${compact ? '' : '<button class="npb" data-x="tyOwn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8a2 2 0 0 1 2 2v14l-6-3-6 3V6a2 2 0 0 1 2-2z"/></svg>Paste</button>'}</div></div>`;
 };
 /* ---------- papers: sections of up to 500 words ---------- */
 function tySplit500(text) {
@@ -5941,6 +5941,167 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-x=tyPart]'); if (b && TY.st && TY.st.mode === 'type') tyPartial(); }, true);
+
+/* ================= v41: uploaded papers sync (their text only) ================= */
+/* The text the app took out of a paper is saved in your account (one record per paper), so you can type it on any device.
+   The original file is not uploaded. A deleted paper is remembered as deleted, so it does not come back. */
+var TPREM = {}, TPFIRST = false;
+const TPG_KEY = 'ty.gone';
+const tpGone = () => { try { const v = JSON.parse(localStorage.getItem(TPG_KEY) || '[]'); return new Set(Array.isArray(v) ? v : []); } catch (e) { return new Set(); } };
+function tpGoneAdd(id) { const g = tpGone(); g.add(id); try { localStorage.setItem(TPG_KEY, JSON.stringify([...g].slice(-200))); } catch (e) {} }
+const tpSync = id => { try { touch('tp_' + id); } catch (e) {} };
+function tpDelete(id) { tpGoneAdd(id); const L = tyPapers().filter(x => x.id !== id); tyPapersSave(L); const pp = tyS().pp; if (pp) delete pp[id]; touch('settings'); tpSync(id); }
+var _dd41 = docData; docData = function (id) {
+ if (String(id).startsWith('tp_')) {
+  const pid = String(id).slice(3), P = tyPapers().find(x => x.id === pid);
+  if (!P || tpGone().has(pid)) return {type:'tp', pid, gone:1, ts:Date.now()};
+  const d = {type:'tp', pid, t:P.t || '', src:P.src || '', n:+P.n || 0, secs:P.secs || [], ts:+P.ts || Date.now(), v:P.v || 3};
+  if (JSON.stringify(d).length > 900000) return {type:'tp', pid, big:1, t:P.t || '', ts:+P.ts || Date.now()};
+  return fsEnc(d);
+ }
+ return _dd41(id);
+};
+var _as41 = applySnap; applySnap = function (snap) {
+ let ch = _as41(snap);
+ try {
+  let seen = false;
+  snap.docs.forEach(ds => { const v = fsDec(ds.data()); if (v && v.type === 'tp' && v.pid && !(ds.metadata && ds.metadata.hasPendingWrites)) { TPREM[v.pid] = v; } seen = true; });
+  const gone = tpGone(); let L = tyPapers(), changed = false;
+  Object.values(TPREM).forEach(r => {
+   const i = L.findIndex(x => x.id === r.pid);
+   if (r.gone) { if (i >= 0) { L.splice(i, 1); changed = true; } gone.add(r.pid); tpGoneAdd(r.pid); return; }
+   if (r.big || gone.has(r.pid)) return;
+   if (i < 0) { if (Array.isArray(r.secs) && r.secs.length) { L.push({id:r.pid, t:r.t, src:r.src, n:r.n, secs:r.secs, ts:r.ts, v:r.v || 3}); changed = true; } }
+   else if ((+r.ts || 0) > (+L[i].ts || 0) && Array.isArray(r.secs)) { L[i] = {id:r.pid, t:r.t, src:r.src, n:r.n, secs:r.secs, ts:r.ts, v:r.v || 3}; changed = true; }
+  });
+  if (changed) { L.sort((a, b) => (+b.ts || 0) - (+a.ts || 0)); tyPapersSave(L); try { typingCard(); tyDayCard(); } catch (e) {} }
+  /* the first time this device talks to your account, papers it already has are sent up */
+  if (seen && !TPFIRST) { TPFIRST = true; tyPapers().forEach(P => { if (!TPREM[P.id] && !gone.has(P.id)) dirty.add('tp_' + P.id); }); if ([...dirty].some(x => String(x).startsWith('tp_'))) { pdSave(); clearTimeout(tmr); tmr = setTimeout(flush, 900); } }
+ } catch (e) { console.error('paper sync', e); }
+ return ch;
+};
+
+/* ================= v41: Word rain, a typing game ================= */
+const GAME_WORDS = ('access action advice answer balance between brain breath calm cancer care carry change clear clinic cohort community confidence culture data design digital dose energy equity evidence family focus friend garden gentle growth habit health hope impact insight journal kindness language learn listen measure method mind model morning nurse outcome patient patience peace plan policy portal practice prayer progress quality question quiet reading reason record research respect result rhythm sample science screening share sleep sound spirit steady story strength study support survey symptom teach theme theory therapy thought trial trust truth value variable voice walk water wisdom wonder write').split(' ');
+function gameWords() {
+ const extra = [];
+ try { tyPapers().slice(0, 3).forEach(P => P.secs.forEach(x => x.parts.forEach(t => (t.toLowerCase().match(/\b[a-z]{4,10}\b/g) || []).forEach(w => extra.push(w))))); } catch (e) {}
+ const stop = new Set('that this with from were have been their which these those there them they than then into also more most such when what where while about after before over under other some only very much many each both between among within without'.split(' '));
+ const cnt = {}; extra.forEach(w => { if (!stop.has(w)) cnt[w] = (cnt[w] || 0) + 1; });
+ const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 80).map(x => x[0]);
+ return [...new Set([...GAME_WORDS, ...top])];
+}
+function gameOpen() {
+ const el = tyShell(); el.classList.add('game');
+ const G = tyS().game = tyS().game && typeof tyS().game === 'object' ? tyS().game : {best:0, plays:0};
+ TY.st = {mode:'gameidle'};
+ el.innerHTML = tyHead('Word rain', 'A typing game') + `<div class="tyb"><div class="gintro">
+ <svg viewBox="0 0 120 90" class="gart" aria-hidden="true"><rect x="10" y="78" width="100" height="6" rx="3"></rect><g class="gdrop"><rect x="18" y="12" width="34" height="14" rx="7"></rect><rect x="64" y="34" width="40" height="14" rx="7"></rect><rect x="30" y="54" width="30" height="14" rx="7"></rect></g></svg>
+ <h2>Words fall. Type them before they land.</h2>
+ <p>Type a falling word and it pops. Each word that reaches the ground costs a life, and you have three. The rain gets faster as you go. Words you pop count toward today's goal.</p>
+ <div class="gstats"><span><b>${G.best || 0}</b><small>best score</small></span><span><b>${G.plays || 0}</b><small>games played</small></span></div>
+ </div></div><div class="tyf"><button class="btn" data-x="tyClose">Close</button><button class="btn p" data-x="gameStart">Start</button></div>`;
+}
+function gameStart() {
+ const el = tyShell(); el.classList.add('game');
+ const S0 = {mode:'game', words:gameWords(), live:[], score:0, lives:3, lvl:1, popped:0, miss:0, t0:performance.now(), last:performance.now(), next:0, paused:false, over:false, raf:0, chars:0, sec0:Date.now()};
+ TY.st = S0;
+ el.innerHTML = tyHead('Word rain', 'Type the falling words') + `<div class="ghud"><span><b id="gScore">0</b><small>score</small></span><span><b id="gLvl">1</b><small>level</small></span><span><b id="gPop">0</b><small>words</small></span><span class="glives" id="gLives" aria-label="3 lives">${'<i></i>'.repeat(3)}</span></div>
+ <div class="garea" id="gArea" aria-live="off"><div class="gground"></div></div>
+ <div class="tyinw"><label class="tterm"><span aria-hidden="true">&gt;</span><input id="gIn" class="tyin" type="text" maxlength="24" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Type a falling word" placeholder="Type a word"></label>
+ <div class="tyrow2"><small>Lowercase is fine. Pops when the word is complete.</small><button class="linkb" data-x="gamePause">Pause</button></div></div>`;
+ setTimeout(() => { const i = $('#gIn'); if (i) i.focus(); }, 60);
+ S0.raf = requestAnimationFrame(gameTick);
+}
+function gameSpawn(s, A) {
+ const pool = s.words, w = pool[Math.floor(Math.random() * pool.length)];
+ if (s.live.some(x => x.w === w)) return;
+ const d = document.createElement('span'); d.className = 'gw'; d.textContent = w; A.appendChild(d);
+ const maxX = Math.max(10, A.clientWidth - d.offsetWidth - 10);
+ const x = 10 + Math.random() * (maxX - 10);
+ d.style.transform = `translate(${x.toFixed(0)}px,-30px)`;
+ s.live.push({w, el:d, x, y:-30});
+}
+function gameTick(now) {
+ const s = TY.st; if (!s || s.mode !== 'game' || s.over) return;
+ const A = $('#gArea'); if (!A) return;
+ const dt = Math.min(0.05, (now - s.last) / 1000); s.last = now;
+ if (!s.paused) {
+  const H = A.clientHeight - 34, fall = Math.max(3.6, 10 - (s.lvl - 1) * 0.65), every = Math.max(0.85, 2.3 - (s.lvl - 1) * 0.17);
+  s.next -= dt; if (s.next <= 0) { gameSpawn(s, A); s.next = every * (0.75 + Math.random() * 0.5); }
+  const v = (H + 30) / fall;
+  for (let i = s.live.length - 1; i >= 0; i--) {
+   const o = s.live[i]; o.y += v * dt; o.el.style.transform = `translate(${o.x.toFixed(0)}px,${o.y.toFixed(0)}px)`;
+   if (o.y >= H) { o.el.classList.add('gland'); setTimeout(() => o.el.remove(), 260); s.live.splice(i, 1); s.lives--; gameLives(); if (s.lives <= 0) { gameOver(); return; } }
+  }
+ }
+ s.raf = requestAnimationFrame(gameTick);
+}
+function gameLives() { const L = $('#gLives'), s = TY.st; if (!L || !s) return; L.innerHTML = '<i></i>'.repeat(Math.max(0, s.lives)) + '<i class="off"></i>'.repeat(Math.max(0, 3 - s.lives)); L.setAttribute('aria-label', s.lives + ' lives'); L.classList.remove('hit'); void L.offsetWidth; L.classList.add('hit'); }
+document.addEventListener('input', e => {
+ if (e.target.id !== 'gIn') return; const s = TY.st; if (!s || s.mode !== 'game' || s.over) return;
+ const v = String(e.target.value || '').toLowerCase().replace(/[^a-z]/g, '');
+ if (v !== e.target.value) e.target.value = v;
+ let target = null; s.live.forEach(o => { if (v && o.w.startsWith(v) && (!target || o.y > target.y)) target = o; });
+ s.live.forEach(o => { if (o !== target && o.el.classList.contains('on')) { o.el.classList.remove('on'); o.el.textContent = o.w; } });
+ if (target) { target.el.classList.add('on'); target.el.innerHTML = `<b>${esc(target.w.slice(0, v.length))}</b>${esc(target.w.slice(v.length))}`; }
+ e.target.parentElement.classList.toggle('bad', !!v && !target);
+ if (target && v === target.w) {
+  s.popped++; s.chars += v.length; s.score += v.length * s.lvl;
+  target.el.classList.add('gpop'); const el = target.el; setTimeout(() => el.remove(), 280);
+  s.live = s.live.filter(o => o !== target); e.target.value = ''; e.target.parentElement.classList.remove('bad');
+  if (s.popped % 8 === 0) s.lvl++;
+  const q = id => document.getElementById(id); q('gScore').textContent = s.score; q('gLvl').textContent = s.lvl; q('gPop').textContent = s.popped;
+ }
+});
+function gamePause(force) {
+ const s = TY.st; if (!s || s.mode !== 'game' || s.over) return;
+ s.paused = force != null ? force : !s.paused;
+ const b = $('#typer [data-x=gamePause]'); if (b) b.textContent = s.paused ? 'Resume' : 'Pause';
+ const A = $('#gArea'); if (A) A.classList.toggle('paused', s.paused);
+ if (!s.paused) { s.last = performance.now(); const i = $('#gIn'); if (i) i.focus(); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) gamePause(true); });
+function gameLog() {
+ const s = TY.st; if (!s || s.logged || !s.popped) return; s.logged = true;
+ const sec = (Date.now() - s.sec0) / 1000;
+ tyLog(s.popped, sec, {m:'game', w:s.popped, wpm:sec > 5 ? Math.round(s.chars / 5 / (sec / 60)) : 0, sec:Math.round(sec), src:'Word rain, score ' + s.score});
+}
+function gameOver() {
+ const s = TY.st; if (!s) return; s.over = true; cancelAnimationFrame(s.raf);
+ const G = tyS().game = tyS().game && typeof tyS().game === 'object' ? tyS().game : {best:0, plays:0};
+ const isBest = s.score > (G.best || 0); G.best = Math.max(G.best || 0, s.score); G.plays = (G.plays || 0) + 1; touch('settings');
+ gameLog();
+ const el = $('#typer'); if (!el) return;
+ el.innerHTML = tyHead('Word rain', 'Game over') + `<div class="tyb"><div class="tydone">
+ ${isBest ? '<span class="tytag best">New best score</span>' : ''}
+ <div class="tybig"><b>${s.score}</b><small>score</small></div>
+ <div class="tcells big"><span><b>${s.popped}</b><small>words</small></span><span><b>${s.lvl}</b><small>level</small></span><span><b>${G.best}</b><small>best</small></span><span><b>${G.plays}</b><small>games</small></span></div>
+ <p class="note">${s.popped} word${s.popped === 1 ? '' : 's'} added to today's goal.</p></div></div>
+ <div class="tyf"><button class="btn" data-x="tyClose">Close</button><button class="btn p" data-x="gameStart">Play again</button></div>`;
+}
+var _tc41 = tyClose; tyClose = function (fromPop) { const s = TY.st; if (s && s.mode === 'game') { cancelAnimationFrame(s.raf); s.over = true; gameLog(); } return _tc41(fromPop); };
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-x]'); if (!b) { if (e.target.closest('#gArea')) { const i = $('#gIn'); if (i) i.focus(); } return; }
+ switch (b.dataset.x) {
+  case 'tyGame': closeSheet(); gameOpen(); return;
+  case 'gameStart': gameStart(); return;
+  case 'gamePause': gamePause(); return;
+ }
+});
+/* paper delete removes it everywhere; the panel gets a Play button */
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-x=tyDelUp]'); if (!b) return;
+ e.stopImmediatePropagation();
+ tpDelete(b.dataset.p); tyMyPapers(); try { typingCard(); tyDayCard(); } catch (x) {} toast('Paper removed');
+}, true);
+var _tp41 = tyPanel; tyPanel = function (compact) {
+ let h = _tp41(compact);
+ const play = '<button class="npb" data-x="tyGame"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7 12.5h4M9 10.5v4M15.5 11.5h.01M17.5 13.5h.01"/></svg>Play</button>';
+ h = h.replace(/<\/div><\/div>$/, play + '</div></div>');
+ h = h.replace('<div class="npacts n3">', '<div class="npacts n4">').replace('<div class="npacts">', '<div class="npacts n3">');
+ return h;
+};
 
 var _ddEnc40 = docData; docData = function (id) { return fsEnc(_ddEnc40(id)); };
 /* save your place at once when the app is closed, refreshed or hidden */
