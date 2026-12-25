@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '39';
+ var BUILD = '40';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  try { for (var i = 0; i < sessionStorage.length; i++) { if (/^firebase:pendingRedirect|^authRedirect$/.test(sessionStorage.key(i) || '')) return; } } catch (e) {}
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
@@ -110,6 +110,18 @@ const cset = (k, v) => { try { localStorage.setItem('c:' + k, JSON.stringify(v))
 async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 
 /* ---------- sync (optional Firebase) ---------- */
+/* Firestore cannot store a list directly inside another list (a PDF highlight keeps its rectangles that way),
+   and it rejects the whole save when it meets one. Such lists are wrapped as {_na:[...]} when saved and unwrapped when read. */
+function fsEnc(v) {
+ if (Array.isArray(v)) return v.map(e => Array.isArray(e) ? {_na:fsEnc(e)} : fsEnc(e));
+ if (v && typeof v === 'object') { const o = {}; for (const k in v) { const x = v[k]; if (x !== undefined && typeof x !== 'function') o[k] = fsEnc(x); } return o; }
+ return v;
+}
+function fsDec(v) {
+ if (Array.isArray(v)) return v.map(fsDec);
+ if (v && typeof v === 'object') { const ks = Object.keys(v); if (ks.length === 1 && ks[0] === '_na' && Array.isArray(v._na)) return fsDec(v._na); const o = {}; ks.forEach(k => { o[k] = fsDec(v[k]); }); return o; }
+ return v;
+}
 const dirty = new Set(), inflight = new Set(); let SYNCERR = '', LASTSYNC = 0, saving = false, tmr = null, col = null, fuser = null, unsub = null, synced = false;
 function pdSave() { try { localStorage.setItem('pdirty', JSON.stringify([...new Set([...dirty, ...(typeof inflight !== 'undefined' ? inflight : [])])])); } catch (e) {} }
 function touch(id) { dirty.add(id); pdSave(); clearTimeout(tmr); tmr = setTimeout(flush, 700); saveLocal(); }
@@ -143,7 +155,7 @@ function stableStr(o) { return JSON.stringify(o, (k, v) => v && typeof v === 'ob
 function applySnap(snap) {
  let changed = false;
  snap.docs.forEach(ds => {
-  const v = {...ds.data()};
+  const v = {...fsDec(ds.data())};
   if (ds.metadata && ds.metadata.hasPendingWrites) return;
   if (v.type === 'settings') { if (guarded('settings')) return; delete v.type; const nv = {...structuredClone(DEF), ...v}; if (stableStr(nv) !== stableStr(S.settings)) { S.settings = nv; changed = true; } }
   else if (v.type === 'day' && v.key) { const k = v.key; if (guarded('d' + k)) return; delete v.type; delete v.key; const nv = {...blank(), ...v}; if (stableStr(nv) !== stableStr(S.days[k])) { S.days[k] = nv; changed = true; } }
@@ -177,12 +189,12 @@ function startSync(u, fs) {
  unsub = col.onSnapshot({includeMetadataChanges:true}, snap => {
   if (!synced) {
    if (snap.metadata.fromCache) return;
-   const had = new Set(); snap.docs.forEach(d => { const v = d.data(); had.add(v.type === 'settings' ? 'settings' : 'd' + v.key); });
+   const had = new Set(); snap.docs.forEach(d => { const v = fsDec(d.data()); had.add(v.type === 'settings' ? 'settings' : 'd' + v.key); });
    const local = {days:S.days, settings:S.settings};
    applySnap(snap);
    Object.keys(local.days).forEach(k => { if (!had.has('d' + k) && JSON.stringify(local.days[k]) !== JSON.stringify(blank())) { S.days[k] = local.days[k]; dirty.add('d' + k); } });
    if (!had.has('settings')) { S.settings = local.settings; dirty.add('settings'); }
-   try { const un = JSON.parse(localStorage.getItem('planner.unsent') || 'null'); if (un && un.uid === u.uid && un.docs) { Object.entries(un.docs).forEach(([id, v]) => { const o = {...v}; delete o.type; if (id === 'settings') S.settings = {...structuredClone(DEF), ...o}; else if (id[0] === 'd') { delete o.key; S.days[id.slice(1)] = {...blank(), ...o}; } dirty.add(id); }); localStorage.removeItem('planner.unsent'); pdSave(); setTimeout(() => toast('Changes kept from your last sign-out were sent to your account'), 1500); } } catch (x) {}
+   try { const un = JSON.parse(localStorage.getItem('planner.unsent') || 'null'); if (un && un.uid === u.uid && un.docs) { Object.entries(un.docs).forEach(([id, v]) => { const o = {...fsDec(v)}; delete o.type; if (id === 'settings') S.settings = {...structuredClone(DEF), ...o}; else if (id[0] === 'd') { delete o.key; S.days[id.slice(1)] = {...blank(), ...o}; } dirty.add(id); }); localStorage.removeItem('planner.unsent'); pdSave(); setTimeout(() => toast('Changes kept from your last sign-out were sent to your account'), 1500); } } catch (x) {}
    synced = true; saveLocal(); try { renderAll(); } catch (e) { console.error('render after sign-in', e); } syncUI(); flush(); return;
   }
   let ch = false; try { ch = applySnap(snap); } catch (e) { console.error('sync apply', e); }
@@ -4604,9 +4616,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'39', date:'2026-12-25'};
+var APPV = {n:'40', date:'2026-12-25'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 var WHATS = [['Library and reader:', 'highlight in four colours, add notes and bookmarks, and jump through the contents. Your place, highlights and notes follow you to every device.'], ['Typing and writing:', 'type real research abstracts or your own papers, see your speed and accuracy, and write short summaries.'], ['Today:', 'time blocks, prayer times, habits and points that grow your baobab tree.'], ['Studies:', 'courses and manuscripts with their deadlines in one place.'], ['Community:', 'chats and groups with friends and family, with message alerts.']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
@@ -5545,25 +5557,35 @@ function bkMerge(b, r) {
  if (after !== stableStr(bkPart(r))) dirty.add(bkDocId(b));
  return after !== before;
 }
+const bkFileKey = b => b && b.file ? String(b.file.name || '') + ':' + (+b.file.size || 0) : '';
+const bkTitleKey = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 function bkMergeAll() {
- let ch = false;
- (shelfL() || []).forEach(b => { const r = b && b.id && BKREM[b.id]; if (r && bkMerge(b, r)) ch = true; });
+ let ch = false; const L = shelfL() || [], used = new Set();
+ L.forEach(b => { const r = b && b.id && BKREM[b.id]; if (r) { used.add(b.id); if (bkMerge(b, r)) ch = true; } });
+ /* the same book added separately on each device has a different id: match it by its file, then by its title */
+ Object.values(BKREM).forEach(r => {
+  if (!r || used.has(r.bid) || L.some(b => b && b.id === r.bid)) return;
+  let m = r.fk ? L.filter(b => b && bkFileKey(b) === r.fk) : [];
+  if (m.length !== 1 && r.t) m = L.filter(b => b && bkTitleKey(b.t) === bkTitleKey(r.t) && bkTitleKey(r.t).length > 3);
+  if (m.length === 1) { if (bkMerge(m[0], Object.assign({}, r, {last:+r.last || 0}))) ch = true; }
+ });
  return ch;
 }
 var _touch39 = touch; touch = function (id) { if (id === 'settings') { try { bkScan(); } catch (e) { console.error('book sync', e); } } return _touch39(id); };
 var _dd39 = docData; docData = function (id) {
- if (String(id).startsWith('bk_')) { const b = (shelfL() || []).find(x => x && bkDocId(x) === id); return b ? Object.assign({type:'bk', bid:String(b.id)}, bkPart(b), {upd:Date.now()}) : {type:'bk', bid:'', gone:1, upd:Date.now()}; }
+ if (String(id).startsWith('bk_')) { const b = (shelfL() || []).find(x => x && bkDocId(x) === id); return b ? Object.assign({type:'bk', bid:String(b.id), t:String(b.t || ''), fk:bkFileKey(b)}, bkPart(b), {upd:Date.now()}) : {type:'bk', bid:'', gone:1, upd:Date.now()}; }
  return _dd39(id);
 };
 var _as39 = applySnap; applySnap = function (snap) {
  const was = RD.b;
  let ch = _as39(snap);
  try {
-  snap.docs.forEach(ds => { const v = ds.data(); if (v && v.type === 'bk' && v.bid && !v.gone && !(ds.metadata && ds.metadata.hasPendingWrites)) BKREM[v.bid] = v; });
+  snap.docs.forEach(ds => { const v = fsDec(ds.data()); if (v && v.type === 'bk' && v.bid && !v.gone && !(ds.metadata && ds.metadata.hasPendingWrites)) BKREM[v.bid] = v; });
   /* a book that is open keeps what you did in it, even if the shelf was just replaced by another device's copy */
   if (was) { const nb = (shelfL() || []).find(x => x && x.id === was.id); if (nb && nb !== was) { bkMerge(nb, bkPart(was)); RD.b = nb; ch = true; } }
   if (bkMergeAll()) ch = true;
   if (ch && RD.b && !$('#reader').hidden) { try { hlDraw(); } catch (e) {} }
+  if ([...dirty].some(id => String(id).startsWith('bk_'))) { pdSave(); clearTimeout(tmr); tmr = setTimeout(flush, 800); }
  } catch (e) { console.error('book merge', e); }
  return ch;
 };
@@ -5580,7 +5602,7 @@ hdChipSync();
 /* ================= v39: typing and writing, redesigned ================= */
 /* ---------- uploaded papers: read the whole paper, from title to conclusion, into parts to type ---------- */
 const TYP_KEY = 'ty.papers';
-const tyPapers = () => { try { const v = JSON.parse(localStorage.getItem(TYP_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+var tyPapers = () => { try { const v = JSON.parse(localStorage.getItem(TYP_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
 function tyPapersSave(L) { L = L.slice(0, 8); for (let n = L.length; n >= 1; n--) { try { localStorage.setItem(TYP_KEY, JSON.stringify(L.slice(0, n))); return true; } catch (e) {} } return false; }
 const tyDone = id => { const pp = tyS().pp = tyS().pp && typeof tyS().pp === 'object' ? tyS().pp : {}; return pp[id] = Array.isArray(pp[id]) ? pp[id] : []; };
 function tyNextPart(P) { const d = tyDone(P.id); for (let si = 0; si < P.secs.length; si++) for (let pi = 0; pi < P.secs[si].parts.length; pi++) if (!d.includes(si + '.' + pi)) return [si, pi]; return null; }
@@ -5605,13 +5627,13 @@ async function tyPdfLines(buf) {
  const lib = await needPDF(); const pdf = await lib.getDocument({data:new Uint8Array(buf)}).promise;
  const N = Math.min(pdf.numPages, 80), pages = [], wt = {};
  for (let p = 1; p <= N; p++) {
-  const tc = await (await pdf.getPage(p)).getTextContent(); const L = []; let cur = null;
+  const pgo = await pdf.getPage(p), vh = (pgo.view && pgo.view[3]) || 792, tc = await pgo.getTextContent(); const L = []; let cur = null;
   for (const it of tc.items) {
    if (typeof it.str !== 'string' || !it.transform) continue;
    const t = it.transform, fs = Math.round(Math.hypot(t[2], t[3]) * 2) / 2, y = t[5], x = t[4];
    if (it.str.trim()) wt[fs] = (wt[fs] || 0) + it.str.length;
    if (cur && Math.abs(y - cur.y) < Math.max(2, (fs || cur.fs) * 0.55)) { const gap = x - cur.xe; cur.s += (gap > (fs || 8) * 0.18 && !/\s$/.test(cur.s) && !/^\s/.test(it.str) ? ' ' : '') + it.str; cur.xe = x + (it.width || 0); if (fs > cur.fs && it.str.trim()) cur.fs = fs; }
-   else { if (cur && cur.s.trim()) L.push(cur); cur = {y, fs, s:it.str, xe:x + (it.width || 0), p}; }
+   else { if (cur && cur.s.trim()) L.push(cur); cur = {y, fs, s:it.str, xe:x + (it.width || 0), p, edge:y > vh * 0.9 || y < vh * 0.08}; }
    if (it.hasEOL) { if (cur && cur.s.trim()) L.push(cur); cur = null; }
   }
   if (cur && cur.s.trim()) L.push(cur);
@@ -5624,8 +5646,8 @@ async function tyPdfLines(buf) {
  const lines = [];
  pages.forEach(L => L.forEach(l => {
   const k = l.s.toLowerCase().replace(/\d+/g, '#');
-  if (l.s.length < 120 && ((pages.length >= 3 && rep[k] >= lim) || (pages.length === 2 && rep[k] === 2 && l.fs <= body))) return;
-  if (/^(page\s*)?\d{1,4}(\s*(of|\/)\s*\d{1,4})?$/i.test(l.s)) return;
+  if (l.edge && l.s.length < 120 && ((pages.length >= 3 && rep[k] >= lim) || (pages.length === 2 && rep[k] === 2 && l.fs <= body))) return;
+  if (l.edge && /^(page\s*)?\d{1,4}(\s*(of|\/)\s*\d{1,4})?$/i.test(l.s)) return;
   lines.push({s:l.s, fs:l.fs, p:l.p, big:l.fs >= body * 1.15});
  }));
  return {lines, body};
@@ -5841,6 +5863,86 @@ document.addEventListener('click', e => {
 
 var _sh39 = tyShell; tyShell = function () { const el = _sh39.apply(this, arguments); el.classList.remove('tech'); return el; };
 
+/* ================= v40: typing and writing, natural look ================= */
+/* A plant grows with the words you type and write today: a seed, a sprout, a sapling, then a tree that flowers when you reach your goal. */
+function tyPlant(pc, cls) {
+ pc = Math.max(0, Math.min(1, +pc || 0));
+ const h = 14 + pc * 58, top = 96 - h, nL = Math.min(8, Math.floor(pc * 9)), done = pc >= 1;
+ let leaves = '';
+ for (let i = 0; i < nL; i++) {
+  const y = 92 - (i + 1) * (h / (nL + 1)), side = i % 2 ? 1 : -1, s = 0.7 + 0.5 * (i / Math.max(1, nL));
+  leaves += `<path class="lf" style="animation-delay:${(i * 0.37).toFixed(2)}s" transform="translate(60 ${y.toFixed(1)}) scale(${(side * s).toFixed(2)} ${s.toFixed(2)})" d="M0 0C6-9 18-10 24-6C18 2 7 4 0 0Z"/>`;
+ }
+ const crown = pc >= 0.55 ? `<g class="crown"><circle cx="60" cy="${(top + 4).toFixed(1)}" r="${(8 + pc * 14).toFixed(1)}"/><circle cx="${(48 - pc * 4).toFixed(1)}" cy="${(top + 12).toFixed(1)}" r="${(6 + pc * 9).toFixed(1)}"/><circle cx="${(72 + pc * 4).toFixed(1)}" cy="${(top + 12).toFixed(1)}" r="${(6 + pc * 9).toFixed(1)}"/></g>` : '';
+ const flowers = done ? [[52, top + 2], [68, top + 6], [60, top - 6], [46, top + 14], [74, top + 16]].map(p => `<circle class="fl" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join('') : '';
+ const seed = pc < 0.04 ? '<ellipse class="seed" cx="60" cy="93" rx="5" ry="3.4"/>' : '';
+ return `<svg class="typlant ${cls || ''}" viewBox="0 0 120 110" role="img" aria-label="Your plant: ${Math.round(pc * 100)}% of today's goal"><ellipse class="soil" cx="60" cy="100" rx="40" ry="7"/>${seed}${pc >= 0.04 ? `<g class="sway"><path class="stem" d="M60 98 C${(58 - pc * 4).toFixed(1)} ${(98 - h * 0.4).toFixed(1)} ${(62 + pc * 4).toFixed(1)} ${(98 - h * 0.7).toFixed(1)} 60 ${top.toFixed(1)}" stroke-width="${(2 + pc * 4).toFixed(1)}"/>${crown}${leaves}${flowers}</g>` : ''}</svg>`;
+}
+tyPanel = function (compact) {
+ const s = tyS(), d = tyDay(), g = s.goal, pc = Math.min(1, d.w / g), st = tyStreak(), best = tyBest(), pts = tyXP(todayKey()), wk = tyWeek(), mx = Math.max(g, ...wk.map(z => z[1])), co = tyContinue();
+ const stage = pc >= 1 ? 'In bloom' : pc >= 0.55 ? 'Young tree' : pc >= 0.25 ? 'Sapling' : pc > 0 ? 'Sprout' : 'Seed';
+ return `<div class="npanel">
+ <div class="nptop">${tyPlant(pc)}
+ <div class="npnums"><small>${stage} · ${Math.round(pc * 100)}%</small><b>${d.w.toLocaleString()}<span> / ${g.toLocaleString()} words</span></b>
+ <div class="npbar"><i style="width:${(pc * 100).toFixed(1)}%"></i></div>
+ <div class="npchips"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/></svg>${st} day${st === 1 ? '' : 's'}</span>${best ? `<span>${best} wpm best</span>` : ''}<span class="pt">+${pts} points</span></div></div></div>
+ <div class="npweek" aria-label="Words in the last 7 days">${wk.map(z => `<span title="${esc(niceDay(z[0]))}: ${z[1]} words"><i style="height:${Math.max(6, Math.round(z[1] / mx * 100))}%" class="${z[1] >= g ? 'met' : z[1] ? 'on' : ''}"></i><small>${fromKey(z[0]).toLocaleDateString('en-US', {weekday:'narrow'})}</small></span>`).join('')}</div>
+ ${co ? `<button class="npcont" data-x="tyPart" data-p="${co.P.id}" data-s="${co.nx[0]}" data-i="${co.nx[1]}"><span><small>Continue your paper</small><b>${esc(clip(co.P.t, 70))}</b></span><em>${co.d}/${co.tot}</em></button>` : ''}
+ <div class="npacts${compact ? '' : ' n3'}"><button class="npb p" data-x="tyPaper"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>Type a paper</button><button class="npb" data-x="tyUp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>${compact ? 'Upload paper' : 'Upload'}</button><button class="npb" data-x="tyWrite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h7M14.5 4.5l5 5L10 19H5v-5z"/></svg>Write</button>${compact ? '' : '<button class="npb" data-x="tyOwn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8a2 2 0 0 1 2 2v14l-6-3-6 3V6a2 2 0 0 1 2-2z"/></svg>Paste</button>'}</div></div>`;
+};
+/* ---------- papers: sections of up to 500 words ---------- */
+function tySplit500(text) {
+ const n = tyWords(text); if (n <= 500) return [String(text).trim()];
+ const k = Math.ceil(n / 500), target = Math.ceil(n / k);
+ const sents = String(text).match(/[^.!?]+(?:[.!?]+["')\]]*|$)/g) || [text], out = []; let cur = '';
+ sents.forEach(s => { s = s.trim(); if (!s) return; if (cur && tyWords(cur) + tyWords(s) > target && out.length < k - 1) { out.push(cur.trim()); cur = s; } else cur += (cur ? ' ' : '') + s; });
+ if (cur.trim()) out.push(cur.trim());
+ /* a single very long sentence run is cut by words so no part is over 500 */
+ return out.flatMap(p => { const w = p.split(/\s+/); if (w.length <= 520) return [p]; const r = []; for (let i = 0; i < w.length; i += 500) r.push(w.slice(i, i + 500).join(' ')); return r; });
+}
+var _tp40 = tyPapers; tyPapers = function () {
+ const L = _tp40(); let ch = false;
+ L.forEach(P => { if (P && P.v !== 3 && Array.isArray(P.secs)) { P.secs = P.secs.map(x => ({h:x.h, parts:tySplit500((x.parts || []).join(' '))})); P.v = 3; ch = true; const pp = tyS().pp; if (pp && pp[P.id]) pp[P.id] = []; } });
+ if (ch) tyPapersSave(L);
+ return L;
+};
+var _bp40 = tyBuildPaper; tyBuildPaper = function () { const P = _bp40.apply(this, arguments); if (P) { P.secs = P.secs.map(x => ({h:x.h, parts:tySplit500(x.parts.join(' '))})); P.v = 3; } return P; };
+/* ---------- the typing screen ---------- */
+var _st40 = tyStartType; tyStartType = function (text, src, meta) {
+ _st40(text, src, meta);
+ const el = $('#typer'); if (!el || !TY.st || TY.st.mode !== 'type') return;
+ el.classList.remove('tech'); el.classList.add('nature');
+ const hud = el.querySelector('.thud');
+ if (hud && !el.querySelector('.thills')) { const sv = document.createElement('div'); sv.className = 'thills'; sv.setAttribute('aria-hidden', 'true'); sv.innerHTML = '<svg viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0 60V34C60 14 110 18 170 30S290 50 400 22V60Z"/><path class="b" d="M0 60V44C80 30 150 36 230 46S340 54 400 40V60Z"/></svg>'; el.querySelector('#tyBox').appendChild(sv); }
+ /* sections of an uploaded paper: switch between them here */
+ if (meta && meta.up) {
+  const P = tyPapers().find(x => x.id === meta.up); if (!P) return;
+  const d = tyDone(P.id), bar = document.createElement('div'); bar.className = 'tsecbar'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Sections of this paper');
+  bar.innerHTML = P.secs.map((x, si) => { const dn = x.parts.filter((_, pi) => d.includes(si + '.' + pi)).length, on = si === meta.si; return `<button role="tab" aria-selected="${on}" class="tsec${on ? ' on' : ''}${dn === x.parts.length ? ' done' : ''}" data-x="tySec" data-p="${P.id}" data-s="${si}"><span>${esc(x.h)}</span><small>${dn}/${x.parts.length}</small></button>`; }).join('');
+  const sec = P.secs[meta.si];
+  if (sec && sec.parts.length > 1) bar.innerHTML += `<span class="tpdots">${sec.parts.map((_, pi) => `<button class="tpd${pi === meta.pi ? ' on' : ''}${d.includes(meta.si + '.' + pi) ? ' done' : ''}" data-x="tyPart" data-p="${P.id}" data-s="${meta.si}" data-i="${pi}" aria-label="Part ${pi + 1} of ${sec.parts.length}">${pi + 1}</button>`).join('')}</span>`;
+  const prog = el.querySelector('.typrog'); if (prog) prog.after(bar);
+  const on = bar.querySelector('.tsec.on'); if (on) on.scrollIntoView({inline:'center', block:'nearest'});
+ }
+};
+var _fn40 = tyFinish; tyFinish = function () {
+ const was = TY.st && TY.st.mode === 'type' && !TY.st.saved; _fn40.apply(this, arguments);
+ const el = $('#typer'); if (!was || !el) return;
+ el.classList.remove('tech'); el.classList.add('nature');
+ const big = el.querySelector('.tybig'); if (big && !el.querySelector('.tydone .typlant')) { const g = tyS().goal, d = tyDay(); big.insertAdjacentHTML('beforebegin', tyPlant(Math.min(1, d.w / g), 'big')); }
+};
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-x=tySec]'); if (!b) return;
+ const P = tyPapers().find(x => x.id === b.dataset.p); if (!P) return;
+ const si = +b.dataset.s, sec = P.secs[si]; if (!sec) return;
+ const d = tyDone(P.id); let pi = sec.parts.findIndex((_, i) => !d.includes(si + '.' + i)); if (pi < 0) pi = 0;
+ tyPartial(); TY.paper = null;
+ tyStartType(sec.parts[pi], P.t, {up:P.id, si, pi, title:clip(P.t, 60), label:`${sec.h} · part ${pi + 1} of ${sec.parts.length}`});
+});
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-x=tyPart]'); if (b && TY.st && TY.st.mode === 'type') tyPartial(); }, true);
+
+var _ddEnc40 = docData; docData = function (id) { return fsEnc(_ddEnc40(id)); };
 /* save your place at once when the app is closed, refreshed or hidden */
 (() => { const now = () => { try { if (RD.b) { clearTimeout(RD.sv); touch('settings'); } } catch (e) {} }; addEventListener('pagehide', now); document.addEventListener('visibilitychange', () => { if (document.hidden) now(); }); })();
 /* draw the open page now that every part of the app has loaded (drawing it earlier, with older code, left the Library blank after a refresh) */
