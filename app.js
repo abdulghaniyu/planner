@@ -1,8 +1,9 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '38';
+ var BUILD = '39';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
+ try { for (var i = 0; i < sessionStorage.length; i++) { if (/^firebase:pendingRedirect|^authRedirect$/.test(sessionStorage.key(i) || '')) return; } } catch (e) {}
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
  if (tried === BUILD) return;
  try { sessionStorage.setItem('relFix', BUILD); } catch (e) {}
@@ -160,7 +161,7 @@ async function initSync() {
   firebase.initializeApp(cfg);
   const fs = firebase.firestore();
   try { await fs.enablePersistence({synchronizeTabs:true}); } catch (e) {}
-  firebase.auth().getRedirectResult().then(r => { if (r && saveGTok(r.credential)) toast('Google Calendar connected'); }).catch(e => toast(authMsg(e)));
+  firebase.auth().getRedirectResult().then(r => { try { sessionStorage.removeItem('authRedirect'); } catch (x) {} if (r && saveGTok(r.credential)) toast('Google Calendar connected'); }).catch(async e => { try { sessionStorage.removeItem('authRedirect'); } catch (x) {} if (AUTH_SOFT.test((e && e.code) || '')) { await authReset(); toast('Sign-in was interrupted. Tap Sign in once more.'); } else toast(authMsg(e)); });
   try { await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
   firebase.auth().onAuthStateChanged(u => {
    if (WIPING) return; authReady = true;
@@ -182,9 +183,10 @@ function startSync(u, fs) {
    Object.keys(local.days).forEach(k => { if (!had.has('d' + k) && JSON.stringify(local.days[k]) !== JSON.stringify(blank())) { S.days[k] = local.days[k]; dirty.add('d' + k); } });
    if (!had.has('settings')) { S.settings = local.settings; dirty.add('settings'); }
    try { const un = JSON.parse(localStorage.getItem('planner.unsent') || 'null'); if (un && un.uid === u.uid && un.docs) { Object.entries(un.docs).forEach(([id, v]) => { const o = {...v}; delete o.type; if (id === 'settings') S.settings = {...structuredClone(DEF), ...o}; else if (id[0] === 'd') { delete o.key; S.days[id.slice(1)] = {...blank(), ...o}; } dirty.add(id); }); localStorage.removeItem('planner.unsent'); pdSave(); setTimeout(() => toast('Changes kept from your last sign-out were sent to your account'), 1500); } } catch (x) {}
-   synced = true; saveLocal(); renderAll(); syncUI(); flush(); return;
+   synced = true; saveLocal(); try { renderAll(); } catch (e) { console.error('render after sign-in', e); } syncUI(); flush(); return;
   }
-  if (applySnap(snap)) { saveLocal(); renderAll(); }
+  let ch = false; try { ch = applySnap(snap); } catch (e) { console.error('sync apply', e); }
+  if (ch) { saveLocal(); try { renderAll(); } catch (e) { console.error('render after sync', e); } }
  }, e => syncUI('Sync error: ' + (e.code || e.message), 'warn'));
 }
 /* Sign out removes everything this app keeps on the device. Every step has a time
@@ -230,6 +232,30 @@ async function signOutClean(btn) {
  try { if (!ok && unsentUid && unsentIds.length) localStorage.setItem('planner.unsent', JSON.stringify({uid:unsentUid, at:Date.now(), docs:UNSENT})); } catch (x) {}
  location.replace(location.pathname + '#today'); setTimeout(() => location.reload(), 50);
 }
+/* sign-in that recovers by itself: a sign-in left half-finished by an update (or an old saved session) is cleared and tried once more */
+const AUTH_SOFT = /internal-error|user-token-expired|invalid-user-token|missing-initial-state|web-storage-unsupported|argument-error|invalid-auth-event|redirect-cancelled-by-user|null-user|timeout/;
+async function authReset() { try { await firebase.auth().signOut(); } catch (e) {} try { Object.keys(sessionStorage).filter(k => /^firebase:/.test(k)).forEach(k => sessionStorage.removeItem(k)); } catch (e) {} }
+async function gAuth(p) {
+ const A = firebase.auth();
+ for (let i = 0; i < 2; i++) {
+  try { const r = await A.signInWithPopup(p); try { sessionStorage.removeItem('authRedirect'); } catch (e) {} return r; }
+  catch (x) {
+   const c = (x && x.code) || '';
+   if (/popup-closed|cancelled-popup-request|user-cancelled/.test(c)) return null;
+   if (/popup-blocked|operation-not-supported/.test(c)) { try { sessionStorage.setItem('authRedirect', '1'); } catch (e) {} await A.signInWithRedirect(p); return null; }
+   if (i === 0 && (AUTH_SOFT.test(c) || (!c && x))) { await authReset(); continue; }
+   throw x;
+  }
+ }
+ return null;
+}
+async function emAuth(signIn, em, pw) {
+ const A = firebase.auth();
+ for (let i = 0; i < 2; i++) {
+  try { return signIn ? await A.signInWithEmailAndPassword(em, pw) : await A.createUserWithEmailAndPassword(em, pw); }
+  catch (x) { if (i === 0 && AUTH_SOFT.test((x && x.code) || '')) { await authReset(); continue; } throw x; }
+ }
+}
 function authMsg(e) {
  const c = e && e.code || '';
  if (/wrong-password|invalid-credential|user-not-found/.test(c)) return 'Email or password is not right.';
@@ -237,7 +263,10 @@ function authMsg(e) {
  if (/weak-password/.test(c)) return 'Use a password of at least 6 characters.';
  if (/unauthorized-domain/.test(c)) return 'Add this website to Authorized domains in Firebase (see README).';
  if (/popup-closed/.test(c)) return 'Sign-in window closed.';
- return 'Sign-in problem: ' + (c || e.message);
+ if (/network-request-failed/.test(c)) return 'Could not reach Google. Check your internet connection and try again.';
+ if (/too-many-requests/.test(c)) return 'Too many tries. Wait a minute, then sign in again.';
+ if (/user-disabled/.test(c)) return 'This account has been turned off.';
+ return 'Sign-in did not finish (' + (c || e.message || 'unknown') + '). Tap Sign in again; the app has reset the old sign-in.';
 }
 function syncUI(msg, cls) {
  const on = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && window.firebase);
@@ -2091,13 +2120,13 @@ document.addEventListener('click', async e => {
    touch('settings'); PT = null; QB = null; EVS = null; await loadPrayer(true); toast(PT ? 'Prayer times updated for ' + S.settings.city : 'Saved, but prayer times could not load'); return; }
   case 'google': {
    const p = gProvider();
-   try { const r = await firebase.auth().signInWithPopup(p); if (saveGTok(r && r.credential)) toast('Signed in. Your Google Calendar is connected too.'); }
-   catch (x) { if (/popup-blocked|operation-not-supported|web-storage/.test(x.code || '')) firebase.auth().signInWithRedirect(p); else toast(authMsg(x)); }
+   try { const r = await gAuth(p); if (r && saveGTok(r.credential)) toast('Signed in. Your Google Calendar is connected too.'); }
+   catch (x) { toast(authMsg(x)); }
    return; }
   case 'emIn': case 'emNew': {
    const em = $('#em').value.trim(), pw = $('#pw').value;
    if (!em || !pw) { toast('Enter your email and password'); return; }
-   try { a === 'emIn' ? await firebase.auth().signInWithEmailAndPassword(em, pw) : await firebase.auth().createUserWithEmailAndPassword(em, pw); $('#pw').value = ''; }
+   try { await emAuth(a === 'emIn', em, pw); $('#pw').value = ''; }
    catch (x) { toast(authMsg(x)); } return; }
   case 'emReset': { const em = $('#em').value.trim(); if (!em) { toast('Type your email first'); return; } try { await firebase.auth().sendPasswordResetEmail(em); toast('Reset email sent to ' + em); } catch (x) { toast(authMsg(x)); } return; }
   case 'signout': signOutClean(e.target.closest('button')); return;
@@ -4065,8 +4094,8 @@ async function circSignIn(forJoin) {
  if (!(await waitFb(8000))) { toast('Sign-in is not set up in this app copy'); return; }
  if (forJoin) sessionStorage.setItem('autojoin', '1');
  const p = new firebase.auth.GoogleAuthProvider();
- try { await firebase.auth().signInWithPopup(p); closeSheet(); }
- catch (x) { if (/popup-blocked|operation-not-supported|web-storage|popup-closed/.test(x.code || '') && !/popup-closed/.test(x.code || '')) firebase.auth().signInWithRedirect(p); else if (!/popup-closed|cancelled/.test(x.code || '')) toast(authMsg(x)); }
+ try { const r = await gAuth(p); if (r) closeSheet(); }
+ catch (x) { toast(authMsg(x)); }
 }
 function circInfo(id) {
  const c = CIRC.list.find(x => x.id === id); if (!c) return;
@@ -4575,17 +4604,23 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'38', date:'2026-12-25'};
+var APPV = {n:'39', date:'2026-12-25'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var WHATS = [['Library and reader:', 'highlight in four colours, add notes and bookmarks, and jump through the contents. Your place, highlights and notes follow you to every device.'], ['Typing and writing:', 'type real research abstracts or your own papers, see your speed and accuracy, and write short summaries.'], ['Today:', 'time blocks, prayer times, habits and points that grow your baobab tree.'], ['Studies:', 'courses and manuscripts with their deadlines in one place.'], ['Community:', 'chats and groups with friends and family, with message alerts.']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
+ const wasOpen = !!(el.querySelector('details.abch') || {}).open;
+ renderAbout0(el);
+ if (wasOpen) { const d = el.querySelector('details.abch'); if (d && !d.open) d.open = true; }
+}
+function renderAbout0(el) {
  const a = ABOUT_DEF;
  const waiting = new Set([...dirty, ...inflight]).size;
  const st = !window.FIREBASE_CONFIG || !window.FIREBASE_CONFIG.apiKey ? 'Saved on this device only (sync is not set up).' : !fuser ? 'Saved on this device. Sign in to keep it in your account.' : waiting ? waiting + ' change' + (waiting > 1 ? 's' : '') + ' waiting to reach your account' + (SYNCERR ? ' (' + SYNCERR + ')' : '') + '.' : 'All changes are saved in your account' + (LASTSYNC ? ', last at ' + fmtT(new Date(LASTSYNC).getHours() * 60 + new Date(LASTSYNC).getMinutes()) : '') + '.';
  el.innerHTML = `<div class="abhead"><img src="icon-192.png" alt=""><div><b>Daily Planner</b><span>Version ${APPV.n} · updated ${esc(fromKey(APPV.date).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}))}</span></div></div>
   <dl class="abdl"><dt>Developed by</dt><dd>${esc(a.by)}</dd><dt>Made for</dt><dd>${esc(a.forWho)}</dd>${a.contact ? `<dt>Contact</dt><dd>${/^[^\s@]+@[^\s@]+$/.test(a.contact) ? `<a href="mailto:${esc(a.contact)}">${esc(a.contact)}</a>` : esc(a.contact)}</dd>` : ''}<dt>Your data</dt><dd class="${waiting && fuser ? 'warnt' : ''}">${esc(st)}</dd></dl>
-  <details class="abch"><summary>What's new</summary>${CHANGES.map(c => `<p><b>Version ${c[0]}</b> ${esc(c[1])}</p>`).join('')}</details>
+  <details class="abch"><summary>What's new</summary><ul class="abnew">${WHATS.map(w => `<li><b>${esc(w[0])}</b> ${esc(w[1])}</li>`).join('')}</ul></details>
 `;
 }
 setInterval(() => { if (page === 'settings') renderAbout(); }, 3000);
@@ -5473,6 +5508,338 @@ function hdThemeSync() {
 }
 var _at38 = applyTheme; applyTheme = function () { _at38.apply(this, arguments); try { hdThemeSync(); } catch (e) {} };
 hdThemeSync();
+
+/* ================= v39: highlights, notes, bookmarks and your place sync for every book ================= */
+/* Each book's reading data has its own document (bk_...), merged across devices instead of overwritten:
+   highlights and bookmarks are joined, deletions are remembered, and the newest place in the book wins. */
+var BKSIG = {}, BKIDS = {}, BKREM = {};
+const bkDocId = b => 'bk_' + String(b.id).replace(/[^A-Za-z0-9_-]/g, c => '~' + c.charCodeAt(0).toString(16));
+const bkPart = b => ({hl:Array.isArray(b.hl) ? b.hl : [], bm:Array.isArray(b.bm) ? b.bm : [], hldel:Array.isArray(b.hldel) ? b.hldel : [], bmdel:Array.isArray(b.bmdel) ? b.bmdel : [], pg:+b.pg || 0, pages:+b.pages || 0, pct:+b.pct || 0, last:+b.last || 0, st:b.st || '', done:b.done || ''});
+function bkScan() {
+ (shelfL() || []).forEach(b => {
+  if (!b || !b.id) return;
+  const ids = (b.hl || []).map(h => h && h.id).filter(Boolean), prev = BKIDS[b.id];
+  if (prev) { const gone = prev.filter(id => !ids.includes(id)); if (gone.length) b.hldel = [...new Set([...(b.hldel || []), ...gone])].slice(-300); }
+  BKIDS[b.id] = ids;
+  const bms = (b.bm || []).map(m => JSON.stringify(m)), pb = BKIDS['bm:' + b.id];
+  if (pb) {
+   const gone = pb.filter(x => !bms.includes(x)), added = bms.filter(x => !pb.includes(x));
+   if (gone.length) b.bmdel = [...new Set([...(b.bmdel || []), ...gone])].slice(-300);
+   if (added.length && b.bmdel) b.bmdel = b.bmdel.filter(x => !added.includes(x));
+  }
+  BKIDS['bm:' + b.id] = bms;
+  const sig = stableStr(bkPart(b)); if (BKSIG[b.id] !== sig) { BKSIG[b.id] = sig; dirty.add(bkDocId(b)); }
+ });
+}
+function bkMerge(b, r) {
+ const before = stableStr(bkPart(b));
+ const del = new Set([...(b.hldel || []), ...(r.hldel || [])]);
+ const m = new Map(); (r.hl || []).forEach(h => { if (h && h.id) m.set(h.id, h); }); (b.hl || []).forEach(h => { if (h && h.id && !m.has(h.id)) m.set(h.id, h); });
+ b.hl = [...m.values()].filter(h => !del.has(h.id)); b.hldel = [...del].slice(-300);
+ const bdel = new Set([...(b.bmdel || []), ...(r.bmdel || [])]), bm = new Map();
+ [...(r.bm || []), ...(b.bm || [])].forEach(x => { const k = JSON.stringify(x); if (!bdel.has(k)) bm.set(k, x); });
+ b.bm = [...bm.values()]; b.bmdel = [...bdel].slice(-300);
+ if ((+r.last || 0) > (+b.last || 0)) ['pg', 'pages', 'pct', 'last', 'st', 'done'].forEach(k => { if (r[k] != null && r[k] !== '' && r[k] !== 0) b[k] = r[k]; });
+ BKIDS[b.id] = b.hl.map(h => h.id); BKIDS['bm:' + b.id] = b.bm.map(x => JSON.stringify(x));
+ const after = stableStr(bkPart(b)); BKSIG[b.id] = after;
+ if (after !== stableStr(bkPart(r))) dirty.add(bkDocId(b));
+ return after !== before;
+}
+function bkMergeAll() {
+ let ch = false;
+ (shelfL() || []).forEach(b => { const r = b && b.id && BKREM[b.id]; if (r && bkMerge(b, r)) ch = true; });
+ return ch;
+}
+var _touch39 = touch; touch = function (id) { if (id === 'settings') { try { bkScan(); } catch (e) { console.error('book sync', e); } } return _touch39(id); };
+var _dd39 = docData; docData = function (id) {
+ if (String(id).startsWith('bk_')) { const b = (shelfL() || []).find(x => x && bkDocId(x) === id); return b ? Object.assign({type:'bk', bid:String(b.id)}, bkPart(b), {upd:Date.now()}) : {type:'bk', bid:'', gone:1, upd:Date.now()}; }
+ return _dd39(id);
+};
+var _as39 = applySnap; applySnap = function (snap) {
+ const was = RD.b;
+ let ch = _as39(snap);
+ try {
+  snap.docs.forEach(ds => { const v = ds.data(); if (v && v.type === 'bk' && v.bid && !v.gone && !(ds.metadata && ds.metadata.hasPendingWrites)) BKREM[v.bid] = v; });
+  /* a book that is open keeps what you did in it, even if the shelf was just replaced by another device's copy */
+  if (was) { const nb = (shelfL() || []).find(x => x && x.id === was.id); if (nb && nb !== was) { bkMerge(nb, bkPart(was)); RD.b = nb; ch = true; } }
+  if (bkMergeAll()) ch = true;
+  if (ch && RD.b && !$('#reader').hidden) { try { hlDraw(); } catch (e) {} }
+ } catch (e) { console.error('book merge', e); }
+ return ch;
+};
+
+/* ================= v39: day and night switch on Today too ================= */
+function hdChipSync() {
+ const md = themeMode(), name = md === 'auto' ? 'Auto' : md === 'day' ? 'Day' : 'Night', c = $('#themeChip'); if (!c) return;
+ c.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[md]}</svg>${name} look`;
+ c.setAttribute('aria-label', 'Look: ' + name + '. Tap to change.');
+}
+var _at39 = applyTheme; applyTheme = function () { _at39.apply(this, arguments); try { hdChipSync(); } catch (e) {} };
+hdChipSync();
+
+/* ================= v39: typing and writing, redesigned ================= */
+/* ---------- uploaded papers: read the whole paper, from title to conclusion, into parts to type ---------- */
+const TYP_KEY = 'ty.papers';
+const tyPapers = () => { try { const v = JSON.parse(localStorage.getItem(TYP_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+function tyPapersSave(L) { L = L.slice(0, 8); for (let n = L.length; n >= 1; n--) { try { localStorage.setItem(TYP_KEY, JSON.stringify(L.slice(0, n))); return true; } catch (e) {} } return false; }
+const tyDone = id => { const pp = tyS().pp = tyS().pp && typeof tyS().pp === 'object' ? tyS().pp : {}; return pp[id] = Array.isArray(pp[id]) ? pp[id] : []; };
+function tyNextPart(P) { const d = tyDone(P.id); for (let si = 0; si < P.secs.length; si++) for (let pi = 0; pi < P.secs[si].parts.length; pi++) if (!d.includes(si + '.' + pi)) return [si, pi]; return null; }
+const TY_HEAD = /^(?:\d+(?:\.\d+)*\.?\s+)?(abstract|summary|introduction|background|literature review|aims?|objectives?|theoretical framework|conceptual framework|methods?|materials and methods|methodology|design|participants|setting|data analysis|statistical analysis|measures|procedures?|results|findings|discussion|limitations|strengths and limitations|implications(?: for [a-z ]+)?|recommendations|conclusions?|summary and conclusions?)\s*:?\s*$/i;
+const TY_HEAD_INLINE = /^(abstract|background|introduction|objectives?|aims?|purpose|methods?|design|results|findings|conclusions?|discussion)\s*[:.]\s+(.{20,})$/i;
+const TY_END = /^(?:\d+(?:\.\d+)*\.?\s+)?(references|bibliography|works cited|literature cited|acknowledge?ments?|funding(?: information| sources)?|conflicts? of interest|competing interests?|declarations?|disclosures?|author contributions?|data availability(?: statement)?|ethics (?:approval|statement)|supplementary (?:material|data)|appendix)\b/i;
+function tyStrip(t) {
+ return tyClean(String(t || '')
+  .replace(/https?:\/\/\S+/g, ' ').replace(/\bdoi:\s*\S+/gi, ' ')
+  .replace(/\[(?:\s*\d+\s*(?:[,\u2013\u2014-]\s*\d+\s*)*)\]/g, '')
+  .replace(/\((?:[^()]*?\b(?:19|20)\d{2}[a-z]?\b[^()]*?)\)/g, m => /et al\.|;|&| and |,\s*(?:19|20)\d{2}/.test(m) ? '' : m))
+  .replace(/\s+([,.;:])/g, '$1').replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').trim();
+}
+function tySplitParts(text, target) {
+ const sents = String(text).match(/[^.!?]+(?:[.!?]+["')\]]*|$)/g) || [text], out = []; let cur = '';
+ sents.forEach(s => { s = s.trim(); if (!s) return; const n = tyWords(cur) + tyWords(s); if (cur && n > target * 1.35) { out.push(cur.trim()); cur = s; } else cur += (cur ? ' ' : '') + s; if (tyWords(cur) >= target) { out.push(cur.trim()); cur = ''; } });
+ if (cur.trim()) { if (out.length && tyWords(cur) < target * 0.35) out[out.length - 1] += ' ' + cur.trim(); else out.push(cur.trim()); }
+ return out.filter(x => tyWords(x) >= 3);
+}
+/* lines in reading order, with running headers, page numbers and captions taken out */
+async function tyPdfLines(buf) {
+ const lib = await needPDF(); const pdf = await lib.getDocument({data:new Uint8Array(buf)}).promise;
+ const N = Math.min(pdf.numPages, 80), pages = [], wt = {};
+ for (let p = 1; p <= N; p++) {
+  const tc = await (await pdf.getPage(p)).getTextContent(); const L = []; let cur = null;
+  for (const it of tc.items) {
+   if (typeof it.str !== 'string' || !it.transform) continue;
+   const t = it.transform, fs = Math.round(Math.hypot(t[2], t[3]) * 2) / 2, y = t[5], x = t[4];
+   if (it.str.trim()) wt[fs] = (wt[fs] || 0) + it.str.length;
+   if (cur && Math.abs(y - cur.y) < Math.max(2, (fs || cur.fs) * 0.55)) { const gap = x - cur.xe; cur.s += (gap > (fs || 8) * 0.18 && !/\s$/.test(cur.s) && !/^\s/.test(it.str) ? ' ' : '') + it.str; cur.xe = x + (it.width || 0); if (fs > cur.fs && it.str.trim()) cur.fs = fs; }
+   else { if (cur && cur.s.trim()) L.push(cur); cur = {y, fs, s:it.str, xe:x + (it.width || 0), p}; }
+   if (it.hasEOL) { if (cur && cur.s.trim()) L.push(cur); cur = null; }
+  }
+  if (cur && cur.s.trim()) L.push(cur);
+  L.forEach(l => { l.s = l.s.replace(/\s+/g, ' ').trim(); });
+  pages.push(L);
+ }
+ const body = +(Object.entries(wt).sort((a, b) => b[1] - a[1])[0] || [0])[0] || 10;
+ const rep = {}; pages.forEach(L => new Set(L.map(l => l.s.toLowerCase().replace(/\d+/g, '#'))).forEach(k => { rep[k] = (rep[k] || 0) + 1; }));
+ const lim = Math.max(3, Math.ceil(pages.length * 0.4));
+ const lines = [];
+ pages.forEach(L => L.forEach(l => {
+  const k = l.s.toLowerCase().replace(/\d+/g, '#');
+  if (l.s.length < 120 && ((pages.length >= 3 && rep[k] >= lim) || (pages.length === 2 && rep[k] === 2 && l.fs <= body))) return;
+  if (/^(page\s*)?\d{1,4}(\s*(of|\/)\s*\d{1,4})?$/i.test(l.s)) return;
+  lines.push({s:l.s, fs:l.fs, p:l.p, big:l.fs >= body * 1.15});
+ }));
+ return {lines, body};
+}
+async function tyDocLines(file) {
+ const n = (file.name || '').toLowerCase();
+ if (/\.docx$/.test(n)) { if (!window.mammoth) await loadScript('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js'); const r = await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()}); return {lines:String(r.value || '').split(/\n+/).map(s => ({s:s.trim(), fs:10, p:1, big:false, para:true})).filter(l => l.s), body:10}; }
+ const t = await file.text(); return {lines:t.split(/\n\s*\n|\r\n\s*\r\n/).map(s => ({s:s.replace(/\s+/g, ' ').trim(), fs:10, p:1, big:false, para:true})).filter(l => l.s), body:10};
+}
+function tyBuildPaper(src, name) {
+ const L = src.lines; if (!L.length) return null;
+ /* title: the largest text near the top of the first page */
+ let title = '';
+ const first = L.filter(l => l.p === 1).slice(0, 25);
+ if (first.length && !first[0].para) { const mx = Math.max(...first.map(l => l.fs)); const ti = first.filter(l => l.fs >= mx - 0.5 && l.s.length > 3).slice(0, 4); if (ti.length && mx > src.body * 1.1) title = ti.map(l => l.s).join(' '); }
+ if (!title) title = (L.find(l => l.s.length > 15 && l.s.length < 200) || {s:name}).s;
+ title = tyClean(title).replace(/\.$/, '').slice(0, 220);
+ /* start at the abstract when there is one, otherwise just after the title */
+ let start = L.findIndex(l => TY_HEAD.test(l.s) && /abstract|summary/i.test(l.s) || TY_HEAD_INLINE.test(l.s) && /^abstract/i.test(l.s));
+ if (start < 0) { const ti = L.findIndex(l => title.startsWith(tyClean(l.s).slice(0, 30))); start = ti >= 0 ? ti + 1 : 0; let k = start; while (k < L.length && k < start + 15 && !TY_HEAD.test(L[k].s) && (L[k].s.length < 60 || /@|university|department|school of|hospital|received|accepted|correspond|keywords?:/i.test(L[k].s))) k++; start = k; }
+ const secs = []; let sec = null, buf = '';
+ const close = () => { if (sec) { sec.text = (sec.text + ' ' + buf).trim(); buf = ''; if (tyWords(sec.text) >= 15) secs.push(sec); } else buf = ''; };
+ const open = h => { close(); sec = {h, text:''}; };
+ for (let i = Math.max(0, start); i < L.length; i++) {
+  const l = L[i], s = l.s;
+  if (TY_END.test(s) && s.length < 60 && secs.length + (sec ? 1 : 0) >= 1) break;
+  if (/^(fig(ure)?|table|box|supplementa\w*)\s*\.?\s*[s]?\d+[a-z]?\b/i.test(s)) continue;
+  if (/^keywords?\s*[:.]|^key\s*words?\s*[:.]|^(received|accepted|published|copyright|©|correspond)/i.test(s)) continue;
+  const inl = s.match(TY_HEAD_INLINE);
+  if (TY_HEAD.test(s) && s.length < 70) { open(s.replace(/^\d+(\.\d+)*\.?\s+/, '').replace(/[:.]\s*$/, '')); continue; }
+  if (inl && !sec) { open(inl[1]); buf = inl[2]; continue; }
+  if (l.big && s.length < 90 && /[A-Za-z]{3}/.test(s) && !/[.,;]$/.test(s) && i > start) { open(s.replace(/^\d+(\.\d+)*\.?\s+/, '')); continue; }
+  if (!sec) open('Opening');
+  if (l.para) { buf += (buf ? '\n' : '') + s; continue; }
+  if (/-$/.test(buf) && /^[a-z]/.test(s)) buf = buf.slice(0, -1) + s; else buf += (buf ? ' ' : '') + s;
+ }
+ close();
+ const out = secs.map(x => ({h:tyClean(x.h).slice(0, 80) || 'Part', parts:tySplitParts(tyStrip(x.text), 140)})).filter(x => x.parts.length);
+ /* very short pieces join the next one */
+ const merged = []; out.forEach(x => { const prev = merged[merged.length - 1]; if (prev && prev.parts.join(' ').split(' ').length < 25) { prev.parts = tySplitParts(tyStrip(prev.parts.join(' ') + ' ' + x.parts.join(' ')), 140); prev.h = prev.h + ' and ' + x.h; } else merged.push(x); });
+ const words = merged.reduce((n, x) => n + x.parts.reduce((m, p) => m + tyWords(p), 0), 0);
+ if (words < 40) return null;
+ return {id:'up' + Date.now().toString(36), t:title || name, src:name, n:words, secs:merged, ts:Date.now()};
+}
+function tyUpload() {
+ const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.pdf,.docx,.txt,.md,application/pdf,text/plain';
+ inp.addEventListener('change', async () => {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  if (f.size > 40 * 1024 * 1024) { toast('That file is over 40 MB'); return; }
+  const el = tyShell(); TY.st = {mode:'read'};
+  el.className = 'typer'; el.innerHTML = tyHead('Your paper', 'Reading the file') + `<div class="tyb"><div class="tyload"><span class="tyspin" aria-hidden="true"></span><p>Reading "${esc(f.name)}", finding its sections and leaving out references, captions and page headers</p></div></div>`;
+  let P = null;
+  try { const src = /\.pdf$/i.test(f.name) || f.type === 'application/pdf' ? await tyPdfLines(await f.arrayBuffer()) : await tyDocLines(f); P = tyBuildPaper(src, f.name.replace(/\.[a-z0-9]+$/i, '')); }
+  catch (e) { console.error('paper', e); }
+  if (el.hidden) return;
+  if (!P) { el.innerHTML = tyHead('Your paper', '') + `<div class="tyb"><div class="tyread"><h2>Could not read text from this file</h2><p class="tyab">A scanned PDF is a picture of the pages and has no text to read. Try the publisher's PDF, a Word file, or paste the text with My text.</p></div></div><div class="tyf"><button class="btn" data-x="tyClose">Close</button><button class="btn p" data-x="tyUp">Try another file</button></div>`; return; }
+  const L = tyPapers().filter(x => x.t !== P.t); L.unshift(P); tyPapersSave(L); tyDone(P.id); touch('settings');
+  tyPaperView(P.id);
+ });
+ inp.click();
+}
+function tyPaperView(id) {
+ const P = tyPapers().find(x => x.id === id); if (!P) { toast('That paper is no longer on this device'); return; }
+ const el = tyShell(); el.className = 'typer'; TY.st = {mode:'read'}; TY.paper = null; TY.up = P.id;
+ const d = tyDone(P.id), tot = P.secs.reduce((n, x) => n + x.parts.length, 0), nx = tyNextPart(P), pc = Math.round(100 * d.length / Math.max(1, tot));
+ el.innerHTML = tyHead('Your paper', `${P.n.toLocaleString()} words · ${tot} parts · ${pc}% typed`) + `<div class="tyb"><div class="tyread tyup">
+ <h2>${esc(P.t)}</h2><div class="tygoalbar"><i style="width:${pc}%"></i></div>
+ <p class="note">References, figure and table captions, page headers and citation numbers are left out, so you type only the text of the paper.</p>
+ ${P.secs.map((x, si) => `<section class="tysec"><div class="tysech"><b>${esc(x.h)}</b><small>${x.parts.reduce((n, p) => n + tyWords(p), 0)} words</small></div><div class="typarts">${x.parts.map((p, pi) => `<button class="typart${d.includes(si + '.' + pi) ? ' done' : ''}${nx && nx[0] === si && nx[1] === pi ? ' next' : ''}" data-x="tyPart" data-p="${P.id}" data-s="${si}" data-i="${pi}" aria-label="${esc(x.h)} part ${pi + 1} of ${x.parts.length}${d.includes(si + '.' + pi) ? ', typed' : ''}">${d.includes(si + '.' + pi) ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : pi + 1}</button>`).join('')}</div></section>`).join('')}
+ <button class="linkb" data-x="tyMyPapers">My papers</button></div></div>
+ <div class="tyf"><button class="btn" data-x="tyUp">Upload another</button>${nx ? `<button class="btn p" data-x="tyPart" data-p="${P.id}" data-s="${nx[0]}" data-i="${nx[1]}">${d.length ? 'Continue' : 'Start typing'}</button>` : '<button class="btn p" data-x="tyWrite">All typed: write a summary</button>'}</div>`;
+}
+function tyMyPapers() {
+ const L = tyPapers();
+ sheet('My papers', L.length ? `<div class="nlist">${L.map(P => { const tot = P.secs.reduce((n, x) => n + x.parts.length, 0), d = tyDone(P.id).length; return `<div class="nit"><button class="linkb" data-x="tyOpenUp" data-p="${P.id}" style="text-align:left;flex:1"><b>${esc(clip(P.t, 90))}</b><small style="display:block;color:var(--mute)">${d} of ${tot} parts typed · ${P.n.toLocaleString()} words</small></button><button class="ic" data-x="tyDelUp" data-p="${P.id}" aria-label="Remove this paper"><svg viewBox="0 0 24 24" class="i"><path d="M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>`; }).join('')}</div><p class="note">Papers stay on this device. How far you have typed syncs with your account.</p>` : '<p class="note">Upload a PDF, Word or text file to type it part by part.</p>');
+}
+/* ---------- the typing screen ---------- */
+tyStartType = function (text, src, meta) {
+ const el = tyShell(), p = tyClean(text); if (!p) { tyClose(); return; }
+ TY.st = {mode:'type', p, src:src || '', meta:meta || null, v:'', keys:0, err:0, miss:{}, t0:0, t1:0, nocase:!!tyS().nocase, saved:false, combo:0, best:0, samples:[], lastS:0};
+ el.className = 'typer tech';
+ const sub = meta && meta.label ? meta.label : (TY.paper && src === TY.paper.t ? 'Step 2 of 3: type' : 'Typing practice');
+ const R = 52, C = Math.PI * R;
+ el.innerHTML = tyHead(meta && meta.title ? meta.title : (TY.paper && src === TY.paper.t ? 'Type a paper' : 'Typing'), sub) + `<div class="thud">
+ <div class="tgauge"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M8 62a52 52 0 0 1 104 0" class="gtr"></path><path d="M8 62a52 52 0 0 1 104 0" class="gfg" id="tyArc" stroke-dasharray="0 ${C.toFixed(1)}"></path></svg><div><b id="tyWpm">0</b><small>wpm</small></div></div>
+ <div class="tcells"><span><b id="tyAcc">100%</b><small>accuracy</small></span><span><b id="tyTime">0:00</b><small>time</small></span><span><b id="tyProg">0/${tyWords(p)}</b><small>words</small></span></div>
+ <span class="tcombo" id="tyCombo" hidden></span></div>
+ <div class="typrog"><i id="tyBar"></i></div>
+ <div class="tyb tybox" id="tyBox"><p class="tytxt" id="tyTxt"></p></div>
+ <div class="tyinw"><label class="tterm"><span aria-hidden="true">&gt;</span><input id="tyIn" class="tyin" type="text" maxlength="${p.length}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Type the text above here" placeholder="Start typing"></label>
+ <div class="tyrow2"><small>${TY.st.nocase ? 'Capitals ignored · ' : ''}Red shows a mistake. Backspace to fix it.</small><button class="linkb" data-x="tyFinish">Finish</button></div></div>`;
+ TY.st.C = C;
+ tyRender(); setTimeout(() => { const t = $('#tyIn'); if (t) t.focus(); }, 60);
+};
+tyRender = function () {
+ const s = TY.st, box = $('#tyTxt'); if (!s || !box) return;
+ const p = s.p, v = s.v; let h = '', run = '', cls = '';
+ const flush = () => { if (run) h += `<span class="${cls}">${esc(run)}</span>`; run = ''; };
+ for (let i = 0; i < v.length; i++) { const c = tyEq(v[i], p[i]) ? 'ok' : 'bad'; if (c !== cls) { flush(); cls = c; } run += (c === 'bad' && p[i] === ' ') ? '\u00b7' : p[i]; }
+ flush();
+ if (v.length < p.length) {
+  let we = p.indexOf(' ', v.length + 1); if (we < 0) we = p.length;
+  h += `<span class="cur">${esc(p[v.length])}</span><span class="cw">${esc(p.slice(v.length + 1, we))}</span><span class="rest">${esc(p.slice(we))}</span>`;
+ }
+ box.innerHTML = h;
+ const cur = box.querySelector('.cur'), wrap = $('#tyBox');
+ if (cur && wrap) { const top = cur.offsetTop - wrap.clientHeight * 0.32; if (Math.abs(wrap.scrollTop - top) > 20) wrap.scrollTop = Math.max(0, top); }
+ tyStats();
+};
+tyStats = function () {
+ const s = TY.st; if (!s || s.mode !== 'type') return;
+ const sec = s.t0 ? ((s.t1 || Date.now()) - s.t0) / 1000 : 0, ok = tyCorrect();
+ const wpm = sec >= 1 ? Math.round(ok / 5 / (sec / 60)) : 0, acc = s.keys ? Math.max(0, Math.floor(100 * (s.keys - s.err) / s.keys)) : 100;
+ if (s.t0 && !s.t1 && sec - s.lastS >= 2 && sec > 3) { s.samples.push(wpm); s.lastS = sec; if (s.samples.length > 400) s.samples.shift(); }
+ const q = id => document.getElementById(id);
+ if (q('tyWpm')) q('tyWpm').textContent = wpm; if (q('tyAcc')) q('tyAcc').textContent = acc + '%';
+ if (q('tyTime')) q('tyTime').textContent = Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
+ if (q('tyProg')) q('tyProg').textContent = tyWords(s.v) + '/' + tyWords(s.p);
+ if (q('tyBar')) q('tyBar').style.width = (100 * s.v.length / s.p.length).toFixed(1) + '%';
+ const arc = q('tyArc'); if (arc && s.C) { const top = Math.max(80, tyBest() + 10); arc.setAttribute('stroke-dasharray', (Math.min(1, wpm / top) * s.C).toFixed(1) + ' ' + s.C.toFixed(1)); }
+ const cb = q('tyCombo'); if (cb) { if (s.combo >= 15) { cb.hidden = false; cb.textContent = s.combo + ' in a row'; cb.classList.toggle('hot', s.combo >= 60); } else cb.hidden = true; }
+ return {sec, wpm, acc, ok};
+};
+document.addEventListener('input', e => {
+ if (e.target.id !== 'tyIn') return; const s = TY.st; if (!s || s.mode !== 'type') return;
+ /* the combo counts letters typed right in a row; the v37 handler has already counted keys and mistakes */
+ const v = s.v; let c = s.combo;
+ for (let k = (s._cl || 0); k < v.length; k++) { if (tyEq(v[k], s.p[k])) { c++; if (c > s.best) s.best = c; } else c = 0; }
+ if (v.length < (s._cl || 0)) { /* backspace keeps the run unless a mistake was fixed */ }
+ s._cl = v.length; s.combo = c; tyStats();
+});
+tyFinish = function () {
+ const s = TY.st; if (!s || s.mode !== 'type' || s.saved) return;
+ if (!s.t0 || !s.v.length) { toast('Type a little first'); return; }
+ s.t1 = Date.now(); tyStop(); const st = tyStats(); s.saved = true; s.mode = 'done';
+ const words = tyWords(s.v), isBest = st.wpm > tyBest() && words >= 20;
+ tyLog(words, st.sec, {m:'type', w:words, wpm:st.wpm, acc:st.acc, sec:Math.round(st.sec), src:clip(s.src, 160)});
+ const fromPaper = TY.paper && s.src === TY.paper.t;
+ if (fromPaper) { const ss = tyS(); if (ss.cur && ss.cur.p && ss.cur.p.id === TY.paper.id) { ss.cur.done = 1; touch('settings'); } }
+ let nextBtn = '';
+ if (s.meta && s.meta.up) { const d = tyDone(s.meta.up), k = s.meta.si + '.' + s.meta.pi; if (s.v.length >= s.p.length * 0.9 && !d.includes(k)) { d.push(k); touch('settings'); } const P = tyPapers().find(x => x.id === s.meta.up), nx = P && tyNextPart(P); nextBtn = nx ? `<button class="btn" data-x="tyOpenUp" data-p="${P.id}">Paper</button><button class="btn p" data-x="tyPart" data-p="${P.id}" data-s="${nx[0]}" data-i="${nx[1]}">Next part</button>` : `<button class="btn" data-x="tyOpenUp" data-p="${s.meta.up}">Paper</button><button class="btn p" data-x="tyWrite">Write a summary</button>`; }
+ const miss = Object.entries(s.miss).sort((a, b) => b[1] - a[1]).slice(0, 5);
+ const g = tyS().goal, d = tyDay(), left = Math.max(0, g - d.w);
+ const sm = s.samples.length > 1 ? s.samples : [st.wpm, st.wpm], mx = Math.max(10, ...sm), W = 300, H = 70;
+ const pts = sm.map((y, i) => `${(i / (sm.length - 1) * W).toFixed(1)},${(H - 6 - y / mx * (H - 14)).toFixed(1)}`).join(' ');
+ const avg = sm.reduce((a, b) => a + b, 0) / sm.length, sd = Math.sqrt(sm.reduce((a, b) => a + (b - avg) * (b - avg), 0) / sm.length), cons = avg ? Math.max(0, Math.round(100 - sd / avg * 100)) : 100;
+ $('#typer').innerHTML = tyHead(s.meta && s.meta.title ? s.meta.title : fromPaper ? 'Type a paper' : 'Typing', s.meta && s.meta.label ? s.meta.label + ' · done' : fromPaper ? 'Step 2 of 3: done' : 'Done') + `<div class="tyb"><div class="tydone">
+ ${isBest ? '<span class="tytag best">New best speed</span>' : ''}
+ <div class="tybig"><b>${st.wpm}</b><small>words per minute</small></div>
+ <div class="tcells big"><span><b>${st.acc}%</b><small>accuracy</small></span><span><b>${cons}%</b><small>steady pace</small></span><span><b>${s.best}</b><small>best run</small></span><span><b>${Math.floor(st.sec / 60)}:${String(Math.round(st.sec % 60)).padStart(2, '0')}</b><small>time</small></span></div>
+ <svg class="tspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Your speed while typing"><polyline points="${pts}"></polyline></svg>
+ ${miss.length ? `<p class="tymiss">Keys to practise ${miss.map(m => `<kbd>${esc(m[0])}</kbd>`).join('')}</p>` : '<p class="tymiss">No mistakes. Excellent.</p>'}
+ <div class="tygoalbar"><i style="width:${Math.min(100, 100 * d.w / g).toFixed(1)}%"></i></div>
+ <p class="note">${d.w.toLocaleString()} of ${g.toLocaleString()} words today${left ? `: ${left.toLocaleString()} to go` : '. Goal reached, masha Allah!'} · +${tyXP(todayKey())} points</p></div></div>
+ <div class="tyf">${nextBtn || (fromPaper ? '<button class="btn" data-x="tyAnother">Next paper</button><button class="btn p" data-x="tySum">Write a summary</button>' : '<button class="btn" data-x="tyClose">Close</button><button class="btn p" data-x="tyPaper">Type a paper</button>')}</div>`;
+};
+/* ---------- writing with a prompt you can change ---------- */
+tyStartWrite = function (fromPaper) {
+ const el = tyShell(), p = fromPaper && TY.paper; el.className = 'typer';
+ const q = p ? 'From memory, summarise this paper in your own words: what was studied, how, what was found, and what it means for your work.' : TY_PROMPTS[Math.floor(Math.random() * TY_PROMPTS.length)];
+ const aim = p ? 100 : Math.max(100, Math.min(500, tyS().goal - tyDay().w));
+ TY.st = {mode:'write', q, src:p ? p.t : '', ab:p ? p.ab : '', aim, txt:'', t0:0, saved:false};
+ el.innerHTML = tyHead(p ? 'Type a paper' : 'Write', p ? 'Step 3 of 3: summarise' : 'Writing practice') + `<div class="tyb tywb">
+ <label class="tyqlab" for="tyQ">Your prompt <span>change it to anything you want to write about</span></label>
+ <textarea id="tyQ" class="tyqedit" rows="3" maxlength="600">${esc(q)}</textarea>
+ <div class="tyqrow">${p ? `<p class="tymeta">${esc(p.t)}</p>` : '<button class="linkb" data-x="tyPrompt">Another prompt</button>'}<button class="linkb" data-x="tyQClear">Clear prompt</button></div>
+ <textarea id="tyW" class="tyw" placeholder="Start writing" spellcheck="true" autocapitalize="sentences" aria-label="Your writing"></textarea></div>
+ <div class="tywf"><div class="tywc"><div class="tygoalbar"><i id="tyWBar"></i></div><small id="tyWInfo">0 of ${aim} words</small></div>
+ <button class="btn" data-x="tyFb">Feedback</button><button class="btn p" data-x="tySave">Save</button></div>`;
+ setTimeout(() => { const t = $('#tyW'); if (t) t.focus(); }, 60);
+};
+document.addEventListener('input', e => { if (e.target.id === 'tyQ' && TY.st && TY.st.mode === 'write') TY.st.q = String(e.target.value || '').trim() || 'Free writing'; });
+/* ---------- the Library card and the Today card ---------- */
+function tyWeek() { const s = tyS(), out = []; for (let k = 6; k >= 0; k--) { const x = new Date(); x.setDate(x.getDate() - k); const kk = key(x); out.push([kk, (s.log[kk] || {}).w || 0]); } return out; }
+function tyContinue() { const L = tyPapers(); for (const P of L) { const nx = tyNextPart(P); if (nx) { const d = tyDone(P.id).length, tot = P.secs.reduce((n, x) => n + x.parts.length, 0); if (d) return {P, nx, d, tot}; } } return null; }
+function tyPanel(compact) {
+ const s = tyS(), d = tyDay(), g = s.goal, pc = Math.min(1, d.w / g), C = 2 * Math.PI * 30, st = tyStreak(), best = tyBest(), pts = tyXP(todayKey()), wk = tyWeek(), mx = Math.max(g, ...wk.map(z => z[1])), co = tyContinue();
+ return `<div class="tpanel">
+ <div class="tptop"><div class="tpring"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" class="tr"></circle><circle cx="36" cy="36" r="30" class="fg${pc >= 1 ? ' done' : ''}" stroke-dasharray="${(pc * C).toFixed(1)} ${C.toFixed(1)}"></circle></svg><span>${Math.round(pc * 100)}%</span></div>
+ <div class="tpnums"><b>${d.w.toLocaleString()}<small> / ${g.toLocaleString()} words</small></b>
+ <div class="tpchips"><span class="tpc fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/></svg>${st} day${st === 1 ? '' : 's'}</span>${best ? `<span class="tpc">${best} wpm best</span>` : ''}<span class="tpc pt">+${pts} pts</span></div></div></div>
+ <div class="tpweek" aria-label="Words in the last 7 days">${wk.map(z => `<span title="${esc(niceDay(z[0]))}: ${z[1]} words"><i style="height:${Math.max(6, Math.round(z[1] / mx * 100))}%" class="${z[1] >= g ? 'met' : z[1] ? 'on' : ''}"></i><small>${fromKey(z[0]).toLocaleDateString('en-US', {weekday:'narrow'})}</small></span>`).join('')}</div>
+ ${co ? `<button class="tpcont" data-x="tyPart" data-p="${co.P.id}" data-s="${co.nx[0]}" data-i="${co.nx[1]}"><span><small>Continue your paper</small><b>${esc(clip(co.P.t, 70))}</b></span><em>${co.d}/${co.tot}</em></button>` : ''}
+ <div class="tpacts"><button class="tpb p" data-x="tyPaper"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>Type a paper</button><button class="tpb" data-x="tyUp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>Upload paper</button><button class="tpb" data-x="tyWrite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h7M14.5 4.5l5 5L10 19H5v-5z"/></svg>Write</button>${compact ? '' : '<button class="tpb" data-x="tyOwn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8a2 2 0 0 1 2 2v14l-6-3-6 3V6a2 2 0 0 1 2-2z"/></svg>Paste text</button>'}</div></div>`;
+}
+typingCard = function () {
+ const el = $('#libType'); if (!el) return;
+ el.innerHTML = `<div class="lsec"><h2>Typing and writing</h2><div class="tylinks"><button class="linkb" data-x="tyMyPapers">Papers</button><button class="linkb" data-x="tyHist">Writing</button><button class="linkb" data-x="tyGoal">Goal</button></div></div>` + tyPanel(false);
+};
+tyDayCard = function () {
+ const el = $('#tyDay'); if (!el) return;
+ el.innerHTML = `<div class="ch"><h2>Typing and writing</h2><button class="linkb" data-x="tyGoal">Goal</button></div>` + tyPanel(true);
+};
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-x]'); if (!b) return;
+ switch (b.dataset.x) {
+  case 'tyUp': closeSheet(); tyUpload(); return;
+  case 'tyMyPapers': tyMyPapers(); return;
+  case 'tyOpenUp': closeSheet(); tyPaperView(b.dataset.p); return;
+  case 'tyDelUp': { const L = tyPapers().filter(x => x.id !== b.dataset.p); tyPapersSave(L); const pp = tyS().pp; if (pp) delete pp[b.dataset.p]; touch('settings'); tyMyPapers(); typingCard(); tyDayCard(); toast('Paper removed from this device'); return; }
+  case 'tyPart': { closeSheet(); const P = tyPapers().find(x => x.id === b.dataset.p); if (!P) { toast('That paper is on another device. Upload it here to keep typing.'); return; } const si = +b.dataset.s, pi = +b.dataset.i, sec = P.secs[si]; if (!sec || !sec.parts[pi]) return; TY.paper = null; tyStartType(sec.parts[pi], P.t, {up:P.id, si, pi, title:clip(P.t, 60), label:`${sec.h} · part ${pi + 1} of ${sec.parts.length}`}); return; }
+  case 'tyQClear': { const q = $('#tyQ'); if (q) { q.value = ''; q.focus(); if (TY.st) TY.st.q = 'Free writing'; } return; }
+ }
+});
+/* "Another prompt" now changes only the prompt and keeps what you wrote */
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-x=tyPrompt]'); if (!b) return;
+ e.stopImmediatePropagation();
+ const q = $('#tyQ'); if (!q || !TY.st || TY.st.mode !== 'write') return;
+ let n = q.value; for (let i = 0; i < 6 && n === q.value; i++) n = TY_PROMPTS[Math.floor(Math.random() * TY_PROMPTS.length)];
+ q.value = n; TY.st.q = n;
+}, true);
+
+var _sh39 = tyShell; tyShell = function () { const el = _sh39.apply(this, arguments); el.classList.remove('tech'); return el; };
 
 /* save your place at once when the app is closed, refreshed or hidden */
 (() => { const now = () => { try { if (RD.b) { clearTimeout(RD.sv); touch('settings'); } } catch (e) {} }; addEventListener('pagehide', now); document.addEventListener('visibilitychange', () => { if (document.hidden) now(); }); })();
