@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '42';
+ var BUILD = '43';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  try { for (var i = 0; i < sessionStorage.length; i++) { if (/^firebase:pendingRedirect|^authRedirect$/.test(sessionStorage.key(i) || '')) return; } } catch (e) {}
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
@@ -4616,9 +4616,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'42', date:'2026-12-25'};
+var APPV = {n:'43', date:'2026-12-26'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 var WHATS = [['Library and reader:', 'highlight in four colours, add notes and bookmarks, and jump through the contents. Your place, highlights and notes follow you to every device.'], ['Typing and writing:', 'type real research abstracts or your own papers, see your speed and accuracy, and write short summaries.'], ['Today:', 'time blocks, prayer times, habits and points that grow your baobab tree.'], ['Studies:', 'courses and manuscripts with their deadlines in one place.'], ['Community:', 'chats and groups with friends and family, with message alerts.']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
@@ -6377,7 +6377,7 @@ window.addEventListener('click', e => {
    if (b.dataset.k === 'plan') { stop(); sendMsg({kind:'plan', data:planMsg(todayKey())}); closeSheet(); return; }
    return;
   case 'pickGo': if (b.dataset.k === 'book') { stop(); const r = (CIRC.pick || [])[+b.dataset.i]; if (r) sendBook(r); } return;
-  case 'cardTo': { stop(); const id = b.dataset.id, prev = CIRC.open; CIRC.open = id; sendMsg({kind:'plan', data:planMsg(todayKey()), noReply:true}); CIRC.open = prev; closeSheet(); toast('Sent'); return; }
+  case 'cardTo': { stop(); const id = b.dataset.id, prev = CIRC.open; CIRC.open = id; sendMsg({kind:'plan', data:CARD.which === 'week' ? weekMsg() : planMsg(todayKey()), noReply:true}); CIRC.open = prev; closeSheet(); toast('Sent'); return; }
   case 'cardCirc': stop(); sheet('Send to a chat', `<div class="picklist stlist">${[...CIRC.list].sort((a, c) => (c.last || 0) - (a.last || 0)).map(c => `<button data-x="cardTo" data-id="${esc(c.id)}">${cAvatar(c, 'sm')}<span><b>${esc(cTitle(c))}</b><small>${c.dm ? 'Direct chat' : (c.members || []).length + ' members'}</small></span></button>`).join('')}</div>`); return;
   case 'scRead2': {
    stop(); const m = M(), d = m && m.data; if (!d) return;
@@ -6403,7 +6403,6 @@ window.addEventListener('click', e => {
   case 'fiRead': { stop(); const m = M(), d = m && m.data; if (!d) return; toast('Opening'); cfGet(G(), d).then(bl => { chatClose(); setTimeout(() => readBlob({t:String(d.name || 'Document').replace(/\.pdf$/i, ''), a:'', fname:d.name}, bl), 200); }, cfErr); return; }
   case 'fiView': { stop(); const m = M(), d = m && m.data; if (!d) return; photoView(d.thumb); cfGet(G(), d).then(bl => { const im = $('.phview img'); if (im) { im.src = URL.createObjectURL(bl); const a = $('.phview a'); if (a) a.href = im.src; } }, () => {}); return; }
   case 'dListen': { stop(); const m = M(), d = m && m.data; if (!d || !d.audio) return; let a = $('#dAud'); if (!a) { a = document.createElement('audio'); a.id = 'dAud'; document.body.appendChild(a); } if (a.src === d.audio && !a.paused) { a.pause(); b.lastChild.textContent = ' Listen'; return; } a.src = d.audio; a.play().catch(() => toast('Could not play the recitation')); b.lastChild.textContent = ' Pause'; a.onended = () => { b.lastChild.textContent = ' Listen'; }; return; }
-  case 'dShare': { stop(); const r = deenPayload(b.dataset.k, b.dataset.v); if (!r) return; sendToSheet(r[0], r[1], b.dataset.k === 'yt' ? 'Share this lecture' : b.dataset.k === 'hadith' ? 'Share this hadith' : b.dataset.k === 'name' ? 'Share this name' : 'Share this verse'); return; }
   case 'stGo': { stop(); if (!DSH) return; const c = CIRC.list.find(y => y.id === b.dataset.id); if (!c) return; const prev = CIRC.open, rep = CUI.reply; CUI.reply = null; CIRC.open = c.id; sendMsg({...DSH.payload, noReply:true}); CIRC.open = prev; CUI.reply = rep; if (prev) chatMsgs(); closeSheet(); toast('Sent to ' + cTitle(c)); return; }
   case 'stOther': { stop(); if (!DSH) return; closeSheet(); shareText(DSH.text); return; }
   case 'memAdd': { stop(); const u = b.dataset.u; if (peopleL().some(p => p.uid === u)) { toast('Already in your people'); return; } peopleL().push({id:uid(), name:b.dataset.n || 'Friend', uid:u, grp:'friends', every:0, last:'', rel:'', phone:'', email:b.dataset.e || '', note:''}); touch('settings'); closeSheet(); toast(b.dataset.n + ' added to your people'); if (page === 'people') renderPeople(); return; }
@@ -6411,6 +6410,234 @@ window.addEventListener('click', e => {
  }
 }, true);
 window.addEventListener('keydown', e => { if (e.key === 'Enter') { const s = e.target.closest && e.target.closest('#xsheet .mems > span[data-u]'); if (s) memSheet(s.dataset.u, '', s.dataset.g); } });
+
+/* ===================== v43: glass (AMOLED) share pictures for day, week and Deen ===================== */
+const GL = {serif:'Fraunces, Georgia, serif', sans:'Manrope, Arial, sans-serif', ar:'Amiri, "Scheherazade New", serif'};
+async function glFonts(ar) {
+ const L = [document.fonts.load('600 64px Fraunces'), document.fonts.load('italic 400 40px Fraunces'), document.fonts.load('700 30px Manrope'), document.fonts.load('500 30px Manrope'), document.fonts.load('800 30px Manrope')];
+ if (ar) L.push(document.fonts.load('400 60px Amiri', '\u0628\u0633\u0645'), document.fonts.load('700 60px Amiri', '\u0628\u0633\u0645'));
+ try { await Promise.race([Promise.all(L), new Promise(r => setTimeout(r, 1800))]); } catch (e) {}
+}
+/* black background with soft coloured light behind frosted glass */
+function glBg(x, W, H, pal) {
+ x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+ const orb = (cx, cy, r, col, a) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col + a); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); };
+ orb(W * .92, H * .06, 620, pal[0], '66'); orb(W * .02, H * .52, 560, pal[1], '4d'); orb(W * .8, H * .98, 520, pal[2], '55');
+ // faint grain of stars
+ let s = 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+ x.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 70; i++) { x.globalAlpha = .15 + rnd() * .35; x.beginPath(); x.arc(rnd() * W, rnd() * H, rnd() * 1.6 + .3, 0, 7); x.fill(); } x.globalAlpha = 1;
+}
+function glass(x, gx, gy, w, h, r, strong) {
+ x.save(); rrect(x, gx, gy, w, h, r); x.clip();
+ const g = x.createLinearGradient(gx, gy, gx + w * .4, gy + h); g.addColorStop(0, strong ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.11)'); g.addColorStop(1, strong ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.04)');
+ x.fillStyle = g; x.fillRect(gx, gy, w, h);
+ const hl = x.createLinearGradient(0, gy, 0, gy + 90); hl.addColorStop(0, 'rgba(255,255,255,.10)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hl; x.fillRect(gx, gy, w, 90);
+ x.restore();
+ x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.16)'; rrect(x, gx + 1, gy + 1, w - 2, h - 2, r); x.stroke();
+}
+function glChip(x, cx, cy, txt, col, font) { x.font = font || `700 24px ${GL.sans}`; const w = x.measureText(txt).width + 36; x.fillStyle = col + '2e'; rrect(x, cx, cy, w, 46, 23); x.fill(); x.strokeStyle = col + '66'; x.lineWidth = 1.5; rrect(x, cx, cy, w, 46, 23); x.stroke(); x.fillStyle = col; x.fillText(txt, cx + 18, cy + 31); return w; }
+function glFoot(x, W, H, label) {
+ x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(80, H - 112, W - 160, 1.5);
+ x.fillStyle = '#ff8a5c'; x.beginPath(); x.arc(92, H - 62, 9, 0, 7); x.fill();
+ x.fillStyle = 'rgba(255,255,255,.78)'; x.font = `600 24px ${GL.sans}`; x.fillText(label || 'Shared from my Daily Planner', 114, H - 54);
+}
+/* fit text into a box: tries sizes from big to small */
+function glFit(x, text, maxW, maxLines, sizes, fontFn) {
+ for (const s of sizes) { x.font = fontFn(s); const L = wrapLines(x, text, maxW, 99); if (L.length <= maxLines) return {s, L}; }
+ const s = sizes[sizes.length - 1]; x.font = fontFn(s); return {s, L:wrapLines(x, text, maxW, maxLines)};
+}
+const GLC = {done:'#4fd18b', now:'#ff8a5c', todo:'rgba(255,255,255,.5)', miss:'#ff6b6b'};
+function glMark(x, cx, cy, st, r) {
+ r = r || 16; const col = GLC[st];
+ x.lineWidth = 3.5; x.strokeStyle = col; x.fillStyle = st === 'done' ? col : 'rgba(0,0,0,0)';
+ x.beginPath(); x.arc(cx, cy, r, 0, 7); if (st === 'done') x.fill(); x.stroke();
+ if (st === 'done') { x.strokeStyle = '#04140b'; x.lineWidth = 4; x.beginPath(); x.moveTo(cx - r * .45, cy); x.lineTo(cx - r * .08, cy + r * .4); x.lineTo(cx + r * .5, cy - r * .38); x.stroke(); }
+ if (st === 'now') { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r * .45, 0, 7); x.fill(); }
+ if (st === 'miss') { x.beginPath(); x.moveTo(cx - r * .4, cy - r * .4); x.lineTo(cx + r * .4, cy + r * .4); x.moveTo(cx + r * .4, cy - r * .4); x.lineTo(cx - r * .4, cy + r * .4); x.stroke(); }
+}
+function glHead(x, kicker, title, sub) {
+ x.fillStyle = '#ff9d73'; x.font = `800 24px ${GL.sans}`; x.fillText(kicker.toUpperCase().split('').join('\u200a'), 80, 116);
+ x.fillStyle = '#fff'; x.font = `600 80px ${GL.serif}`; x.fillText(title, 76, 204);
+ x.fillStyle = 'rgba(255,255,255,.66)'; x.font = `500 32px ${GL.sans}`; x.fillText(sub, 80, 254);
+}
+const glName = () => String(S.settings.name || '').trim().split(/\s+/)[0];
+const weekStart = k => { const d = fromKey(k), wd = (d.getDay() + 6) % 7; return addDays(k, -wd); };
+
+drawCard = async function (which) {
+ await glFonts(false);
+ const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+ const tk = todayKey(), nm = glName();
+ glBg(x, W, H, ['#ff6a3d', '#1fb5a8', '#7a5af0']);
+ if (which === 'week') {
+  const ws = weekStart(tk), days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(ws, i)), reps = days.map(dayRep);
+  glHead(x, nm ? nm + '\u2019s week' : 'My week', 'This week', fromKey(ws).toLocaleDateString('en-US', {month:'short', day:'numeric'}) + ' to ' + fromKey(days[6]).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}));
+  const upto = reps.filter(r => r.upto), td = upto.reduce((a, r) => a + r.tdone, 0), ta = reps.reduce((a, r) => a + r.tall, 0);
+  const sal = upto.reduce((a, r) => a + r.prayed, 0), hd = upto.reduce((a, r) => a + r.hdone, 0), ha = upto.reduce((a, r) => a + r.hb.length, 0), fo = upto.reduce((a, r) => a + r.focus, 0);
+  const tiles = [[td + '/' + ta, 'tasks done'], [sal + '/' + upto.length * 5, 'salah'], [ha ? Math.round(100 * hd / ha) + '%' : '0%', 'habits'], [fo ? dur(fo) : '0m', 'focus']];
+  const tw = (W - 160 - 3 * 16) / 4; let y = 296;
+  tiles.forEach((t, i) => { const px = 80 + i * (tw + 16); glass(x, px, y, tw, 118, 26, true); x.fillStyle = '#fff'; x.font = `800 40px ${GL.sans}`; x.fillText(String(t[0]), px + 24, y + 60); x.fillStyle = 'rgba(255,255,255,.62)'; x.font = `600 22px ${GL.sans}`; x.fillText(t[1], px + 24, y + 96); });
+  y += 146; const rowH = 104; glass(x, 60, y, W - 120, rowH * 7 + 24, 32); y += 12;
+  days.forEach((k, i) => {
+   const R = reps[i], dd = fromKey(k), isT = k === tk, all = [...R.timed, ...R.loose];
+   if (isT) { x.fillStyle = 'rgba(255,138,92,.14)'; rrect(x, 72, y + 4, W - 144, rowH - 8, 22); x.fill(); x.strokeStyle = 'rgba(255,138,92,.45)'; x.lineWidth = 1.5; rrect(x, 72, y + 4, W - 144, rowH - 8, 22); x.stroke(); }
+   x.fillStyle = '#fff'; x.font = `800 30px ${GL.sans}`; x.fillText(dd.toLocaleDateString('en-US', {weekday:'short'}), 100, y + 48);
+   x.fillStyle = 'rgba(255,255,255,.55)'; x.font = `500 22px ${GL.sans}`; x.fillText(isT ? 'Today' : dd.toLocaleDateString('en-US', {month:'short', day:'numeric'}), 100, y + 80);
+   const show = all.filter(q => q.st !== 'done').concat(all.filter(q => q.st === 'done')).slice(0, 2);
+   if (!all.length) { x.fillStyle = 'rgba(255,255,255,.45)'; x.font = `600 26px ${GL.sans}`; x.fillText(R.upto ? 'Nothing planned' : 'Open day', 228, y + 60); }
+   let tx = 228;
+   show.forEach((q, j) => { const yy = y + (show.length === 1 ? 54 : 38 + j * 34); glMark(x, tx + 10, yy - 8, q.st, 10); x.fillStyle = q.st === 'done' ? 'rgba(255,255,255,.6)' : '#fff'; x.font = `600 24px ${GL.sans}`; x.fillText(wrapLines(x, (q.s != null ? fmtT(q.s) + '  ' : '') + q.t, 470, 1)[0] || '', tx + 32, yy); });
+   if (all.length > 2) { x.fillStyle = 'rgba(255,255,255,.5)'; x.font = `700 20px ${GL.sans}`; x.fillText('+' + (all.length - 2), 760, y + 58); }
+   if (R.upto) { x.textAlign = 'right'; x.fillStyle = R.tall && R.tdone === R.tall ? '#4fd18b' : '#fff'; x.font = `800 26px ${GL.sans}`; x.fillText((R.tall ? R.tdone + '/' + R.tall : '\u2013'), W - 96, y + 46); x.fillStyle = 'rgba(255,255,255,.55)'; x.font = `600 20px ${GL.sans}`; x.fillText(R.prayed + '/5 salah', W - 96, y + 78); x.textAlign = 'left'; }
+   if (i < 6) { x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(100, y + rowH - 1, W - 200, 1.5); }
+   y += rowH;
+  });
+  glFoot(x, W, H);
+ } else {
+  const R = dayRep(tk), all = [...R.timed, ...R.loose], show = all.slice(0, 7), rowH = 90, d0 = fromKey(tk);
+  glHead(x, nm ? nm + '\u2019s day' : 'My day', d0.toLocaleDateString('en-US', {weekday:'long'}), d0.toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}));
+  const tiles = [[R.tdone + '/' + R.tall, 'tasks done'], [R.prayed + '/5', 'salah'], [R.hdone + '/' + R.hb.length, 'habits'], [R.focus ? dur(R.focus) : (R.typed ? String(R.typed) : '0m'), R.focus ? 'focus' : R.typed ? 'words typed' : 'focus']];
+  const tw = (W - 160 - 3 * 16) / 4; let y = 296;
+  tiles.forEach((t, i) => { const px = 80 + i * (tw + 16); glass(x, px, y, tw, 118, 26, true); x.fillStyle = '#fff'; x.font = `800 40px ${GL.sans}`; x.fillText(String(t[0]), px + 24, y + 60); x.fillStyle = 'rgba(255,255,255,.62)'; x.font = `600 22px ${GL.sans}`; x.fillText(t[1], px + 24, y + 96); });
+  y += 146; const ph = Math.max(1, show.length) * rowH + 28 + (all.length > 7 ? 40 : 0); glass(x, 60, y, W - 120, ph, 32); y += 14;
+  if (!show.length) { x.fillStyle = 'rgba(255,255,255,.55)'; x.font = `600 30px ${GL.sans}`; x.fillText('Nothing planned today.', 100, y + 54); y += rowH; }
+  show.forEach((q, i) => {
+   const cy = y + rowH / 2; glMark(x, 112, cy, q.st);
+   x.fillStyle = q.st === 'done' ? 'rgba(255,255,255,.62)' : '#fff'; x.font = `700 29px ${GL.sans}`; const t = wrapLines(x, q.t, W - 560, 1)[0] || ''; x.fillText(t, 150, cy - 4);
+   if (q.st === 'done') { x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(150, cy - 14, x.measureText(t).width, 2.5); }
+   x.fillStyle = 'rgba(255,255,255,.5)'; x.font = `500 22px ${GL.sans}`; x.fillText(q.s != null ? fmtT(q.s) + (q.k === 'b' ? ' to ' + fmtT(q.e) : '') : 'Any time', 150, cy + 28);
+   x.textAlign = 'right'; x.font = `700 22px ${GL.sans}`; x.fillStyle = GLC[q.st] === GLC.todo ? 'rgba(255,255,255,.6)' : GLC[q.st]; x.fillText(ST_T[q.st], W - 96, cy + 8); x.textAlign = 'left';
+   if (i < show.length - 1) { x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(150, y + rowH - 1, W - 250, 1.5); }
+   y += rowH;
+  });
+  if (all.length > 7) { x.fillStyle = '#ff9d73'; x.font = `700 24px ${GL.sans}`; x.fillText('and ' + (all.length - 7) + ' more', 150, y + 24); y += 40; }
+  y += 52;
+  if (y < H - 260) {
+   x.fillStyle = 'rgba(255,255,255,.85)'; x.font = `700 26px ${GL.sans}`; x.fillText('Salah', 80, y); y += 18;
+   const cw = (W - 160 - 4 * 12) / 5;
+   R.pr.forEach((p, i) => { const px = 80 + i * (cw + 12), ok = p[1] && p[1] !== 'missed'; if (ok) { x.fillStyle = 'rgba(79,209,139,.18)'; rrect(x, px, y, cw, 62, 18); x.fill(); x.strokeStyle = 'rgba(79,209,139,.55)'; x.lineWidth = 1.5; rrect(x, px, y, cw, 62, 18); x.stroke(); } else glass(x, px, y, cw, 62, 18); x.fillStyle = ok ? '#7ff0b1' : 'rgba(255,255,255,.75)'; x.font = `700 23px ${GL.sans}`; x.fillText((ok ? '\u2713 ' : '') + p[0], px + 16, y + 40); });
+   y += 100;
+  }
+  if (R.hb.length && y < H - 200) {
+   x.fillStyle = 'rgba(255,255,255,.85)'; x.font = `700 26px ${GL.sans}`; x.fillText('Habits', 80, y); y += 18;
+   let hx = 80; x.font = `600 22px ${GL.sans}`;
+   for (const h of R.hb) { const lab = (h[1] ? '\u2713 ' : '') + h[0]; x.font = `600 22px ${GL.sans}`; const w2 = x.measureText(lab).width + 34; if (hx + w2 > W - 80) { hx = 80; y += 56; } if (y > H - 180) break; if (h[1]) { x.fillStyle = 'rgba(255,138,92,.18)'; rrect(x, hx, y, w2, 44, 22); x.fill(); x.strokeStyle = 'rgba(255,138,92,.55)'; x.lineWidth = 1.5; rrect(x, hx, y, w2, 44, 22); x.stroke(); } else glass(x, hx, y, w2, 44, 22); x.fillStyle = h[1] ? '#ffb08f' : 'rgba(255,255,255,.7)'; x.fillText(lab, hx + 17, y + 29); hx += w2 + 10; }
+  }
+  glFoot(x, W, H);
+ }
+ CARD.canvas = c; CARD.which = which; CARD.fname = which === 'week' ? 'my-week.png' : 'my-day.png';
+ return c;
+};
+cardFile = function () { return new Promise(res => CARD.canvas.toBlob(b => res(new File([b], CARD.fname || (CARD.which === 'week' ? 'my-week.png' : 'my-day.png'), {type:'image/png'})), 'image/png')); };
+
+/* ---------- Deen pictures ---------- */
+function loadImg(src, ms) { return new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; const t = setTimeout(() => res(null), ms || 2500); im.onload = () => { clearTimeout(t); res(im); }; im.onerror = () => { clearTimeout(t); res(null); }; im.src = src; }); }
+function glDate() { const d = fromKey(todayKey()).toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'}); const h = PT && PT.h ? PT.h.day + ' ' + PT.h.month.en + ' ' + PT.h.year + ' AH' : ''; return h ? d + '  \u00b7  ' + h : d; }
+function arLines(x, text, maxW, maxLines, sizes) {
+ x.direction = 'rtl'; const r = glFit(x, text, maxW, maxLines, sizes, s => `400 ${s}px ${GL.ar}`); x.direction = 'ltr'; return r;
+}
+async function drawDeen(k, v) {
+ await glFonts(true);
+ const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+ const pal = {ayah:['#1fb5a8', '#3a6df0', '#d4a24a'], hadith:['#d4a24a', '#1fb5a8', '#ff6a3d'], name:['#7a5af0', '#d4a24a', '#1fb5a8'], yt:['#ff3d3d', '#7a5af0', '#ff8a5c']}[k];
+ glBg(x, W, H, pal);
+ // geometric star, faint
+ x.save(); x.translate(W - 150, 170); x.strokeStyle = 'rgba(255,255,255,.10)'; x.lineWidth = 2; for (let i = 0; i < 2; i++) { x.rotate(Math.PI / 4); x.strokeRect(-90, -90, 180, 180); } x.beginPath(); x.arc(0, 0, 60, 0, 7); x.stroke(); x.restore();
+ const kick = {ayah:'Verse of the day', hadith:'Hadith of the day', name:'Name of Allah', yt:'Lecture to watch'}[k];
+ x.fillStyle = pal[0] === '#ff3d3d' ? '#ff8a8a' : '#e6c27a'; x.font = `800 24px ${GL.sans}`; x.fillText(kick.toUpperCase().split('').join('\u200a'), 80, 116);
+ x.fillStyle = 'rgba(255,255,255,.6)'; x.font = `500 24px ${GL.sans}`; x.fillText(glDate(), 80, 156);
+ const gx = 60, gw = W - 120, top = 200, bottom = H - 150;
+ glass(x, gx, top, gw, bottom - top, 40, true);
+ if (k === 'ayah' && AY) {
+  const avail = bottom - top - 190; let ar, en, arLH, enLH;
+  for (const sc of [1, .92, .85, .78, .72, .66, .6, .55, .5]) {
+   const as = Math.round(64 * sc), es = Math.round(40 * sc);
+   x.direction = 'rtl'; x.font = `400 ${as}px ${GL.ar}`; const aL = wrapLines(x, AY.ar, gw - 120, 99); x.direction = 'ltr';
+   x.font = `italic 400 ${es}px ${GL.serif}`; const eL = wrapLines(x, AY.en, gw - 120, 99);
+   ar = {s:as, L:aL}; en = {s:es, L:eL}; arLH = as * 1.62; enLH = es * 1.42;
+   if (aL.length * arLH + eL.length * enLH <= avail) break;
+  }
+  const arH = ar.L.length * arLH, enH = en.L.length * enLH, total = arH + 56 + enH + 90;
+  let y = top + Math.max(40, (bottom - top - total) / 2);
+  x.direction = 'rtl'; x.textAlign = 'right'; x.fillStyle = '#fff'; x.font = `400 ${ar.s}px ${GL.ar}`;
+  ar.L.forEach(l => { y += arLH; x.fillText(l, gx + gw - 60, y - ar.s * .4); }); x.direction = 'ltr'; x.textAlign = 'left';
+  y += 26; const lg = x.createLinearGradient(gx + 60, 0, gx + gw - 60, 0); lg.addColorStop(0, 'rgba(230,194,122,0)'); lg.addColorStop(.5, 'rgba(230,194,122,.7)'); lg.addColorStop(1, 'rgba(230,194,122,0)'); x.fillStyle = lg; x.fillRect(gx + 60, y, gw - 120, 2); y += 30;
+  x.fillStyle = 'rgba(255,255,255,.92)'; x.font = `italic 400 ${en.s}px ${GL.serif}`; en.L.forEach(l => { y += enLH; x.fillText(l, gx + 60, y); });
+  y += 44; glChip(x, gx + 60, y, 'Surah ' + AY.sur + '  ' + AY.sn + ':' + AY.an, '#e6c27a');
+ }
+ if (k === 'hadith' && HD) {
+  x.fillStyle = 'rgba(230,194,122,.85)'; x.font = `600 200px ${GL.serif}`; x.fillText('\u201c', gx + 44, top + 190);
+  const tx = glFit(x, HD.text, gw - 120, 13, [44, 40, 36, 33, 30, 27, 24], s => `400 ${s}px ${GL.serif}`);
+  const th = tx.L.length * tx.s * 1.5; let y = top + Math.max(190, (bottom - top - th - 120) / 2 + 40);
+  x.fillStyle = '#fff'; x.font = `400 ${tx.s}px ${GL.serif}`; tx.L.forEach(l => { y += tx.s * 1.5; x.fillText(l, gx + 60, y); });
+  y += 50; const w1 = glChip(x, gx + 60, y, HD.book + ', hadith ' + HD.num, '#e6c27a'); const gr = (HD.grades || [])[0]; if (gr && w1 < gw - 300) glChip(x, gx + 72 + w1, y, clip(String(gr), 22), '#4fd1c5');
+ }
+ if (k === 'name' && NM) {
+  x.textAlign = 'center'; const cx = W / 2;
+  const g = x.createRadialGradient(cx, top + 330, 0, cx, top + 330, 300); g.addColorStop(0, 'rgba(230,194,122,.28)'); g.addColorStop(1, 'rgba(230,194,122,0)'); x.fillStyle = g; x.fillRect(gx, top, gw, 640);
+  x.direction = 'rtl'; x.fillStyle = '#fff'; x.font = `700 190px ${GL.ar}`; x.fillText(NM.ar, cx, top + 400); x.direction = 'ltr';
+  x.fillStyle = '#e6c27a'; x.font = `600 64px ${GL.serif}`; x.fillText(NM.tr, cx, top + 560);
+  const en = glFit(x, NM.en || '', gw - 160, 3, [40, 36, 32], s => `italic 400 ${s}px ${GL.serif}`); x.fillStyle = 'rgba(255,255,255,.88)'; x.font = `italic 400 ${en.s}px ${GL.serif}`; en.L.forEach((l, i) => x.fillText(l, cx, top + 640 + i * en.s * 1.4));
+  x.fillStyle = 'rgba(255,255,255,.55)'; x.font = `600 26px ${GL.sans}`; x.fillText(NM.n + ' of the 99 names', cx, bottom - 70); x.textAlign = 'left';
+ }
+ if (k === 'yt') {
+  const it = ytItems().find(y => y.v === v) || (ytNow && ytNow.v === v ? ytNow : null) || {t:'', au:'', v};
+  const th = await loadImg('https://i.ytimg.com/vi/' + encodeURIComponent(it.v) + '/hqdefault.jpg');
+  const iw = gw - 80, ih = Math.round(iw * 9 / 16), ix = gx + 40, iy = top + 40;
+  x.save(); rrect(x, ix, iy, iw, ih, 28); x.clip();
+  if (th) { const s = Math.max(iw / th.width, ih / th.height); x.drawImage(th, ix + (iw - th.width * s) / 2, iy + (ih - th.height * s) / 2, th.width * s, th.height * s); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(ix, iy, iw, ih); }
+  else { const g = x.createLinearGradient(ix, iy, ix + iw, iy + ih); g.addColorStop(0, '#2a1240'); g.addColorStop(1, '#5a1a1a'); x.fillStyle = g; x.fillRect(ix, iy, iw, ih); }
+  x.restore();
+  const pcx = ix + iw / 2, pcy = iy + ih / 2; x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.arc(pcx, pcy, 62, 0, 7); x.fill(); x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 3; x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(pcx - 18, pcy - 30); x.lineTo(pcx + 32, pcy); x.lineTo(pcx - 18, pcy + 30); x.closePath(); x.fill();
+  let y = iy + ih + 40; const tt = glFit(x, it.t, gw - 80, 4, [50, 44, 40, 36], s => `600 ${s}px ${GL.serif}`); x.fillStyle = '#fff'; x.font = `600 ${tt.s}px ${GL.serif}`; tt.L.forEach(l => { y += tt.s * 1.3; x.fillText(l, gx + 40, y); });
+  if (it.au) { y += 52; x.fillStyle = 'rgba(255,255,255,.7)'; x.font = `600 28px ${GL.sans}`; x.fillText(clip(it.au, 50), gx + 40, y); }
+  y += 30; glChip(x, gx + 40, y, 'Watch on YouTube', '#ff8a8a');
+ }
+ glFoot(x, W, H, 'Shared from my Daily Planner');
+ CARD.canvas = c; CARD.which = 'deen'; CARD.fname = ({ayah:'verse-of-the-day', hadith:'hadith-of-the-day', name:'name-of-allah', yt:'lecture'}[k]) + '.png';
+ return c;
+}
+async function deenImgSheet(k, v) {
+ sheet({ayah:'Share this verse', hadith:'Share this hadith', name:'Share this name', yt:'Share this lecture'}[k], '<p class="loading">Drawing your picture</p>', 'cardsheet');
+ let c; try { c = await drawDeen(k, v); } catch (e) { console.error(e); const b0 = $('#xsheet .xbd'); if (b0) b0.innerHTML = '<p class="note">Could not draw the picture.</p>'; return; }
+ const box = $('#xsheet .xbd'); if (!box) return;
+ box.innerHTML = `<img class="cardimg" src="${c.toDataURL('image/png')}" alt="Picture to share"><div class="row xact"><button class="btn p" data-x="cardShare">${icon('share')} Share picture</button><button class="btn" data-x="cardSave">${icon('down')} Save picture</button>${fuser ? `<button class="btn" data-x="dShare" data-k="${k}"${v ? ` data-v="${esc(v)}"` : ''} data-chat="1">Send in a chat</button>` : ''}<button class="btn" data-x="dText" data-k="${k}"${v ? ` data-v="${esc(v)}"` : ''}>Send as text</button></div>`;
+}
+/* the Share button on Deen opens the picture first; Send in a chat lists your chats */
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-x]'); if (!b) return;
+ const x = b.dataset.x;
+ if (x === 'dShare') {
+  e.preventDefault(); e.stopImmediatePropagation();
+  const k = b.dataset.k, v = b.dataset.v, r = deenPayload(k, v); if (!r) return;
+  if (!b.dataset.chat) { deenImgSheet(k, v); return; }
+  sendToSheet(r[0], r[1], 'Send in a chat'); DSH.k = k; DSH.v = v;
+  const bd = $('#xsheet .xbd'); if (bd && !bd.querySelector('[data-x=dImg]')) bd.insertAdjacentHTML('afterbegin', `<button class="btn wide" data-x="dImg" data-k="${k}"${v ? ` data-v="${esc(v)}"` : ''}>${icon('share')} Share as a picture</button>`);
+  return;
+ }
+ if (x === 'dImg') { e.preventDefault(); e.stopImmediatePropagation(); deenImgSheet(b.dataset.k, b.dataset.v); return; }
+ if (x === 'dText') { e.preventDefault(); e.stopImmediatePropagation(); const r = deenPayload(b.dataset.k, b.dataset.v); if (r) { closeSheet(); shareText(r[1]); } return; }
+}, true);
+/* week in a chat and as text */
+function weekMsg() {
+ const ws = weekStart(todayKey()), days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(ws, i));
+ return {rep:1, title:'My week', date:ws, week:days.map(k => { const R = dayRep(k), all = [...R.timed, ...R.loose]; return {k, tasks:{d:R.tdone, n:R.tall}, salah:R.upto ? R.prayed : null, items:all.slice(0, 3).map(q => ({t:String(q.t).slice(0, 80), st:q.st})), more:Math.max(0, all.length - 3)}; })};
+}
+var _sc43 = shareCard;
+shareCard = function (m, gid, feed) {
+ const d = m.data || {};
+ if (m.kind === 'plan' && d.week) {
+  const tk = todayKey();
+  return `<div class="scard plan wk"><em>${esc(fromKey(d.date).toLocaleDateString('en-US', {month:'short', day:'numeric'}))} to ${esc(fromKey(addDays(d.date, 6)).toLocaleDateString('en-US', {month:'short', day:'numeric'}))}</em><b>${esc(d.title || 'My week')}</b>${d.week.map(w => `<div class="wkd${w.k === tk ? ' today' : ''}"><span>${esc(fromKey(w.k).toLocaleDateString('en-US', {weekday:'short'}))}</span><div>${w.items.length ? w.items.map(q => `<p class="st-${q.st}">${esc(q.t)}</p>`).join('') + (w.more ? `<small>+${w.more} more</small>` : '') : '<p class="st-todo">Nothing planned</p>'}</div><i>${w.tasks.n ? w.tasks.d + '/' + w.tasks.n : ''}${w.salah != null ? `<br>${w.salah}/5 salah` : ''}</i></div>`).join('')}</div>`;
+ }
+ return _sc43(m, gid, feed);
+};
+var _ss43b = shareSheet;
+shareSheet = function (which) {
+ _ss43b(which);
+ if (which !== 'week') return;
+ const ws = weekStart(todayKey()), ta = $('#shF textarea'); if (!ta) return;
+ ta.value = 'My week\n\n' + [0, 1, 2, 3, 4, 5, 6].map(i => schedText(addDays(ws, i))).join('\n\n');
+};
 
 var _ddEnc40 = docData; docData = function (id) { return fsEnc(_ddEnc40(id)); };
 /* save your place at once when the app is closed, refreshed or hidden */

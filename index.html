@@ -2120,9 +2120,9 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 
 <div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 100px)"><span id="tmsg"></span><button id="tview" hidden style="border:0;background:var(--teal);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:800">View</button><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
 
-<script>window.HTMLV='42';</script>
-<script src="config.js?v=42"></script>
-<script src="app.js?v=42"></script>
+<script>window.HTMLV='43';</script>
+<script src="config.js?v=43"></script>
+<script src="app.js?v=43"></script>
 <div id="npop" class="npop" hidden role="alert"><button class="npb" data-act="npopGo"><i aria-hidden="true"></i><div><b></b><span></span></div></button><button class="npx" data-act="npopX" aria-label="Dismiss">&times;</button></div>
 <style>
 .npop{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;width:min(440px,calc(100% - 20px));display:flex;align-items:center;gap:4px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 34px #0004;transition:transform .3s ease;padding:4px}
@@ -2439,5 +2439,14 @@ body.reading #toast{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 .phview img{max-width:100%;max-height:calc(100% - 70px);object-fit:contain;border-radius:8px}
 .phbar{display:flex;gap:10px}.phbar .btn{background:#ffffff22;color:#fff;border-color:#ffffff40}
 .msg.me .scard.plan .pli span{color:#ffffffb3}.msg.me .scard.plan .pli i{background:#ffffff26!important;color:#fff!important}.msg.me .plsum span{background:#ffffff22;color:#ffffffcc}.msg.me .plsum b{color:#fff}.msg.me .plh{color:#ffffffb3}
+
+/* v43 week card in chats */
+.scard.wk .wkd{display:grid;grid-template-columns:42px 1fr auto;gap:8px;padding:6px 0;border-top:1px solid var(--line);align-items:start}
+.scard.wk .wkd.today{background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:8px;padding:6px}
+.scard.wk .wkd>span{font-weight:800;font-size:13px}.scard.wk .wkd p{margin:0;font-size:13px;line-height:1.35;word-break:break-word}
+.scard.wk .wkd p::before{content:"\25CB  ";color:var(--mute)}.scard.wk .wkd p.st-done{opacity:.65;text-decoration:line-through}.scard.wk .wkd p.st-done::before{content:"\2713  ";color:#2f8f5b}
+.scard.wk .wkd p.st-now::before{content:"\25B6  ";color:#e0663a}.scard.wk .wkd p.st-miss::before{content:"\2715  ";color:#c0453a}
+.scard.wk .wkd i{font-style:normal;font-size:11.5px;color:var(--mute);text-align:right;white-space:nowrap}
+.msg.me .scard.wk .wkd{border-color:#ffffff26}.msg.me .scard.wk .wkd i{color:#ffffffb3}
 </style>
 </body></html>
