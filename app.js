@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '44';
+ var BUILD = '46';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  try { for (var i = 0; i < sessionStorage.length; i++) { if (/^firebase:pendingRedirect|^authRedirect$/.test(sessionStorage.key(i) || '')) return; } } catch (e) {}
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
@@ -533,7 +533,7 @@ function tMenu(id) {
  const m = $('#tsheet');
  m.innerHTML = `<div class="tsback" data-act="tClose"></div><div class="tsbox" role="dialog" aria-modal="true" aria-label="Task options"><div class="tsgrab"></div><h3>${esc(t.text)}</h3><p class="note" style="margin:0 0 12px">${esc(niceDay(k).replace(/^./, c => c.toUpperCase()))}${t.ge && gOn() ? ' · on Google Calendar' : gOn() ? ' · goes to Google Calendar when connected' : ''}</p>
  <label class="tsl">Time<input type="time" id="tsTime" value="${t.at != null ? toVal(t.at) : ''}" step="300"></label>
- <div class="tsl">Length<div class="tsd">${[15, 30, 45, 60, 90, 120].map(v => `<button class="chipb ${((t.dur || TDUR) === v) ? 'on' : ''}" data-act="tDur" data-v="${v}">${dur(v)}</button>`).join('')}</div></div>
+ <div class="tsl">Length<div class="tsd">${[15, 30, 45, 60, 90, 120, 180, 240].map(v => `<button class="chipb ${((t.dur || TDUR) === v) ? 'on' : ''}" data-act="tDur" data-v="${v}">${dur(v)}</button>`).join('')}<label class="tsdc ${[15, 30, 45, 60, 90, 120, 180, 240].includes(t.dur || TDUR) ? '' : 'on'}">Custom<input type="number" id="tsDurN" inputmode="decimal" min="0.25" max="16" step="0.25" placeholder="h" value="${[15, 30, 45, 60, 90, 120, 180, 240].includes(t.dur || TDUR) ? '' : +((t.dur || TDUR) / 60).toFixed(2)}" aria-label="Custom length in hours">hours</label></div></div>
  <div class="tsl">Move to<div class="tsd">${opts.map(o => `<button class="chipb mv" data-act="tMove" data-to="${o[1]}">${o[0]}</button>`).join('')}<label class="chipb pick">Pick a date<input type="date" id="tsDate" min="${todayKey()}" aria-label="Pick a date"></label></div></div>
  <div class="row tsfoot"><button class="btn" data-act="tDel" style="color:var(--acc)">Delete</button><button class="btn p" data-act="tClose">Done</button></div></div>`;
  m.hidden = false; document.body.classList.add('vopen');
@@ -1053,7 +1053,7 @@ async function loadPapers(force) {
 const paperRow = (p, saveKind) => {
  const saved = S.settings.list.some(x => x.id === 'p' + p.id);
  const isNew = p.added === todayKey();
- return `<div class="pp"><span class="pth" style="--h:${hue(p.j || p.t)}" aria-hidden="true">${esc(initials(p.j || p.t))}</span><div><a class="t" href="${esc(httpsOnly(p.url))}" target="_blank" rel="noopener">${esc(p.t)}</a><div class="m">${[clip(p.au, 70), p.j, p.d].filter(Boolean).map(esc).join(' · ')}</div><div class="bd">${isNew ? '<span class="bdg nw">New</span>' : ''}${p.oa ? '<span class="bdg oa">Free full text</span>' : ''}${p.rv ? '<span class="bdg">Review</span>' : ''}${p.pr ? '<span class="bdg pr">Preprint, not yet peer reviewed</span>' : ''}</div></div><button class="ic" data-act="savePaper" data-id="${esc(p.id)}" aria-label="${saved ? 'Saved' : 'Save'}" style="color:${saved ? 'var(--acc)' : 'var(--mute)'}">${saved ? '&#9733;' : '&#9734;'}</button><button class="ic xs" data-act="feedDel" data-id="${esc(p.id)}" aria-label="Remove">&times;</button></div>`;
+ return `<div class="pp"><span class="pth" style="--h:${hue(p.j || p.t)}" aria-hidden="true">${esc(initials(p.j || p.t))}</span><div><a class="t" href="${esc(httpsOnly(p.url))}" target="_blank" rel="noopener">${esc(p.t)}</a><div class="m">${[clip(p.au, 70), p.j, p.d].filter(Boolean).map(esc).join(' · ')}</div><div class="bd">${isNew ? '<span class="bdg nw">New</span>' : ''}${p.oa ? '<span class="bdg oa">Free full text</span>' : ''}${p.rv ? '<span class="bdg">Review</span>' : ''}${p.pr ? '<span class="bdg pr">Preprint, not yet peer reviewed</span>' : ''}</div></div><div class="ppa"><button class="ic" data-x="pShare" data-id="${esc(p.id)}" aria-label="Share" style="color:var(--mute)">${icon('share')}</button><button class="ic" data-act="savePaper" data-id="${esc(p.id)}" aria-label="${saved ? 'Saved' : 'Save'}" style="color:${saved ? 'var(--acc)' : 'var(--mute)'}">${saved ? '&#9733;' : '&#9734;'}</button></div><button class="ic xs" data-act="feedDel" data-id="${esc(p.id)}" aria-label="Remove">&times;</button></div>`;
 };
 function renderPapers(msg) { const v = PAP[ptopic]; $('#pstamp').textContent = feedStamp(ptopic); const nn = (v || []).filter(p => p.added === todayKey()).length;
  if (!v || (!v.length && feedBusy[ptopic])) { $('#papers').innerHTML = '<p class="loading">Loading</p>'; return; }
@@ -4616,9 +4616,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'44', date:'2026-12-27'};
+var APPV = {n:'46', date:'2026-12-27'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 var WHATS = [['Library and reader:', 'highlight in four colours, add notes and bookmarks, and jump through the contents. Your place, highlights and notes follow you to every device.'], ['Typing and writing:', 'type real research abstracts or your own papers, see your speed and accuracy, and write short summaries.'], ['Today:', 'time blocks, prayer times, habits and points that grow your baobab tree.'], ['Studies:', 'courses and manuscripts with their deadlines in one place.'], ['Community:', 'chats and groups with friends and family, with message alerts.']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
@@ -6639,6 +6639,366 @@ shareSheet = function (which) {
  const ws = weekStart(todayKey()), ta = $('#shF textarea'); if (!ta) return;
  ta.value = 'My week\n\n' + [0, 1, 2, 3, 4, 5, 6].map(i => schedText(addDays(ws, i))).join('\n\n');
 };
+
+/* ===================== v45: email sign in and create account; Google Calendar only when asked ===================== */
+var AMODE = 'in';
+function aSet(m) {
+ AMODE = m; const up = m === 'up';
+ $$('.atabs button').forEach(b => { const on = b.dataset.t === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+ const q = id => document.getElementById(id);
+ if (!q('aForm')) return;
+ q('aNameF').hidden = !up; q('pwHint').hidden = !up; q('aForgot').hidden = up; q('aSwitch').hidden = up;
+ q('aGo').textContent = up ? 'Create account' : 'Sign in';
+ q('aHead').textContent = up ? 'Create a free account to sync your planner across your devices.' : 'Welcome back. Sign in to sync your planner.';
+ q('pw').setAttribute('autocomplete', up ? 'new-password' : 'current-password');
+ q('pw').placeholder = up ? 'At least 6 characters' : 'Your password';
+}
+const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+async function aSubmit() {
+ const q = id => document.getElementById(id), em = q('em').value.trim(), pw = q('pw').value, up = AMODE === 'up', go = q('aGo');
+ if (!emailOk(em)) { toast('Type a valid email address'); q('em').focus(); return; }
+ if (up) {
+  const nm = q('emName').value.trim();
+  if (!nm) { toast('Type your name'); q('emName').focus(); return; }
+  if (pw.length < 6) { toast('Use a password of at least 6 characters'); q('pw').focus(); return; }
+ } else if (!pw) { toast('Type your password'); q('pw').focus(); return; }
+ if (go.disabled) return; go.disabled = true; const t0 = go.textContent; go.textContent = up ? 'Creating your account' : 'Signing in';
+ try {
+  const r = await emAuth(!up, em, pw);
+  if (up && r && r.user) {
+   const nm = q('emName').value.trim().slice(0, 40);
+   try { await r.user.updateProfile({displayName:nm}); } catch (x) {}
+   if (!String(S.settings.name || '').trim()) { S.settings.name = nm; touch('settings'); }
+   try { await r.user.sendEmailVerification(); } catch (x) {}
+   toast('Welcome, ' + nm.split(/\s+/)[0] + '. Your account is ready.');
+  } else toast('Signed in');
+  q('pw').value = '';
+ } catch (x) { toast(authMsg(x)); }
+ finally { go.disabled = false; go.textContent = t0; }
+}
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-act]'); if (!b) return;
+ const a = b.dataset.act;
+ if (a === 'aTab') { e.preventDefault(); e.stopImmediatePropagation(); aSet(b.dataset.t); const f = document.getElementById(b.dataset.t === 'up' ? 'emName' : 'em'); if (f) f.focus(); return; }
+ if (a === 'pwShow') { e.preventDefault(); e.stopImmediatePropagation(); const p = document.getElementById('pw'), sh = p.type === 'password'; p.type = sh ? 'text' : 'password'; b.textContent = sh ? 'Hide' : 'Show'; b.setAttribute('aria-label', sh ? 'Hide password' : 'Show password'); return; }
+ if (a === 'google') {
+  /* plain Google sign-in: name and email only, so Google shows no warning */
+  e.preventDefault(); e.stopImmediatePropagation();
+  const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({prompt:'select_account'});
+  gAuth(p).then(r => { if (r && r.user) toast('Signed in'); }).catch(x => toast(authMsg(x)));
+  return;
+ }
+ if (a === 'calConnect' && !(window.firebase && firebase.auth && firebase.auth().currentUser) && !clientId()) {
+  e.preventDefault(); e.stopImmediatePropagation();
+  toast('Sign in or create an account first, then connect your calendar.'); window.SOPEN = 'sync'; aSet('in'); const sd = document.querySelector('details.sdet[data-k=sync]'); if (sd) sd.open = true;
+  const f = document.getElementById('em'); if (f) { f.scrollIntoView({block:'center', behavior:'smooth'}); setTimeout(() => f.focus(), 300); }
+  return;
+ }
+}, true);
+document.addEventListener('submit', e => { if (e.target && e.target.id === 'aForm') { e.preventDefault(); aSubmit(); } });
+try { aSet('in'); } catch (e) {}
+
+/* ===================== v46: facts and quiz, shares for books, Explore and facts, verse with recitation ===================== */
+var SCIF = [
+ ['Light', 'Sunlight takes about 8 minutes and 20 seconds to reach Earth.'],
+ ['Heat', 'Water boils at a lower temperature on a high mountain because the air pressure is lower.'],
+ ['Sound', 'Sound travels about 343 metres a second in air, and about four times faster in water.'],
+ ['Sound', 'You see lightning before you hear thunder because light arrives almost at once, while sound takes about 3 seconds to travel a kilometre.'],
+ ['Water', 'Ice floats because water expands by about 9% when it freezes, so ice is lighter than the same amount of liquid water.'],
+ ['Light', 'A rainbow forms when sunlight bends and reflects inside raindrops, splitting white light into its colours.'],
+ ['Light', 'The sky looks blue because air scatters blue light from the Sun more than red light.'],
+ ['Light', 'Sunsets look red and orange because sunlight crosses more air near the horizon, and the blue is scattered away.'],
+ ['Heat', 'Metal feels colder than wood at the same temperature because it carries heat away from your hand faster.'],
+ ['Chemistry', 'Salt lowers the freezing point of water, which is why it is spread on icy roads.'],
+ ['Kitchen', 'A pressure cooker cooks faster because the higher pressure lets water get hotter than 100 \u00b0C before it boils.'],
+ ['Kitchen', 'Bread rises because yeast makes carbon dioxide gas, which gets trapped in the dough.'],
+ ['Kitchen', 'Cutting an onion releases a gas that irritates your eyes, and your eyes make tears to wash it away.'],
+ ['Chemistry', 'Rust forms when iron reacts with oxygen and water.'],
+ ['Chemistry', 'Diamond and pencil graphite are both pure carbon. Only the way the atoms are arranged is different.'],
+ ['Motion', 'Without air resistance, a falling object speeds up by about 9.8 metres a second, every second.'],
+ ['Motion', 'A seatbelt protects you by spreading the force of a sudden stop over a longer time and a wider part of your body.'],
+ ['Heat', 'Hot air rises because it is lighter than the cooler air around it. That is how hot air balloons fly.'],
+ ['Earth', 'Earth takes about 365.25 days to go round the Sun, which is why a leap day is added every four years.'],
+ ['Space', 'The Moon has no light of its own. Moonlight is sunlight reflected off its surface.'],
+ ['Space', 'Ocean tides are caused mainly by the pull of the Moon, with a smaller pull from the Sun.'],
+ ['Light', 'Every colour on your phone screen is made by mixing tiny red, green and blue lights.'],
+ ['Light', 'Shadows are longest in the early morning and late afternoon, when the Sun is low in the sky.'],
+ ['Weather', 'A lightning bolt heats the air around it to about 27,000 \u00b0C, roughly five times hotter than the surface of the Sun.'],
+ ['Plants', 'Plants make their food from sunlight, water and carbon dioxide, and give off oxygen as they do it.'],
+ ['Numbers', 'A number can be divided by 3 with nothing left over if its digits add up to a multiple of 3. Try 51: 5 + 1 = 6.'],
+ ['Numbers', 'To find 10% of any amount, move the decimal point one place to the left.'],
+ ['Numbers', 'Pi, about 3.14159, is how many times a circle\u2019s width fits around its edge. Its digits never end or repeat.'],
+ ['Numbers', 'In a room of just 23 people, there is a better than even chance that two of them share a birthday.'],
+ ['Numbers', 'Zero is an even number.'],
+ ['Shapes', 'The three angles of any triangle drawn on a flat surface always add up to 180 degrees.'],
+ ['Numbers', 'Doubling a number 10 times multiplies it by 1,024.'],
+ ['Money', 'The rule of 72: divide 72 by a yearly growth rate to estimate how many years it takes for money to double.'],
+ ['Time', 'There are 86,400 seconds in a day.'],
+ ['Measures', 'One mile is about 1.61 kilometres, and one kilometre is about 0.62 miles.'],
+ ['Shapes', 'Bees build hexagons because they cover a surface with the least wall for the most space.'],
+ ['Space', 'Earth is about 150 million kilometres from the Sun on average.'],
+ ['Earth', 'Water covers about 71% of Earth\u2019s surface.'],
+ ['Materials', 'Most glass is made by melting sand, which is mainly silica.'],
+ ['Space', 'On the Moon you would weigh about one sixth of what you weigh on Earth.'],
+ ['Sound', 'Sound cannot travel through space, because there is no air to carry it.'],
+ ['Heat', 'A fridge does not make cold. It moves heat from inside to the outside, which is why the back feels warm.'],
+ ['Electricity', 'Lightning often strikes tall, pointed objects because they give it a shorter path to the ground.'],
+ ['Kitchen', 'A microwave oven heats food mainly by making the water molecules in it spin back and forth very fast.']
+];
+var BODY = [
+ ['Bones', 'An adult has 206 bones. Babies are born with about 300, and many fuse together as they grow.'],
+ ['Heart', 'Your heart beats about 100,000 times a day.'],
+ ['Heart', 'At rest, an adult heart pumps about 5 litres of blood every minute.'],
+ ['Bones', 'The thigh bone, the femur, is the longest and strongest bone in the body.'],
+ ['Ear', 'The smallest bone in the body, the stapes, sits in the middle ear and is about 3 millimetres long.'],
+ ['Blood', 'A red blood cell lives for about 120 days before it is recycled.'],
+ ['Skin', 'Your skin is your largest organ.'],
+ ['Liver', 'The liver can grow back after part of it is removed.'],
+ ['Teeth', 'Adults usually have 32 permanent teeth. Children have 20 baby teeth.'],
+ ['Teeth', 'Tooth enamel is the hardest substance in the human body.'],
+ ['Digestion', 'The small intestine of an adult is about 6 metres long.'],
+ ['Brain', 'The brain is about 2% of body weight but uses about 20% of the body\u2019s energy at rest.'],
+ ['Eyes', 'People blink about 15 to 20 times a minute.'],
+ ['Eyes', 'The clear front of the eye, the cornea, has no blood vessels. It takes oxygen straight from the air.'],
+ ['Kidneys', 'Each kidney has about a million tiny filters called nephrons.'],
+ ['Kidneys', 'Your kidneys filter about 180 litres of fluid a day but turn only 1 to 2 litres of it into urine.'],
+ ['Blood', 'An adult has about 5 litres of blood.'],
+ ['Heart', 'A normal resting heart rate for adults is 60 to 100 beats a minute.'],
+ ['Body', 'Normal body temperature is around 37 \u00b0C, and it rises and falls a little through the day.'],
+ ['Nails', 'Fingernails grow about 3 millimetres a month, faster than toenails.'],
+ ['Sleep', 'Most adults need 7 or more hours of sleep a night.'],
+ ['Muscles', 'Muscles can only pull, never push, so they work in pairs, like the biceps and triceps.'],
+ ['Heart', 'The heart has four chambers: two atria on top and two ventricles below.'],
+ ['Lungs', 'The diaphragm, a dome of muscle under the lungs, does most of the work when you breathe.'],
+ ['Muscles', 'The body has more than 600 skeletal muscles.'],
+ ['Skin', 'Goosebumps happen when tiny muscles at the base of each hair tighten.'],
+ ['Senses', 'Much of what we call flavour comes from smell, which is why food tastes dull with a blocked nose.'],
+ ['Hormones', 'The pancreas makes insulin, which helps move sugar from the blood into your cells.'],
+ ['Skin', 'Your skin makes vitamin D when it is in sunlight.'],
+ ['Hygiene', 'Washing your hands with soap for at least 20 seconds removes far more germs than water alone.'],
+ ['Bones', 'Bones are living tissue and are rebuilt throughout your life.'],
+ ['Blood', 'Platelets are tiny blood cells that plug a cut and help the blood clot.'],
+ ['Immunity', 'White blood cells are your body\u2019s defence against infection.'],
+ ['Lungs', 'The left lung is a little smaller than the right, to leave room for the heart.'],
+ ['Body', 'About 60% of an adult\u2019s body weight is water.'],
+ ['Skin', 'Fingerprints form before birth and stay the same for life.'],
+ ['Movement', 'Regular physical activity strengthens the heart and helps lower blood pressure.'],
+ ['Bones', 'Bones reach their peak strength around the late 20s, so activity and calcium early in life matter.'],
+ ['Hygiene', 'A sneeze can carry droplets several metres, which is why covering your mouth and nose matters.'],
+ ['Water', 'Thirst is one of your body\u2019s signals that it needs more water.']
+];
+var QB46 = QUIZ.length;
+QUIZ.push(
+ ['How many chambers does the human heart have?', ['Four', 'Two', 'Three', 'Six'], 'Two atria and two ventricles.'],
+ ['What is a normal resting heart rate for adults?', ['60 to 100 beats a minute', '30 to 50 beats a minute', '110 to 150 beats a minute', '150 to 200 beats a minute'], 'Fit people can be lower, but 60 to 100 is the usual range.'],
+ ['Which vitamin does your skin make in sunlight?', ['Vitamin D', 'Vitamin C', 'Vitamin B12', 'Vitamin K'], 'Sunlight on the skin starts the making of vitamin D.'],
+ ['What is the largest organ of the human body?', ['Skin', 'Liver', 'Brain', 'Lungs'], 'The skin covers the whole body and is its largest organ.'],
+ ['Which blood cells help blood to clot?', ['Platelets', 'Red blood cells', 'Neutrophils', 'Lymphocytes'], 'Platelets gather at a cut and help form a clot.'],
+ ['How many bones does an adult usually have?', ['206', '186', '256', '300'], 'Babies have about 300; many fuse as they grow.'],
+ ['Which muscle does most of the work when you breathe?', ['Diaphragm', 'Biceps', 'Pectoralis major', 'Trapezius'], 'The diaphragm contracts and pulls air into the lungs.'],
+ ['Which organ filters the blood to make urine?', ['Kidney', 'Liver', 'Spleen', 'Pancreas'], 'Each kidney has about a million filtering units, the nephrons.'],
+ ['How much sleep a night does the CDC advise for adults?', ['7 hours or more', '4 to 5 hours', '5 to 6 hours', '10 hours or more'], 'Adults need at least 7 hours a night.'],
+ ['How long should you scrub your hands with soap?', ['At least 20 seconds', '3 seconds', '5 seconds', '2 minutes'], 'Twenty seconds of scrubbing removes most germs.'],
+ ['Which part of the eye has no blood vessels?', ['Cornea', 'Retina', 'Iris', 'Choroid'], 'The cornea takes its oxygen straight from the air.'],
+ ['Which is the longest bone in the body?', ['Femur', 'Tibia', 'Humerus', 'Radius'], 'The femur runs from the hip to the knee.'],
+ ['Where is the smallest bone in the body?', ['Middle ear', 'Fingertip', 'Nose', 'Little toe'], 'The stapes in the middle ear is about 3 millimetres long.'],
+ ['What is the hardest substance in the human body?', ['Tooth enamel', 'Bone', 'Cartilage', 'Nails'], 'Enamel is harder than bone.'],
+ ['Which protein in red blood cells carries oxygen?', ['Haemoglobin', 'Insulin', 'Keratin', 'Collagen'], 'Haemoglobin binds oxygen in the lungs and releases it in the tissues.'],
+ ['About how much of an adult\u2019s body weight is water?', ['About 60%', 'About 20%', 'About 35%', 'About 90%'], 'Roughly 60% of an adult\u2019s weight is water.'],
+ ['Which organ stores bile made by the liver?', ['Gallbladder', 'Pancreas', 'Stomach', 'Appendix'], 'The gallbladder stores bile and releases it to help digest fat.'],
+ ['What does a sphygmomanometer measure?', ['Blood pressure', 'Blood sugar', 'Body temperature', 'Oxygen level'], 'It is the cuff used to measure blood pressure.'],
+ ['Repeated blood pressure readings of 140/90 mmHg or higher are called what?', ['Hypertension', 'Hypotension', 'Normal blood pressure', 'Tachycardia'], 'WHO defines hypertension as 140/90 mmHg or higher on two different days.'],
+ ['Which nutrient is the body\u2019s main source of quick energy?', ['Carbohydrates', 'Vitamins', 'Minerals', 'Fibre'], 'Carbohydrates are broken down into glucose for energy.'],
+ ['Which part of the brain mainly controls balance and coordination?', ['Cerebellum', 'Frontal lobe', 'Hypothalamus', 'Occipital lobe'], 'The cerebellum fine-tunes movement and balance.'],
+ ['What do the alveoli in the lungs do?', ['Exchange oxygen and carbon dioxide', 'Make mucus', 'Filter the blood', 'Make red blood cells'], 'Gas passes between the air in the alveoli and the blood.'],
+ ['Where are red blood cells made in adults?', ['Bone marrow', 'Liver', 'Spleen', 'Kidneys'], 'Red bone marrow makes red blood cells.'],
+ ['Which mineral matters most for strong bones and teeth?', ['Calcium', 'Sodium', 'Iron', 'Potassium'], 'Calcium is the main mineral in bones and teeth.'],
+ ['Lack of which nutrient is the most common cause of anaemia worldwide?', ['Iron', 'Vitamin C', 'Calcium', 'Iodine'], 'Iron is needed to make haemoglobin.'],
+ ['How many permanent teeth does an adult usually have?', ['32', '20', '24', '40'], 'Thirty-two, including the four wisdom teeth.']
+);
+const QN = 5, OLDH = ['Which organelle', 'About how long does a human red', 'Which neurotransmitter', 'Which part of a neuron', 'Which are the most abundant white', 'Which cells make insulin', 'What does neutropenia', 'Which hormone rises in darkness'];
+const HQ = QUIZ.filter((q, i) => i >= QB46 || OLDH.some(p => q[0].startsWith(p)));
+quizToday = function () {
+ const k = todayKey(), r = rng(dayIdx(k) * 7 + 11), order = shuffle(HQ.map((_, i) => i), rng(4242)), start = (dayIdx(k) * QN) % HQ.length;
+ return Array.from({length:QN}, (_, i) => { const q = HQ[order[(start + i) % order.length]]; return {q:q[0], opts:shuffle(q[1].map((t, j) => ({t, ok:j === 0})), r), why:q[2]}; });
+};
+const qDone = qz => Array.isArray(qz) && qz.length >= 3 && Array.from({length:qz.length}, (_, i) => qz[i]).every(v => v != null);
+kStreak = function () { let k = todayKey(), n = 0; if (!qDone((S.days[k] || {}).quiz)) k = addDays(k, -1); while (n < 999) { if (qDone((S.days[k] || {}).quiz)) { n++; k = addDays(k, -1); } else break; } return n; };
+function factPick(kind) {
+ const D = day(todayKey()), doy = dayIdx(todayKey());
+ if (kind === 's') { const f = SCIF[(doy * 5 + (D.sf || 0)) % SCIF.length]; return {c:f[0], t:f[1]}; }
+ const H = [...BODY.map(b => ({c:b[0], t:b[1]})), ...HFACTS.map(h => ({c:h[1], t:h[2], src:HF_SRC[h[0]]}))];
+ return H[(doy * 7 + (D.hf || 0)) % H.length];
+}
+var FTAB = 'h';
+function factHTML() {
+ const f = factPick(FTAB), s = f.src;
+ return `<div class="dtabs" role="tablist"><button type="button" role="tab" class="${FTAB === 'h' ? 'on' : ''}" data-x="fTab" data-t="h">Health fact</button><button type="button" role="tab" class="${FTAB === 's' ? 'on' : ''}" data-x="fTab" data-t="s">Science fact</button></div>
+ <div class="fcard ${FTAB === 's' ? 'sci' : ''}" style="--h:${hue(f.c)}"><div class="hft"><span class="hfl">${FTAB === 's' ? 'Everyday science' : 'Everyday health'}</span><span class="hfc">${esc(f.c)}</span></div><p>${esc(f.t)}</p>${s ? `<div class="hfs"><a href="${esc(s[1])}" target="_blank" rel="noopener">${esc(s[0])}</a></div>` : ''}<div class="frow"><button type="button" class="btn sm" data-x="fNext">Another fact</button><button type="button" class="btn sm p" data-x="fShare">${icon('share')} Share</button></div></div>`;
+}
+discoverCard = async function () {
+ const el = $('#discBody'); if (!el) return;
+ const card = el.closest('section'); card.hidden = sel !== todayKey(); if (card.hidden) return;
+ const D = day(todayKey()), qs = quizToday(), ans = D.quiz || [], picks = D.qpick || [];
+ const score = qs.filter((_, i) => ans[i] === 1).length, doneN = qs.filter((_, i) => ans[i] != null).length, ks = kStreak();
+ const qh = qs.map((q, i) => { const a = ans[i]; return `<div class="qz ${a != null ? 'done' : ''}"><b><span>${i + 1}</span>${esc(q.q)}</b><div class="qo">${q.opts.map((o, j) => `<button data-x="qAns" data-q="${i}" data-j="${j}" ${a != null ? 'disabled' : ''} class="${a != null && o.ok ? 'right' : ''} ${a != null && !o.ok && picks[i] === j ? 'wrong' : ''}">${esc(o.t)}</button>`).join('')}</div>${a != null ? `<p class="qwhy">${a === 1 ? 'Correct. ' : 'Not quite. '}${esc(q.why)}</p>` : ''}</div>`; }).join('');
+ const h = `${factHTML()}<div class="qhead"><b>Daily health quiz</b><span>${doneN === QN ? score + ' of ' + QN + ' correct' : doneN + ' of ' + QN + ' answered'}${ks ? ' \u00b7 ' + ks + '-day learning run' : ''}</span></div>${qh}`;
+ if (el.innerHTML !== h) el.innerHTML = h;
+};
+
+/* ---------- picture sheets ---------- */
+var PICS = null;
+async function picSheet(title, draw, o) {
+ sheet(title, '<p class="loading">Drawing your picture</p>', 'cardsheet');
+ let c; try { c = await draw(); } catch (e) { console.error(e); const b0 = $('#xsheet .xbd'); if (b0) b0.innerHTML = '<p class="note">Could not draw the picture.</p>'; return; }
+ CARD.canvas = c; CARD.which = 'pic'; CARD.fname = o.fname || 'daily-planner.png'; PICS = o;
+ const box = $('#xsheet .xbd'); if (!box) return;
+ box.innerHTML = `<img class="cardimg" src="${c.toDataURL('image/png')}" alt="Picture to share"><div class="row xact"><button class="btn p" data-x="cardShare">${icon('share')} Share picture</button><button class="btn" data-x="cardSave">${icon('down')} Save picture</button>${o.extra || ''}${fuser && o.chat ? '<button class="btn" data-x="picChat">Send in a chat</button>' : ''}${o.text ? '<button class="btn" data-x="picText">Send as text</button>' : ''}</div>`;
+}
+function glCanvas(pal) { const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); glBg(x, W, H, pal); return [c, x, W, H]; }
+function glKick(x, txt, col, sub) { x.fillStyle = col; x.font = `800 24px ${GL.sans}`; x.fillText(txt.toUpperCase().split('').join('\u200a'), 80, 116); if (sub) { x.fillStyle = 'rgba(255,255,255,.6)'; x.font = `500 24px ${GL.sans}`; x.fillText(sub, 80, 156); } }
+async function drawFact(kind, f) {
+ await glFonts(false);
+ const [c, x, W, H] = glCanvas(kind === 's' ? ['#7a5af0', '#3a6df0', '#1fb5a8'] : ['#1fb5a8', '#4fd18b', '#ff6a3d']);
+ const col = kind === 's' ? '#b9a6ff' : '#7ff0d0';
+ glKick(x, kind === 's' ? 'Everyday science' : 'Everyday health', col, fromKey(todayKey()).toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'}));
+ const gx = 60, gw = W - 120, top = 200, bottom = H - 150; glass(x, gx, top, gw, bottom - top, 40, true);
+ // emblem
+ x.save(); x.translate(W - 170, top + 120); x.strokeStyle = col; x.globalAlpha = .55; x.lineWidth = 4;
+ if (kind === 's') { for (let i = 0; i < 3; i++) { x.save(); x.rotate(i * Math.PI / 3); x.beginPath(); x.ellipse(0, 0, 62, 22, 0, 0, 7); x.stroke(); x.restore(); } x.fillStyle = col; x.beginPath(); x.arc(0, 0, 9, 0, 7); x.fill(); }
+ else { x.beginPath(); x.moveTo(-70, 0); x.lineTo(-30, 0); x.lineTo(-15, -36); x.lineTo(8, 40); x.lineTo(24, -12); x.lineTo(36, 0); x.lineTo(70, 0); x.stroke(); }
+ x.restore();
+ x.fillStyle = '#fff'; x.font = `600 64px ${GL.serif}`; x.fillText('Did you know?', gx + 60, top + 140);
+ glChip(x, gx + 60, top + 176, f.c, col);
+ const tx = glFit(x, f.t, gw - 120, 9, [54, 50, 46, 42, 38, 34, 30], s => `500 ${s}px ${GL.sans}`);
+ const th = tx.L.length * tx.s * 1.42; let y = top + 250 + Math.max(10, (bottom - top - 330 - th) / 2);
+ x.fillStyle = '#fff'; x.font = `500 ${tx.s}px ${GL.sans}`; tx.L.forEach(l => { y += tx.s * 1.42; x.fillText(l, gx + 60, y); });
+ if (f.src) { x.fillStyle = 'rgba(255,255,255,.6)'; x.font = `600 24px ${GL.sans}`; x.fillText('Source: ' + clip(f.src[0], 54), gx + 60, bottom - 56); }
+ glFoot(x, W, H); return c;
+}
+function coverURLsafe(b) { try { return coverURL(b) || ''; } catch (e) { return ''; } }
+async function drawBook(b) {
+ await glFonts(false);
+ const [c, x, W, H] = glCanvas(['#d4a24a', '#7a5af0', '#1fb5a8']);
+ const kick = b.st === 'reading' ? 'Currently reading' : b.st === 'done' ? 'Just finished' : 'On my reading list';
+ glKick(x, kick, '#e6c27a', glName() ? glName() + '\u2019s shelf' : 'From my shelf');
+ const gx = 60, gw = W - 120, top = 200, bottom = H - 150; glass(x, gx, top, gw, bottom - top, 40, true);
+ const cw = 380, ch = 570, cx = (W - cw) / 2, cy = top + 60;
+ const u = coverURLsafe(b), im = u && b.kind !== 'article' ? await loadImg(u, 3000) : null;
+ x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 50; x.shadowOffsetY = 24; rrect(x, cx, cy, cw, ch, 18); x.fillStyle = '#222'; x.fill(); x.restore();
+ x.save(); rrect(x, cx, cy, cw, ch, 18); x.clip();
+ if (im && im.width > 20) { const s = Math.max(cw / im.width, ch / im.height); x.drawImage(im, cx + (cw - im.width * s) / 2, cy + (ch - im.height * s) / 2, im.width * s, im.height * s); }
+ else { const hh = hue(b.t), g = x.createLinearGradient(cx, cy, cx + cw, cy + ch); g.addColorStop(0, `hsl(${hh} 45% 32%)`); g.addColorStop(1, `hsl(${(hh + 40) % 360} 50% 18%)`); x.fillStyle = g; x.fillRect(cx, cy, cw, ch); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(cx + 18, cy, 6, ch); const tt = glFit(x, b.t, cw - 70, 6, [46, 40, 34, 30], s => `600 ${s}px ${GL.serif}`); x.fillStyle = '#fff'; x.font = `600 ${tt.s}px ${GL.serif}`; tt.L.forEach((l, i) => x.fillText(l, cx + 40, cy + 90 + i * tt.s * 1.2)); if (b.a) { x.fillStyle = 'rgba(255,255,255,.75)'; x.font = `600 22px ${GL.sans}`; x.fillText(clip(b.a, 28), cx + 40, cy + ch - 46); } }
+ x.restore();
+ let y = cy + ch + 80; x.textAlign = 'center';
+ const tt = glFit(x, b.t, gw - 120, 2, [52, 46, 40, 36], s => `600 ${s}px ${GL.serif}`); x.fillStyle = '#fff'; x.font = `600 ${tt.s}px ${GL.serif}`; tt.L.forEach(l => { x.fillText(l, W / 2, y); y += tt.s * 1.18; });
+ if (b.a) { x.fillStyle = 'rgba(255,255,255,.7)'; x.font = `600 28px ${GL.sans}`; x.fillText(clip(b.a, 48), W / 2, y + 6); y += 44; }
+ x.textAlign = 'left';
+ if (b.st === 'reading' && b.pct) {
+  const bw = gw - 240, bx = (W - bw) / 2; y += 20; x.fillStyle = 'rgba(255,255,255,.14)'; rrect(x, bx, y, bw, 14, 7); x.fill(); const g = x.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, '#e6c27a'); g.addColorStop(1, '#ff8a5c'); x.fillStyle = g; rrect(x, bx, y, Math.max(14, bw * Math.min(100, b.pct) / 100), 14, 7); x.fill();
+  x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.75)'; x.font = `700 24px ${GL.sans}`; x.fillText(Math.round(b.pct) + '% read' + (b.pg && b.n ? '  \u00b7  page ' + b.pg + ' of ' + b.n : ''), W / 2, y + 52); x.textAlign = 'left';
+ }
+ glFoot(x, W, H); return c;
+}
+function feedKind(id) { for (const [k, v] of Object.entries(FEED.lists)) { const p = (v || []).find(q => q.id === id); if (p) return [k, p]; } return [null, null]; }
+async function drawItem(k, p) {
+ await glFonts(false);
+ const news = k && (k.startsWith('gn:') || k === 'nfr'), call = k === 'calls', pre = k === 'pre' || p.pr;
+ const [c, x, W, H] = glCanvas(news ? ['#ff6a3d', '#3a6df0', '#d4a24a'] : call ? ['#d4a24a', '#ff6a3d', '#7a5af0'] : ['#3a6df0', '#1fb5a8', '#7a5af0']);
+ const col = news ? '#ffb08f' : call ? '#e6c27a' : '#9fc0ff';
+ glKick(x, news ? 'In the news' : call ? 'Call and opportunity' : pre ? 'New preprint' : 'New research', col, [p.j, p.d].filter(Boolean).join('  \u00b7  ').slice(0, 70));
+ const gx = 60, gw = W - 120, top = 200, bottom = H - 150; glass(x, gx, top, gw, bottom - top, 40, true);
+ const tt = glFit(x, p.t, gw - 120, 7, [60, 54, 48, 44, 40, 36], s => `600 ${s}px ${GL.serif}`);
+ let y = top + 50; x.fillStyle = '#fff'; x.font = `600 ${tt.s}px ${GL.serif}`; tt.L.forEach(l => { y += tt.s * 1.22; x.fillText(l, gx + 60, y); }); y += 24;
+ if (p.au) { y += 30; x.fillStyle = 'rgba(255,255,255,.66)'; x.font = `600 26px ${GL.sans}`; x.fillText(clip(p.au, 60), gx + 60, y); }
+ y += 40; let cx2 = gx + 60;
+ [p.oa ? ['Free full text', '#4fd18b'] : null, p.rv ? ['Review', '#9fc0ff'] : null, pre && !news ? ['Preprint, not yet peer reviewed', '#ffb08f'] : null].filter(Boolean).forEach(ch => { cx2 += glChip(x, cx2, y, ch[0], ch[1]) + 12; });
+ let host = ''; try { host = new URL(p.url).hostname.replace(/^www\./, ''); } catch (e) {}
+ if (host) { x.fillStyle = 'rgba(255,255,255,.55)'; x.font = `600 26px ${GL.sans}`; x.fillText('Read it at ' + host, gx + 60, bottom - 60); }
+ glFoot(x, W, H); return c;
+}
+
+/* ---------- verse with recitation (video) ---------- */
+const MATROOD = 'ar.abdullahalmatrood';
+async function verseVideo(base, onProg) {
+ const j = await (await fetch('https://api.alquran.cloud/v1/ayah/' + AY.sn + ':' + AY.an + '/' + MATROOD)).json();
+ const url = httpsOnly(j && j.data && j.data.audio || ''); if (!url) throw new Error('no audio');
+ const buf = await (await fetch(url)).arrayBuffer();
+ const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+ const ab = await new Promise((res, rej) => { const p = ac.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
+ const dest = ac.createMediaStreamDestination(), src = ac.createBufferSource(); src.buffer = ab; src.connect(dest);
+ const vc = document.createElement('canvas'); vc.width = base.width; vc.height = base.height; const vx = vc.getContext('2d');
+ const total = ab.duration + 1.2;
+ const paint = t => { vx.drawImage(base, 0, 0); const p = Math.min(1, t / total), bw = vc.width - 160; vx.fillStyle = 'rgba(255,255,255,.15)'; rrect(vx, 80, vc.height - 26, bw, 6, 3); vx.fill(); vx.fillStyle = '#e6c27a'; rrect(vx, 80, vc.height - 26, Math.max(6, bw * p), 6, 3); vx.fill(); vx.textAlign = 'right'; vx.fillStyle = 'rgba(255,255,255,.75)'; vx.font = `600 24px ${GL.sans}`; vx.fillText('Recited by Abdullah al-Matrood', vc.width - 80, vc.height - 50); vx.textAlign = 'left'; };
+ paint(0);
+ const vs = vc.captureStream(30), stream = new MediaStream([...vs.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+ const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+ const mt = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)); if (!mt) throw new Error('no recorder');
+ const rec = new MediaRecorder(stream, {mimeType:mt, videoBitsPerSecond:2500000}), parts = [];
+ rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+ const done = new Promise(r => { rec.onstop = r; });
+ if (ac.state === 'suspended') { try { await ac.resume(); } catch (e) {} }
+ rec.start(250); const t0 = performance.now();
+ setTimeout(() => { try { src.start(); } catch (e) {} }, 500);
+ const iv = setInterval(() => { const t = (performance.now() - t0) / 1000; paint(t); if (onProg) onProg(Math.min(99, Math.round(100 * t / total))); if (t >= total) { clearInterval(iv); try { rec.stop(); } catch (e) {} } }, 1000 / 30);
+ await done; try { ac.close(); } catch (e) {}
+ const type = mt.split(';')[0];
+ return new File([new Blob(parts, {type})], 'verse-of-the-day.' + (type === 'video/mp4' ? 'mp4' : 'webm'), {type});
+}
+var VVID = null;
+async function verseVideoGo(btn) {
+ if (!AY || !CARD.canvas) return;
+ btn.disabled = true; const t0 = btn.textContent;
+ try {
+  const f = await verseVideo(CARD.canvas, p => { btn.textContent = 'Making your video ' + p + '%'; });
+  VVID = f; const u = URL.createObjectURL(f), box = $('#xsheet .xbd'); if (!box) return;
+  const img = box.querySelector('.cardimg'); if (img) img.outerHTML = `<video class="cardimg" src="${u}" controls playsinline></video>`;
+  btn.outerHTML = `<button class="btn p" data-x="vidShare">${icon('share')} Share video</button><a class="btn" href="${u}" download="${f.name}">${icon('down')} Save video</a>`;
+  if (f.type !== 'video/mp4') toast('Video ready. If WhatsApp does not accept it, share the picture and the recitation link instead.'); else toast('Video ready');
+ } catch (e) { console.error(e); btn.disabled = false; btn.textContent = t0; toast('Could not make the video. Check your connection and try again.'); }
+}
+
+/* ---------- hooks ---------- */
+var _ds46 = deenImgSheet;
+deenImgSheet = async function (k, v) {
+ await _ds46(k, v);
+ const row = $('#xsheet .xact'); if (!row) return;
+ if (k === 'ayah' && AY && window.MediaRecorder && HTMLCanvasElement.prototype.captureStream) row.insertAdjacentHTML('afterbegin', `<button class="btn p" data-x="dVid">${svi('play')} Share with recitation (video)</button>`);
+ if (k === 'ayah') { const sh = row.querySelector('[data-x=cardShare]'); if (sh) { sh.classList.remove('p'); sh.innerHTML = icon('share') + ' Share picture only'; } }
+};
+var _bks46 = bookSheet;
+bookSheet = function (b) { _bks46(b); const row = $('#xsheet .xact'); if (row && !row.querySelector('[data-x=bkShare]')) row.insertAdjacentHTML('beforeend', `<button type="button" class="btn" data-x="bkShare" data-id="${esc(b.id)}">${icon('share')} Share</button>`); };
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-x]'); if (!b) return;
+ const x = b.dataset.x, stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+ switch (x) {
+  case 'fTab': stop(); FTAB = b.dataset.t; discoverCard(); return;
+  case 'fNext': { stop(); const D = day(todayKey()); if (FTAB === 's') D.sf = (D.sf || 0) + 1; else D.hf = (D.hf || 0) + 1; touch('d' + todayKey()); discoverCard(); return; }
+  case 'fShare': { stop(); const kind = FTAB, f = factPick(kind); picSheet(kind === 's' ? 'Share this science fact' : 'Share this health fact', () => drawFact(kind, f), {fname:(kind === 's' ? 'science' : 'health') + '-fact.png', text:'Did you know? ' + f.t + (f.src ? ' (' + f.src[0] + ')' : ''), chat:{kind:'deen', data:{k:kind === 's' ? 'Science fact' : 'Health fact', t:f.t, ref:f.src ? f.src[0] : f.c}}}); return; }
+  case 'qAns': {
+   stop(); const qi = +b.dataset.q, j = +b.dataset.j, qs = quizToday(); if (!qs[qi]) return;
+   const D = day(todayKey()), ans = Array.from({length:QN}, (_, i) => (D.quiz || [])[i] ?? null); if (ans[qi] != null) return;
+   const pk = Array.from({length:QN}, (_, i) => (D.qpick || [])[i] ?? null), ok = qs[qi].opts[j].ok;
+   ans[qi] = ok ? 1 : 0; pk[qi] = j; D.quiz = ans; D.qpick = pk; touch('d' + todayKey());
+   if (ok) { try { burstAt(b, 24); chime(false); } catch (er) {} buzz(12); } else buzz([20, 40, 20]);
+   discoverCard(); try { growCard(); checkLevel(); } catch (er) {}
+   if (ans.every(v => v != null)) { const sc = ans.filter(v => v === 1).length; toast(sc === QN ? 'All five correct. Excellent.' : sc + ' of ' + QN + ' correct. New questions tomorrow.'); }
+   return;
+  }
+  case 'bkShare': { stop(); const bk = shelfL().find(y => y.id === b.dataset.id); if (!bk) return; picSheet('Share this book', () => drawBook(bk), {fname:'book.png', text:(bk.st === 'reading' ? 'I am reading ' : bk.st === 'done' ? 'I just finished ' : 'On my reading list: ') + bk.t + (bk.a ? ' by ' + bk.a : '') + (bk.ia ? '\nhttps://archive.org/details/' + bk.ia : bk.url ? '\n' + bk.url : ''), chat:{kind:'book', data:{t:bk.t, a:bk.a || '', cat:bk.cat, ia:bk.ia || '', url:bk.url || '', cover:bk.cover || ''}}}); return; }
+  case 'pShare': { stop(); const [k, p] = feedKind(b.dataset.id); if (!p) return; picSheet('Share this', () => drawItem(k, p), {fname:'share.png', text:p.t + (p.j ? '\n' + p.j : '') + '\n' + httpsOnly(p.url), chat:{kind:k === 'calls' ? 'opp' : 'paper', data:{title:p.t, sub:p.j || '', url:httpsOnly(p.url)}}}); return; }
+  case 'picChat': { stop(); if (!PICS || !PICS.chat) return; sendToSheet(PICS.chat, PICS.text || '', 'Send in a chat'); return; }
+  case 'picText': { stop(); if (!PICS) return; closeSheet(); shareText(PICS.text); return; }
+  case 'dVid': stop(); verseVideoGo(b); return;
+  case 'vidShare': { stop(); if (!VVID) return; if (navigator.canShare && navigator.canShare({files:[VVID]})) navigator.share({files:[VVID], text:AY ? AY.en + ' (Surah ' + AY.sur + ' ' + AY.sn + ':' + AY.an + ')' : ''}).catch(() => {}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(VVID); a.download = VVID.name; document.body.appendChild(a); a.click(); a.remove(); toast('Video saved. Post it from your gallery.'); } return; }
+ }
+}, true);
+document.addEventListener('change', e => {
+ if (e.target.id !== 'tsDurN') return;
+ const h = parseFloat(String(e.target.value).replace(',', '.')); if (!(h > 0)) return;
+ const t = day(sel).tasks.find(x => x.id === TM); if (!t) return; try { keep([sel]); } catch (er) {}
+ t.dur = Math.max(5, Math.min(960, Math.round(h * 60 / 5) * 5)); touch('d' + sel); try { gPush(t, sel); } catch (er) {} tMenu(TM); renderToday(); toast('Length set to ' + dur(t.dur));
+});
 
 var _ddEnc40 = docData; docData = function (id) { return fsEnc(_ddEnc40(id)); };
 /* save your place at once when the app is closed, refreshed or hidden */

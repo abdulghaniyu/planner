@@ -541,13 +541,13 @@ a.brw{text-decoration:none}
  <div class="wkh"><b id="wkLabel">This week</b><div class="row"><button class="btn sm" data-act="today" id="todayBtn" hidden>Today</button><button class="ic" data-act="wk" data-n="-7" aria-label="Previous week">&#8249;</button><button class="ic" data-act="wk" data-n="7" aria-label="Next week">&#8250;</button></div></div>
  <div class="days" id="days"></div>
 </section>
-<section class="card qa" style="margin-bottom:16px">
+<section data-card="grow" class="card growc"><div id="growBody"></div></section>
+<section data-card="tiles" class="tilesw" aria-label="Today at a glance"><div class="tiles" id="tiles"></div></section>
+<section data-card="attention" class="card attc"><div class="ch"><h2>Needs attention</h2><span id="attnN"></span></div><div id="attn"></div></section>
+<section class="card qa">
  <form class="in" id="qaform"><input id="qa" placeholder="New task..." aria-label="Quick add" autocomplete="off" enterkeyhint="done"><button class="btn p">Add</button></form>
  <div class="pv" id="qapv"></div>
 </section>
-<section data-card="tiles" class="tilesw" aria-label="Today at a glance"><div class="tiles" id="tiles"></div></section>
-<section data-card="attention" class="card attc"><div class="ch"><h2>Needs attention</h2><span id="attnN"></span></div><div id="attn"></div></section>
-<section data-card="grow" class="card growc"><div id="growBody"></div></section>
 <div class="grid">
 <div class="col">
 <section data-card="energy" class="card"><div class="ch"><h2>Energy check-in</h2><span>Morning, one tap</span></div><div id="energyBody"></div></section>
@@ -2034,18 +2034,27 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
  <div class="sync" id="syncState"><i></i><span>Checking</span></div>
  <p class="note privl" style="margin:0">How your data is used and protected: <a href="privacy.html">Privacy policy</a></p>
  <div id="syncOff" hidden><p class="note" style="margin:0">Sync is not set up yet, so your data is saved on this device. To sync your phone and computer, add your free Firebase settings to config.js (see the README).</p></div>
- <div id="syncIn" hidden class="set">
-  <button class="btn p" data-act="google">Sign in with Google</button>
-  <p class="note" style="margin:0">Or use an email and password:</p>
-  <input id="em" type="email" placeholder="Email" autocomplete="email" aria-label="Email">
-  <input id="pw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" aria-label="Password">
-  <div class="row"><button class="btn" data-act="emIn">Sign in</button><button class="btn" data-act="emNew">Create account</button><button class="linkb" data-act="emReset">Forgot password</button></div>
+ <div id="syncIn" hidden class="set authbox">
+  <div class="atabs" role="tablist" aria-label="Account"><button type="button" role="tab" class="on" aria-selected="true" data-act="aTab" data-t="in">Sign in</button><button type="button" role="tab" aria-selected="false" data-act="aTab" data-t="up">Create account</button></div>
+  <form id="aForm" class="aform" novalidate>
+   <p class="ahead" id="aHead">Welcome back. Sign in to sync your planner.</p>
+   <label class="afield" id="aNameF" hidden><span>Your name</span><input id="emName" autocomplete="name" placeholder="Your name" maxlength="40"></label>
+   <label class="afield"><span>Email</span><input id="em" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"></label>
+   <label class="afield"><span>Password</span><span class="apw"><input id="pw" type="password" autocomplete="current-password" placeholder="Your password"><button type="button" class="linkb" data-act="pwShow" aria-label="Show password">Show</button></span></label>
+   <small class="ahint" id="pwHint" hidden>Use at least 6 characters.</small>
+   <button class="btn p wide" id="aGo" type="submit">Sign in</button>
+   <div class="arow"><button type="button" class="linkb" data-act="emReset" id="aForgot">Forgot password?</button><span class="aswitch" id="aSwitch">New here? <button type="button" class="linkb" data-act="aTab" data-t="up">Create a free account</button></span></div>
+  </form>
+  <div class="aor" aria-hidden="true"><span>or</span></div>
+  <button type="button" class="btn wide gbtn" data-act="google"><svg viewBox="0 0 48 48" class="gico" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.8-6C1 16.5 0 20.1 0 24s1 7.5 2.6 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.2-8.5 2.2-6.3 0-11.7-4.1-13.6-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+  <p class="note" style="margin:0">Google Calendar is optional. You can connect it any time below.</p>
  </div>
  <div id="syncOut" hidden class="row"><span id="who" style="flex:1;font-weight:600"></span><button class="btn" data-act="signout">Sign out</button></div>
  <p class="note" id="outNote" style="margin:0">Signing out removes your planner from this device; it comes back when you sign in again. The assistant key does not sync, so you add it again.</p>
 <p class="sub" style="margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)">Google Calendar</p><div id="calCard" class="set">
  <div class="sync" id="calState"><i></i><span>Not connected</span></div>
- <p class="note" style="margin:0">Signing in with Google above connects that account's calendar automatically. Already signed in? Tap Connect calendar.</p>
+ <p class="note" style="margin:0">Optional. Shows your Google Calendar events in your day and adds your timed tasks to your calendar. Sign in first, then tap Connect calendar.</p>
+ <p class="note calwarn" style="margin:0">Google may show "Google hasn't verified this app" here. That is normal for new apps: tap Advanced, then continue.</p>
  <div class="row"><button class="btn p" data-act="calConnect">Connect calendar</button><button class="btn" data-act="calSwitch" id="calSwitch" hidden>Use another account</button><button class="btn" data-act="calOff" id="calOff" hidden>Disconnect</button></div>
  <div id="calList" class="note" style="margin:0"></div>
  <details><summary class="linkb" style="cursor:pointer">Use a different Google account (optional)</summary>
@@ -2122,9 +2131,9 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 
 <div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 100px)"><span id="tmsg"></span><button id="tview" hidden style="border:0;background:var(--teal);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:800">View</button><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
 
-<script>window.HTMLV='44';</script>
-<script src="config.js?v=44"></script>
-<script src="app.js?v=44"></script>
+<script>window.HTMLV='46';</script>
+<script src="config.js?v=46"></script>
+<script src="app.js?v=46"></script>
 <div id="npop" class="npop" hidden role="alert"><button class="npb" data-act="npopGo"><i aria-hidden="true"></i><div><b></b><span></span></div></button><button class="npx" data-act="npopX" aria-label="Dismiss">&times;</button></div>
 <style>
 .npop{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;width:min(440px,calc(100% - 20px));display:flex;align-items:center;gap:4px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 34px #0004;transition:transform .3s ease;padding:4px}
@@ -2454,5 +2463,50 @@ body.reading #toast{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 /* v44 */
 .nav a.navpriv{font-size:13.5px;color:var(--mute);height:36px}
 .privl a{color:var(--teal);font-weight:700}
+
+/* v45 sign in */
+.authbox{gap:12px!important}
+.atabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--soft);border:1px solid var(--line)}
+.atabs button{border:0;background:transparent;color:var(--mute);font:inherit;font-weight:700;padding:10px;border-radius:10px;cursor:pointer;min-height:42px}
+.atabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.aform{display:grid;gap:12px}
+.ahead{margin:2px 0 0;color:var(--mute);font-size:14.5px}
+.afield{display:grid;gap:6px;font-size:13.5px;font-weight:700;color:var(--ink)}
+.afield input{width:100%;box-sizing:border-box;min-height:46px;font-size:16px}
+.apw{position:relative;display:block}
+.apw input{padding-right:64px}
+.apw .linkb{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:13.5px}
+.ahint{color:var(--mute);margin-top:-6px}
+.arow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;font-size:14px}
+.aswitch{color:var(--mute)}
+.aor{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}
+.aor::before,.aor::after{content:"";flex:1;height:1px;background:var(--line)}
+.gbtn{display:flex!important;align-items:center;justify-content:center;gap:10px;background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.gico{width:20px;height:20px;flex:none}
+.calwarn{font-size:13px}
+.authbox .btn.wide{width:100%;justify-content:center}
+
+/* v46 Today order and spacing */
+#p-today>.wk,#p-today>.growc,#p-today>.tilesw,#p-today>.attc,#p-today>.qa{margin:0 0 18px!important}
+#p-today>.tilesw{display:block}
+.tsdc{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13.5px;font-weight:700}
+.tsdc.on{border-color:var(--ink)}
+.tsdc input{width:64px;min-height:32px;padding:4px 8px;border-radius:8px;font-size:15px}
+
+/* v46 facts */
+.dtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--soft);border:1px solid var(--line);margin-bottom:10px}
+.dtabs button{border:0;background:transparent;color:var(--mute);font:inherit;font-weight:700;padding:9px;border-radius:10px;cursor:pointer}
+.dtabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.fcard{padding:16px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(135deg,hsl(var(--h) 60% 50% / .10),transparent 70%),var(--card);margin-bottom:16px}
+.fcard .hft{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.fcard .hfl{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--teal)}
+.fcard.sci .hfl{color:#6a55d8}[data-theme=dark] .fcard.sci .hfl{color:#b9a6ff}
+.fcard .hfc{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--mute)}
+.fcard p{margin:10px 0 8px;font-size:17px;line-height:1.5;font-weight:600}
+.fcard .hfs{font-size:12.5px;margin-bottom:6px}
+.frow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pp .ic .i{width:18px;height:18px}
+.ppa{display:flex;flex-direction:column;align-items:center;gap:2px}
+.ppa .ic{min-width:40px;min-height:40px}
 </style>
 </body></html>
