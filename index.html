@@ -2131,9 +2131,9 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 
 <div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 100px)"><span id="tmsg"></span><button id="tview" hidden style="border:0;background:var(--teal);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:800">View</button><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
 
-<script>window.HTMLV='46';</script>
-<script src="config.js?v=46"></script>
-<script src="app.js?v=46"></script>
+<script>window.HTMLV='47';</script>
+<script src="config.js?v=47"></script>
+<script src="app.js?v=47"></script>
 <div id="npop" class="npop" hidden role="alert"><button class="npb" data-act="npopGo"><i aria-hidden="true"></i><div><b></b><span></span></div></button><button class="npx" data-act="npopX" aria-label="Dismiss">&times;</button></div>
 <style>
 .npop{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;width:min(440px,calc(100% - 20px));display:flex;align-items:center;gap:4px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 34px #0004;transition:transform .3s ease;padding:4px}
@@ -2487,8 +2487,9 @@ body.reading #toast{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 .authbox .btn.wide{width:100%;justify-content:center}
 
 /* v46 Today order and spacing */
-#p-today>.wk,#p-today>.growc,#p-today>.tilesw,#p-today>.attc,#p-today>.qa{margin:0 0 18px!important}
-#p-today>.tilesw{display:block}
+#p-today main>.wk,#p-today main>.growc,#p-today main>.tilesw,#p-today main>.attc,#p-today main>.qa{margin:0 0 18px!important}
+#p-today main>.tilesw{display:block}
+#p-today main>.qa+.grid{margin-top:0!important}
 .tsdc{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13.5px;font-weight:700}
 .tsdc.on{border-color:var(--ink)}
 .tsdc input{width:64px;min-height:32px;padding:4px 8px;border-radius:8px;font-size:15px}
