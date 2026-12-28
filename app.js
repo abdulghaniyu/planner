@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '48';
+ var BUILD = '49';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  try { for (var i = 0; i < sessionStorage.length; i++) { if (/^firebase:pendingRedirect|^authRedirect$/.test(sessionStorage.key(i) || '')) return; } } catch (e) {}
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
@@ -151,6 +151,18 @@ async function flush() {
  finally { ids.forEach(id => inflight.delete(id)); saving = false; pdSave(); if (dirty.size) { clearTimeout(tmr); tmr = setTimeout(flush, 300); } }
 }
 const guarded = id => dirty.has(id) || inflight.has(id);
+/* Merging, so an empty or default copy never replaces real data. Lists of items with ids are joined by id. */
+const isEmptyish = (v, d) => v == null || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length) || (d !== undefined && stableStr(v) === stableStr(d));
+function mergeById(a, b) {
+ const keyed = arr => Array.isArray(arr) && arr.length && arr.every(x => x && typeof x === 'object' && x.id != null);
+ if (!keyed(a) || !keyed(b)) return b;
+ const m = new Map(a.map(x => [String(x.id), x])); b.forEach(x => m.set(String(x.id), x)); return [...m.values()];
+}
+function smartMerge(base, over, def) {
+ const out = {...(base || {})};
+ Object.keys(over || {}).forEach(k => { const v = over[k], d = def ? def[k] : undefined; if (isEmptyish(v, d) && !isEmptyish(out[k], d)) return; out[k] = Array.isArray(v) && Array.isArray(out[k]) ? mergeById(out[k], v) : v; });
+ return out;
+}
 function stableStr(o) { return JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, x) => (r[x] = v[x], r), {}) : v); }
 function applySnap(snap) {
  let changed = false;
@@ -190,11 +202,17 @@ function startSync(u, fs) {
   if (!synced) {
    if (snap.metadata.fromCache) return;
    const had = new Set(); snap.docs.forEach(d => { const v = fsDec(d.data()); had.add(v.type === 'settings' ? 'settings' : 'd' + v.key); });
-   const local = {days:S.days, settings:S.settings};
+   const local = {days:S.days, settings:S.settings}, cloud = {days:{}, settings:null};
+   snap.docs.forEach(d => { const v = {...fsDec(d.data())}; if (v.type === 'settings') { delete v.type; cloud.settings = v; } else if (v.type === 'day' && v.key) { const k = v.key; delete v.type; delete v.key; cloud.days[k] = v; } });
    applySnap(snap);
+   if (cloud.settings) {
+    if (guarded('settings')) { S.settings = {...structuredClone(DEF), ...smartMerge(cloud.settings, local.settings, DEF)}; dirty.add('settings'); }
+    else { const rescue = {}; Object.keys(local.settings || {}).forEach(k => { const lv = local.settings[k]; if (lv && typeof lv === 'object' && isEmptyish(cloud.settings[k], DEF[k]) && !isEmptyish(lv, DEF[k])) rescue[k] = lv; }); if (Object.keys(rescue).length) { S.settings = {...S.settings, ...rescue}; dirty.add('settings'); console.info('kept local copies of', Object.keys(rescue)); } }
+   }
+   Object.keys(cloud.days).forEach(k => { if (guarded('d' + k) && local.days[k]) { S.days[k] = {...blank(), ...smartMerge(cloud.days[k], local.days[k], blank())}; dirty.add('d' + k); } });
    Object.keys(local.days).forEach(k => { if (!had.has('d' + k) && JSON.stringify(local.days[k]) !== JSON.stringify(blank())) { S.days[k] = local.days[k]; dirty.add('d' + k); } });
    if (!had.has('settings')) { S.settings = local.settings; dirty.add('settings'); }
-   try { const un = JSON.parse(localStorage.getItem('planner.unsent') || 'null'); if (un && un.uid === u.uid && un.docs) { Object.entries(un.docs).forEach(([id, v]) => { const o = {...fsDec(v)}; delete o.type; if (id === 'settings') S.settings = {...structuredClone(DEF), ...o}; else if (id[0] === 'd') { delete o.key; S.days[id.slice(1)] = {...blank(), ...o}; } dirty.add(id); }); localStorage.removeItem('planner.unsent'); pdSave(); setTimeout(() => toast('Changes kept from your last sign-out were sent to your account'), 1500); } } catch (x) {}
+   try { const un = JSON.parse(localStorage.getItem('planner.unsent') || 'null'); if (un && un.uid === u.uid && un.docs) { Object.entries(un.docs).forEach(([id, v]) => { const o = {...fsDec(v)}; delete o.type; if (id === 'settings') S.settings = {...structuredClone(DEF), ...smartMerge(S.settings, o, DEF)}; else if (id[0] === 'd') { delete o.key; const k = id.slice(1); S.days[k] = {...blank(), ...smartMerge(S.days[k], o, blank())}; } dirty.add(id); }); localStorage.removeItem('planner.unsent'); pdSave(); setTimeout(() => toast('Changes kept from your last sign-out were sent to your account'), 1500); } } catch (x) {}
    synced = true; saveLocal(); try { renderAll(); } catch (e) { console.error('render after sign-in', e); } syncUI(); flush(); return;
   }
   let ch = false; try { ch = applySnap(snap); } catch (e) { console.error('sync apply', e); }
@@ -730,7 +748,8 @@ async function startCompass() {
 }
 const MATROOD_URL = (sn, an) => 'https://everyayah.com/data/Abdullah_Matroud_128kbps/' + String(sn).padStart(3, '0') + String(an).padStart(3, '0') + '.mp3';
 async function loadAyah(random) {
- if (!S.settings.rc47) { if (!S.settings.reciter || S.settings.reciter === 'ar.alafasy') S.settings.reciter = 'matrood'; S.settings.rc47 = 1; touch('settings'); }
+ if (!S.settings.rc47 && (!S.settings.reciter || S.settings.reciter === 'ar.alafasy')) S.settings.reciter = 'matrood';
+ if (!S.settings.rc47 && synced && col) { S.settings.rc47 = 1; touch('settings'); }
  if (S.settings.reciter === 'ar.abdullahalmatrood') S.settings.reciter = 'matrood';
  const rc = S.settings.reciter, ck = 'ayah:' + todayKey() + ':' + rc;
  let v = !random && cget(ck);
@@ -2004,6 +2023,8 @@ document.addEventListener('click', async e => {
   case 'resFil': rFil = b.dataset.f; research(); return;
   case 'wk': sel = addDays(sel, +b.dataset.n); renderToday(); return;
   case 'ex': $('#qa').value = b.dataset.x; quickPreview(); $('#qa').focus(); return;
+  case 'qaOpen': qaOpen(); return;
+  case 'qaClose': $('#qa').value = ''; $('#qabox').hidden = true; $('#qaOpenB').hidden = false; return;
   case 'done': { const t = T(); if (!t) return; t.done = !t.done; gPush(t, sel);
    if (t.done) { buzz(15); burstAt(b, t.top ? 40 : 22); chime(false); askFeel(t.id); const tops = D.tasks.filter(x => x.top); if (t.top && tops.length && tops.every(x => x.done) && !D.card && sel === todayKey()) { touch('d' + sel); awardCard(sel); } }
    break; }
@@ -2162,15 +2183,16 @@ document.addEventListener('change', e => {
 function importData(txt) {
  let v; try { v = JSON.parse(txt); } catch (e) { toast('That does not look like planner data.'); return; }
  if (!v || typeof v.days !== 'object') { toast('That does not look like planner data.'); return; }
- let n = 0;
- Object.entries(v.days).forEach(([k, d]) => { if (/^\d{4}-\d\d-\d\d$/.test(k) && d) { S.days[k] = {...blank(), ...d}; dirty.add('d' + k); n++; } });
+ let n = 0, rn = 0;
+ Object.entries(v.days).forEach(([k, d]) => { if (/^\d{4}-\d\d-\d\d$/.test(k) && d) { const nv = {...blank(), ...smartMerge(d, S.days[k] || {}, blank())}; if (stableStr(nv) !== stableStr(S.days[k] || blank())) { S.days[k] = nv; dirty.add('d' + k); n++; } } });
  if (v.settings) {
-  const old = S.settings, ns = v.settings;
-  const habits = [...old.habits]; (ns.habits || []).forEach(h => { if (h && h.id && !habits.some(x => x.id === h.id)) habits.push({id:String(h.id), name:String(h.name)}); });
-  S.settings = {...old, habits, wake:ns.wake ?? old.wake, sleep:ns.sleep ?? old.sleep, ...(ns.list ? {list:ns.list} : {}), ...(ns.series ? {series:ns.series} : {}), ...(ns.research ? {research:ns.research} : {})};
+  const before = (S.settings.research || []).length;
+  S.settings = {...structuredClone(DEF), ...smartMerge(v.settings, S.settings, DEF)};
+  if (S.settings.reciter === 'ar.alafasy') S.settings.reciter = 'matrood';
+  rn = (S.settings.research || []).length - before;
   dirty.add('settings');
  }
- { const pd = $('#pasteData'); if (pd) pd.value = ''; } saveLocal(); flush(); renderAll(); toast('Imported ' + n + ' day' + (n === 1 ? '' : 's') + ' of planner data');
+ { const pd = $('#pasteData'); if (pd) pd.value = ''; } saveLocal(); flush(); renderAll(); toast('Restored. ' + n + ' day' + (n === 1 ? '' : 's') + ' filled in' + (rn > 0 ? ', ' + rn + ' research item' + (rn === 1 ? '' : 's') + ' back' : '') + '. Nothing newer was replaced.');
 }
 $('#importFile').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; f.text().then(importData); e.target.value = ''; });
 $('#sCid').addEventListener('change', e => { S.settings.gClientId = e.target.value.trim(); touch('settings'); toast('Client ID saved'); });
@@ -2313,7 +2335,7 @@ $('#ytadd').addEventListener('submit', e => {
 });
 $('#qa').addEventListener('input', quickPreview);
 document.addEventListener('keydown', e => {
- if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); location.hash = '#today'; setTimeout(() => $('#qa').focus(), 50); return; }
+ if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); location.hash = '#today'; setTimeout(qaOpen, 50); return; }
  if (e.key !== 'Enter' || !e.target.classList.contains('addtop')) return; e.preventDefault();
  const v = e.target.value.trim(); if (!v) return; e.target.value = ''; newTask(sel, v, {top:true}); touch('d' + sel); renderToday(); const nx = $('.addtop'); if (nx) nx.focus();
 });
@@ -3368,7 +3390,7 @@ document.addEventListener('click', e => {
  switch (x) {
   case 'close': if (b.tagName !== 'A' && !b.dataset.act) e.preventDefault(); closeSheet(); return;
   case 'more': moreSheet(); return;
-  case 'sideAdd': location.hash = '#today'; setTimeout(() => { $('#qa').focus(); $('#qa').scrollIntoView({block:'center'}); }, 120); return;
+  case 'sideAdd': location.hash = '#today'; setTimeout(qaOpen, 120); return;
   case 'tileGo': { const g = b.dataset.go; if (g.startsWith('#') && $(g) && !$(g).classList.contains('page')) { const el = $(g); if (!$('#p-today').contains(el)) { location.hash = g; return; } el.scrollIntoView({behavior:'smooth', block:'start'}); } else location.hash = g; return; }
   /* library */
   case 'libCat': LIB.cat = b.dataset.c; renderLibrary(); if (b.closest('.srh')) $('#libShelfT').scrollIntoView({behavior:'smooth', block:'start'}); return;
@@ -4619,9 +4641,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'48', date:'2026-12-27'};
+var APPV = {n:'49', date:'2026-12-28'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['49', 'Your data can no longer be replaced by an empty copy when you sign in; Restore from file merges instead of overwriting; add tasks from the Tasks card; a new day track for time blocks'], ['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 var WHATS = [['Library and reader:', 'highlight in four colours, add notes and bookmarks, and jump through the contents. Your place, highlights and notes follow you to every device.'], ['Typing and writing:', 'type real research abstracts or your own papers, see your speed and accuracy, and write short summaries.'], ['Today:', 'time blocks, prayer times, habits and points that grow your baobab tree.'], ['Studies:', 'courses and manuscripts with their deadlines in one place.'], ['Community:', 'chats and groups with friends and family, with message alerts.']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
@@ -6924,7 +6946,7 @@ async function drawItem(k, p) {
 /* ---------- verse with recitation (video) ---------- */
 const MATROOD = 'ar.abdullahalmatrood';
 var MUXP = null;
-function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '48'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
+function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '49'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
 function vvPainter(base, total) {
  const vc = document.createElement('canvas'); vc.width = base.width; vc.height = base.height; const vx = vc.getContext('2d');
  const paint = t => { vx.drawImage(base, 0, 0); const p = Math.min(1, t / total), bw = vc.width - 160; vx.fillStyle = 'rgba(255,255,255,.15)'; rrect(vx, 80, vc.height - 26, bw, 6, 3); vx.fill(); vx.fillStyle = '#e6c27a'; rrect(vx, 80, vc.height - 26, Math.max(6, bw * p), 6, 3); vx.fill(); vx.textAlign = 'right'; vx.fillStyle = 'rgba(255,255,255,.75)'; vx.font = `600 24px ${GL.sans}`; vx.fillText('Recited by Abdullah al-Matrood', vc.width - 80, vc.height - 50); vx.textAlign = 'left'; };
@@ -7050,6 +7072,33 @@ document.addEventListener('change', e => {
  t.dur = Math.max(5, Math.min(960, Math.round(h * 60 / 5) * 5)); touch('d' + sel); try { gPush(t, sel); } catch (er) {} tMenu(TM); renderToday(); toast('Length set to ' + dur(t.dur));
 });
 
+function qaOpen() { const bx = $('#qabox'); if (!bx) return; bx.hidden = false; $('#qaOpenB').hidden = true; quickPreview(); const q = $('#qa'); q.focus({preventScroll:true}); bx.scrollIntoView({block:'center', behavior:'smooth'}); }
+/* v49: day track */
+function dayline() {
+ const el = $('#dayline'); if (!el) return;
+ const {wake, sleep} = S.settings, D = day(sel), isT = sel === todayKey(), nm = nowMin(), span = (sleep - wake) * 60;
+ const X = m => Math.max(0, Math.min(100, (m - wake * 60) / span * 100));
+ const colOf = b => (CATS.find(c => c[0] === b.c) || CATS[0])[1];
+ const bs = [...D.blocks].sort((a, b) => a.s - b.s), timed = calEvents(sel).filter(e => !e.allDay);
+ const all = [...bs.map(b => ({t:b.t, s:b.s, e:b.e, c:colOf(b), k:b.c, id:b.id})), ...timed.map(e => ({t:e.t, s:e.s, e:e.e, c:e.color || '#4285f4', k:'Calendar', cal:1, url:e.url}))].sort((a, b) => a.s - b.s);
+ let head = '';
+ if (isT) {
+  const cur = all.find(b => nm >= b.s && nm < b.e), nx = all.find(b => b.s > nm);
+  if (cur) head = `<div class="dlnow" style="--c:${cur.c}"><div class="dot">${svi('play')}</div><div class="tx"><small>Now</small><b>${esc(cur.t)}</b><span>${dur(cur.e - nm)} left, until ${fmtT(cur.e)}</span><u><s style="width:${Math.round((nm - cur.s) / (cur.e - cur.s) * 100)}%"></s></u></div></div>`;
+  else if (nx) head = `<div class="dlnow" style="--c:${nx.c}"><div class="dot">${fmtT(nx.s).replace(/:00| /g, '').replace(/[ap]m$/, '')}</div><div class="tx"><small>Next, in ${dur(nx.s - nm)}</small><b>${esc(nx.t)}</b><span>${fmtT(nx.s)} to ${fmtT(nx.e)}${all.length ? ' \u00b7 free until then' : ''}</span></div></div>`;
+  else if (all.length) head = `<div class="dlnow" style="--c:var(--teal)"><div class="dot">&#10003;</div><div class="tx"><small>All done</small><b>No more blocks today</b><span>${all.length} block${all.length === 1 ? '' : 's'} were planned</span></div></div>`;
+ } else if (all.length) head = `<div class="dlnow" style="--c:${all[0].c}"><div class="dot">${all.length}</div><div class="tx"><small>${fromKey(sel).toLocaleDateString('en-US', {weekday:'long'})}</small><b>${all.length} block${all.length === 1 ? '' : 's'} planned</b><span>First at ${fmtT(all[0].s)}, last ends ${fmtT(Math.max(...all.map(b => b.e)))}</span></div></div>`;
+ let tr = all.map(b => b.cal ? `<a class="seg cal" href="${esc(httpsOnly(b.url || ''))}" target="_blank" rel="noopener" style="--c:${b.c};left:${X(b.s)}%;width:${Math.max(0.8, X(b.e) - X(b.s))}%" title="${esc(b.t)}, ${fmtT(b.s)} to ${fmtT(b.e)}" aria-label="${esc(b.t)}, ${fmtT(b.s)} to ${fmtT(b.e)}, calendar"></a>` : `<button class="seg" data-act="eb" data-id="${b.id}" style="--c:${b.c};left:${X(b.s)}%;width:${Math.max(0.8, X(b.e) - X(b.s))}%" title="${esc(b.t)}, ${fmtT(b.s)} to ${fmtT(b.e)}" aria-label="${esc(b.t)}, ${fmtT(b.s)} to ${fmtT(b.e)}"></button>`).join('');
+ if (isT && nm > wake * 60) tr += `<i class="past" style="width:${X(nm)}%"></i>`;
+ if (isT && nm >= wake * 60 && nm < sleep * 60) tr += `<i class="now" style="left:${X(nm)}%"></i>`;
+ const pr = isT && PT ? PRAYERS.map(n => ({n, m:ptMin(n)})).filter(p => p.m != null && p.m > wake * 60 && p.m < sleep * 60).map(p => `<i style="left:${X(p.m)}%;--c:${WC[winOfPrayer(p.n.toLowerCase())]}" class="${nm > p.m ? 'done' : ''}" title="${p.n} ${fmtT(p.m)}">${p.n[0]}</i>`).join('') : '';
+ const step = sleep - wake > 12 ? 4 : 3, labs = []; for (let hr = wake; hr < sleep; hr += step) labs.push(hr); labs.push(sleep);
+ const lab = labs.map(hr => `<span>${hr % 24 === 0 ? '12a' : fmtT(hr * 60).replace(':00', '').replace(' ', '')}</span>`).join('');
+ const kinds = [...new Map(all.map(b => [b.k, b.c])).entries()].slice(0, 6);
+ el.innerHTML = head + `<div class="dltrack" role="group" aria-label="Your day from ${fmtT(wake * 60)} to ${fmtT(sleep * 60)}">${tr}</div>${pr ? `<div class="dlpr">${pr}</div>` : ''}<div class="dllab">${lab}</div>${kinds.length > 1 ? `<div class="dlkey">${kinds.map(([k, c]) => `<span style="--c:${c}">${esc(k)}</span>`).join('')}</div>` : ''}`;
+}
+var _bl49 = blocks;
+blocks = function () { _bl49.apply(this, arguments); try { dayline(); } catch (e) { console.error('dayline', e); } };
 var _ddEnc40 = docData; docData = function (id) { return fsEnc(_ddEnc40(id)); };
 /* save your place at once when the app is closed, refreshed or hidden */
 (() => { const now = () => { try { if (RD.b) { clearTimeout(RD.sv); touch('settings'); } } catch (e) {} }; addEventListener('pagehide', now); document.addEventListener('visibilitychange', () => { if (document.hidden) now(); }); })();
