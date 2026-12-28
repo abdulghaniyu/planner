@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '49';
+ var BUILD = '50';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  try { for (var i = 0; i < sessionStorage.length; i++) { if (/^firebase:pendingRedirect|^authRedirect$/.test(sessionStorage.key(i) || '')) return; } } catch (e) {}
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
@@ -4641,9 +4641,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'49', date:'2026-12-28'};
+var APPV = {n:'50', date:'2026-12-28'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['49', 'Your data can no longer be replaced by an empty copy when you sign in; Restore from file merges instead of overwriting; add tasks from the Tasks card; a new day track for time blocks'], ['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['50', '10 picture styles for everything you share, with a style matched to each kind of content and a new suggestion each day'], ['49', 'Your data can no longer be replaced by an empty copy when you sign in; Restore from file merges instead of overwriting; add tasks from the Tasks card; a new day track for time blocks'], ['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 var WHATS = [['Library and reader:', 'highlight in four colours, add notes and bookmarks, and jump through the contents. Your place, highlights and notes follow you to every device.'], ['Typing and writing:', 'type real research abstracts or your own papers, see your speed and accuracy, and write short summaries.'], ['Today:', 'time blocks, prayer times, habits and points that grow your baobab tree.'], ['Studies:', 'courses and manuscripts with their deadlines in one place.'], ['Community:', 'chats and groups with friends and family, with message alerts.']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
@@ -6946,7 +6946,7 @@ async function drawItem(k, p) {
 /* ---------- verse with recitation (video) ---------- */
 const MATROOD = 'ar.abdullahalmatrood';
 var MUXP = null;
-function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '49'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
+function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '50'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
 function vvPainter(base, total) {
  const vc = document.createElement('canvas'); vc.width = base.width; vc.height = base.height; const vx = vc.getContext('2d');
  const paint = t => { vx.drawImage(base, 0, 0); const p = Math.min(1, t / total), bw = vc.width - 160; vx.fillStyle = 'rgba(255,255,255,.15)'; rrect(vx, 80, vc.height - 26, bw, 6, 3); vx.fill(); vx.fillStyle = '#e6c27a'; rrect(vx, 80, vc.height - 26, Math.max(6, bw * p), 6, 3); vx.fill(); vx.textAlign = 'right'; vx.fillStyle = 'rgba(255,255,255,.75)'; vx.font = `600 24px ${GL.sans}`; vx.fillText('Recited by Abdullah al-Matrood', vc.width - 80, vc.height - 50); vx.textAlign = 'left'; };
@@ -7046,7 +7046,7 @@ window.addEventListener('click', e => {
  switch (x) {
   case 'fTab': stop(); FTAB = b.dataset.t; discoverCard(); return;
   case 'fNext': { stop(); const D = day(todayKey()); if (FTAB === 's') D.sf = (D.sf || 0) + 1; else D.hf = (D.hf || 0) + 1; touch('d' + todayKey()); discoverCard(); return; }
-  case 'fShare': { stop(); const kind = FTAB, f = factPick(kind); picSheet(kind === 's' ? 'Share this science fact' : 'Share this health fact', () => drawFact(kind, f), {fname:(kind === 's' ? 'science' : 'health') + '-fact.png', text:'Did you know? ' + f.t + (f.src ? ' (' + f.src[0] + ')' : ''), chat:{kind:'deen', data:{k:kind === 's' ? 'Science fact' : 'Health fact', t:f.t, ref:f.src ? f.src[0] : f.c}}}); return; }
+  case 'fShare': { stop(); const kind = FTAB, f = factPick(kind); picSheet(kind === 's' ? 'Share this science fact' : 'Share this health fact', () => drawFact(kind, f), {kind:kind === 's' ? 'fact_s' : 'fact_h', fname:(kind === 's' ? 'science' : 'health') + '-fact.png', text:'Did you know? ' + f.t + (f.src ? ' (' + f.src[0] + ')' : ''), chat:{kind:'deen', data:{k:kind === 's' ? 'Science fact' : 'Health fact', t:f.t, ref:f.src ? f.src[0] : f.c}}}); return; }
   case 'qAns': {
    stop(); const qi = +b.dataset.q, j = +b.dataset.j, qs = quizToday(); if (!qs[qi]) return;
    const D = day(todayKey()), ans = Array.from({length:QN}, (_, i) => (D.quiz || [])[i] ?? null); if (ans[qi] != null) return;
@@ -7057,8 +7057,8 @@ window.addEventListener('click', e => {
    if (ans.every(v => v != null)) { const sc = ans.filter(v => v === 1).length; toast(sc === QN ? 'All five correct. Excellent.' : sc + ' of ' + QN + ' correct. New questions tomorrow.'); }
    return;
   }
-  case 'bkShare': { stop(); const bk = shelfL().find(y => y.id === b.dataset.id); if (!bk) return; picSheet('Share this book', () => drawBook(bk), {fname:'book.png', text:(bk.st === 'reading' ? 'I am reading ' : bk.st === 'done' ? 'I just finished ' : 'On my reading list: ') + bk.t + (bk.a ? ' by ' + bk.a : '') + (bk.ia ? '\nhttps://archive.org/details/' + bk.ia : bk.url ? '\n' + bk.url : ''), chat:{kind:'book', data:{t:bk.t, a:bk.a || '', cat:bk.cat, ia:bk.ia || '', url:bk.url || '', cover:bk.cover || ''}}}); return; }
-  case 'pShare': { stop(); const [k, p] = feedKind(b.dataset.id); if (!p) return; picSheet('Share this', () => drawItem(k, p), {fname:'share.png', text:p.t + (p.j ? '\n' + p.j : '') + '\n' + httpsOnly(p.url), chat:{kind:k === 'calls' ? 'opp' : 'paper', data:{title:p.t, sub:p.j || '', url:httpsOnly(p.url)}}}); return; }
+  case 'bkShare': { stop(); const bk = shelfL().find(y => y.id === b.dataset.id); if (!bk) return; picSheet('Share this book', () => drawBook(bk), {kind:'book', fname:'book.png', text:(bk.st === 'reading' ? 'I am reading ' : bk.st === 'done' ? 'I just finished ' : 'On my reading list: ') + bk.t + (bk.a ? ' by ' + bk.a : '') + (bk.ia ? '\nhttps://archive.org/details/' + bk.ia : bk.url ? '\n' + bk.url : ''), chat:{kind:'book', data:{t:bk.t, a:bk.a || '', cat:bk.cat, ia:bk.ia || '', url:bk.url || '', cover:bk.cover || ''}}}); return; }
+  case 'pShare': { stop(); const [k, p] = feedKind(b.dataset.id); if (!p) return; picSheet('Share this', () => drawItem(k, p), {kind:k && (k.startsWith('gn:') || k === 'nfr') ? 'news' : k === 'calls' ? 'call' : 'research', fname:'share.png', text:p.t + (p.j ? '\n' + p.j : '') + '\n' + httpsOnly(p.url), chat:{kind:k === 'calls' ? 'opp' : 'paper', data:{title:p.t, sub:p.j || '', url:httpsOnly(p.url)}}}); return; }
   case 'picChat': { stop(); if (!PICS || !PICS.chat) return; sendToSheet(PICS.chat, PICS.text || '', 'Send in a chat'); return; }
   case 'picText': { stop(); if (!PICS) return; closeSheet(); shareText(PICS.text); return; }
   case 'dVid': stop(); verseVideoGo(b); return;
@@ -7099,6 +7099,102 @@ function dayline() {
 }
 var _bl49 = blocks;
 blocks = function () { _bl49.apply(this, arguments); try { dayline(); } catch (e) { console.error('dayline', e); } };
+/* ===================== v50: picture styles ===================== */
+const GSTY = [
+ {id:'aurora', n:'Aurora'},
+ {id:'emerald', n:'Emerald', bg:'#01110b', pal:['#0f9d6b', '#19c39a', '#d4a24a'], acc:'#e6c27a', kick:'#7ff0c8', tint:'rgba(25,195,154,.07)', edge:'rgba(127,240,200,.22)'},
+ {id:'arabesque', n:'Arabesque', bg:'#03120f', pal:['#127a5c', '#d4a24a', '#0b5f63'], acc:'#e6c27a', kick:'#e6c27a', tint:'rgba(212,162,74,.05)', edge:'rgba(230,194,122,.24)'},
+ {id:'midnight', n:'Midnight', bg:'#020414', pal:['#3a5bd9', '#7a5af0', '#1fb5d8'], acc:'#8fb0ff', kick:'#a9bfff', tint:'rgba(90,120,255,.06)', edge:'rgba(160,185,255,.22)'},
+ {id:'sunrise', n:'Sunrise', bg:'#0a0302', pal:['#ff7a3d', '#ff3d6e', '#ffb347'], acc:'#ffb08f', kick:'#ffb08f', tint:'rgba(255,122,61,.06)', edge:'rgba(255,176,143,.24)'},
+ {id:'ocean', n:'Ocean', bg:'#010a12', pal:['#1fb5a8', '#2f7de1', '#5fd4ff'], acc:'#7fe3ff', kick:'#7fe3ff', tint:'rgba(47,125,225,.06)', edge:'rgba(127,227,255,.22)'},
+ {id:'pulse', n:'Pulse', bg:'#0b0206', pal:['#ff4d6d', '#1fb5a8', '#ff8a5c'], acc:'#ff8fa3', kick:'#ff8fa3', tint:'rgba(255,77,109,.05)', edge:'rgba(255,143,163,.22)'},
+ {id:'amber', n:'Amber', bg:'#0d0803', pal:['#d4a24a', '#b8642a', '#7a5af0'], acc:'#e6c27a', kick:'#e6c27a', tint:'rgba(212,162,74,.06)', edge:'rgba(230,194,122,.24)'},
+ {id:'neon', n:'Neon grid', bg:'#04020c', pal:['#7a5af0', '#22d3ee', '#ff4dd2'], acc:'#b9a6ff', kick:'#9fe8ff', tint:'rgba(122,90,240,.06)', edge:'rgba(185,166,255,.24)'},
+ {id:'cosmos', n:'Cosmos', bg:'#01010a', pal:['#a24dff', '#3a3ad9', '#ff4dd2'], acc:'#d0b0ff', kick:'#d0b0ff', tint:'rgba(162,77,255,.05)', edge:'rgba(208,176,255,.22)'}
+];
+const GREC = {day:['sunrise', 'aurora', 'midnight', 'neon', 'emerald'], week:['aurora', 'neon', 'midnight', 'ocean', 'sunrise'], ayah:['emerald', 'arabesque', 'cosmos', 'midnight', 'aurora'], hadith:['arabesque', 'emerald', 'midnight', 'cosmos', 'amber'], name:['cosmos', 'emerald', 'arabesque', 'midnight'], yt:['arabesque', 'emerald', 'midnight', 'aurora'], fact_h:['pulse', 'ocean', 'emerald', 'aurora'], fact_s:['cosmos', 'ocean', 'neon', 'aurora'], book:['amber', 'emerald', 'midnight', 'aurora'], research:['neon', 'ocean', 'midnight', 'aurora'], news:['sunrise', 'midnight', 'neon', 'aurora'], call:['amber', 'neon', 'sunrise', 'aurora']};
+var GLS = {kind:'day', pick:{}};
+try { GLS.pick = JSON.parse(localStorage.getItem('gls.pick') || '{}') || {}; } catch (e) {}
+function glStyle(kind) {
+ kind = kind || GLS.kind; const rec = GREC[kind] || GREC.day, p = GLS.pick[kind];
+ const id = p && GSTY.some(t => t.id === p) ? p : rec[dayIdx(todayKey()) % rec.length];
+ return GSTY.find(t => t.id === id) || GSTY[0];
+}
+function glRnd(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+function glOrb(x, cx, cy, r, col, a) { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col + a); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); }
+function glStars(x, W, H, n, seed, max) { const r = glRnd(seed); x.fillStyle = '#fff'; for (let i = 0; i < n; i++) { x.globalAlpha = .12 + r() * .45; x.beginPath(); x.arc(r() * W, r() * H, r() * (max || 1.6) + .3, 0, 7); x.fill(); } x.globalAlpha = 1; }
+const GDRAW = {
+ emerald(x, W, H, t) { glOrb(x, W * .85, H * .08, 640, t.pal[0], '70'); glOrb(x, W * .05, H * .55, 560, t.pal[1], '3a'); glOrb(x, W * .7, H * 1.02, 520, t.pal[2], '40'); x.strokeStyle = 'rgba(127,240,200,.07)'; x.lineWidth = 2; [380, 470, 560].forEach(r => { x.beginPath(); x.arc(W * .85, H * .08, r, 0, 7); x.stroke(); }); glStars(x, W, H, 40, 11); },
+ arabesque(x, W, H, t) {
+  glOrb(x, W * .5, H * .0, 700, t.pal[0], '66'); glOrb(x, W * .1, H * .95, 520, t.pal[1], '30'); glOrb(x, W * .95, H * .6, 480, t.pal[2], '44');
+  const s = 135; x.save(); x.strokeStyle = 'rgba(230,194,122,.11)'; x.lineWidth = 1.6;
+  for (let gy = -s; gy < H + s; gy += s) for (let gx = -s; gx < W + s; gx += s) { const cx = gx + (Math.round(gy / s) % 2 ? s / 2 : 0), cy = gy, r = s * .42; for (const rot of [0, Math.PI / 4]) { x.beginPath(); for (let i = 0; i < 4; i++) { const a = rot + i * Math.PI / 2; x[i ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); } x.closePath(); x.stroke(); } x.beginPath(); x.arc(cx, cy, r * .38, 0, 7); x.stroke(); }
+  x.restore(); const v = x.createRadialGradient(W / 2, H / 2, H * .2, W / 2, H / 2, H * .75); v.addColorStop(0, 'rgba(3,18,15,0)'); v.addColorStop(1, 'rgba(3,18,15,.85)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
+ },
+ midnight(x, W, H, t) { glOrb(x, W * .9, H * .1, 560, t.pal[0], '55'); glOrb(x, W * .1, H * .7, 520, t.pal[1], '44'); const r = glRnd(23); for (let i = 0; i < 26; i++) { const c = t.pal[i % 3], rr = 30 + r() * 120; x.globalAlpha = .07 + r() * .12; x.fillStyle = c; x.beginPath(); x.arc(r() * W, r() * H, rr, 0, 7); x.fill(); } x.globalAlpha = 1; glStars(x, W, H, 50, 5); },
+ sunrise(x, W, H, t) { const g = x.createRadialGradient(W / 2, H * 1.08, 40, W / 2, H * 1.08, H * .95); g.addColorStop(0, t.pal[2] + 'cc'); g.addColorStop(.25, t.pal[0] + '88'); g.addColorStop(.6, t.pal[1] + '33'); g.addColorStop(1, t.pal[1] + '00'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(255,190,150,.08)'; x.lineWidth = 2; for (let r = 260; r < 1100; r += 140) { x.beginPath(); x.arc(W / 2, H * 1.08, r, Math.PI, 2 * Math.PI); x.stroke(); } glOrb(x, W * .9, H * .05, 420, t.pal[1], '33'); glStars(x, W, H * .5, 40, 9); },
+ ocean(x, W, H, t) { glOrb(x, W * .85, H * .08, 560, t.pal[2], '40'); glOrb(x, W * .1, H * .35, 480, t.pal[1], '3a'); for (let i = 0; i < 6; i++) { const y0 = H * (.58 + i * .075), amp = 26 + i * 6, ph = i * 1.3, col = t.pal[i % 2 ? 1 : 0]; x.beginPath(); x.moveTo(0, H); for (let px = 0; px <= W; px += 12) x.lineTo(px, y0 + Math.sin(px / W * Math.PI * 2.2 + ph) * amp); x.lineTo(W, H); x.closePath(); const g = x.createLinearGradient(0, y0 - amp, 0, H); g.addColorStop(0, col + '30'); g.addColorStop(1, col + '05'); x.fillStyle = g; x.fill(); } glStars(x, W, H * .5, 30, 3); },
+ pulse(x, W, H, t) { glOrb(x, W * .9, H * .1, 560, t.pal[0], '50'); glOrb(x, W * .05, H * .8, 520, t.pal[1], '40'); const y0 = H - 150; x.save(); x.shadowColor = t.pal[0]; x.shadowBlur = 24; x.strokeStyle = t.pal[0] + '66'; x.lineWidth = 4; x.beginPath(); x.moveTo(0, y0); const pts = [[.18, 0], [.24, 0], [.27, -24], [.3, 40], [.33, -90], [.36, 34], [.39, 0], [.62, 0], [.66, -18], [.7, 0]]; pts.forEach(p => x.lineTo(W * p[0], y0 + p[1])); x.lineTo(W, y0); x.stroke(); x.restore(); glStars(x, W, H, 30, 17); },
+ amber(x, W, H, t) { glOrb(x, W * .88, H * .1, 600, t.pal[0], '55'); glOrb(x, W * .1, H * .6, 520, t.pal[1], '3a'); glOrb(x, W * .6, H * 1.05, 480, t.pal[2], '30'); const r = glRnd(31); let bx = 0; while (bx < W) { const w = 26 + r() * 36, h = 120 + r() * 160; x.fillStyle = `rgba(230,194,122,${(.03 + r() * .05).toFixed(3)})`; x.fillRect(bx, H - h, w, h); bx += w + 6; } },
+ neon(x, W, H, t) { glOrb(x, W * .9, H * .08, 560, t.pal[0], '60'); glOrb(x, W * .05, H * .6, 500, t.pal[1], '3a'); glOrb(x, W * .7, H * 1.02, 460, t.pal[2], '33'); x.fillStyle = 'rgba(255,255,255,.09)'; for (let gy = 30; gy < H; gy += 44) for (let gx = 30; gx < W; gx += 44) { x.beginPath(); x.arc(gx, gy, 1.6, 0, 7); x.fill(); } },
+ cosmos(x, W, H, t) { glOrb(x, W * .8, H * .2, 520, t.pal[0], '44'); glOrb(x, W * .2, H * .55, 600, t.pal[1], '44'); glOrb(x, W * .75, H * .9, 420, t.pal[2], '30'); glStars(x, W, H, 260, 41, 1.8); const r = glRnd(77); for (let i = 0; i < 7; i++) { const sx = r() * W, sy = r() * H; glOrb(x, sx, sy, 22, '#ffffff', '66'); x.fillStyle = '#fff'; x.beginPath(); x.arc(sx, sy, 2.4, 0, 7); x.fill(); } }
+};
+var _glBg50 = glBg;
+glBg = function (x, W, H, pal) { const t = glStyle(); if (t.id === 'aurora' || !GDRAW[t.id]) return _glBg50(x, W, H, pal); x.fillStyle = t.bg; x.fillRect(0, 0, W, H); GDRAW[t.id](x, W, H, t); };
+var _glass50 = glass;
+function glStar8(x, cx, cy, r) { for (const rot of [0, Math.PI / 4]) { x.beginPath(); for (let i = 0; i < 4; i++) { const a = rot + i * Math.PI / 2; x[i ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); } x.closePath(); x.stroke(); } }
+const GDECO = {
+ emerald(x, gx, gy, w, h, r, t) { x.lineWidth = 2; x.strokeStyle = 'rgba(230,194,122,.55)'; rrect(x, gx + 10, gy + 10, w - 20, h - 20, Math.max(8, r - 10)); x.stroke(); const g = x.createLinearGradient(gx, gy, gx, gy + h * .5); g.addColorStop(0, 'rgba(25,195,154,.14)'); g.addColorStop(1, 'rgba(25,195,154,0)'); x.save(); rrect(x, gx, gy, w, h, r); x.clip(); x.fillStyle = g; x.fillRect(gx, gy, w, h * .5); x.restore(); },
+ arabesque(x, gx, gy, w, h, r, t) { x.save(); rrect(x, gx, gy, w, h, r); x.clip(); x.strokeStyle = 'rgba(230,194,122,.06)'; x.lineWidth = 1.4; for (let yy = gy; yy < gy + h + 90; yy += 90) for (let xx = gx; xx < gx + w + 90; xx += 90) glStar8(x, xx, yy, 30); x.restore(); x.strokeStyle = 'rgba(230,194,122,.7)'; x.lineWidth = 2.5; const o = Math.min(12, r * .35); [[gx + o, gy + o], [gx + w - o, gy + o], [gx + o, gy + h - o], [gx + w - o, gy + h - o]].forEach(([cx, cy]) => { x.fillStyle = '#03120f'; x.beginPath(); x.arc(cx, cy, 13, 0, 7); x.fill(); glStar8(x, cx, cy, 13); x.beginPath(); x.arc(cx, cy, 4, 0, 7); x.stroke(); }); },
+ midnight(x, gx, gy, w, h, r) { x.save(); rrect(x, gx, gy, w, h, r); x.fillStyle = 'rgba(170,190,255,.06)'; x.fill(); x.restore(); },
+ sunrise(x, gx, gy, w, h, r) { x.save(); rrect(x, gx, gy, w, h, r); x.clip(); const g = x.createLinearGradient(0, gy, 0, gy + 140); g.addColorStop(0, 'rgba(255,160,100,.22)'); g.addColorStop(1, 'rgba(255,160,100,0)'); x.fillStyle = g; x.fillRect(gx, gy, w, 140); x.restore(); x.lineWidth = 3; const e = x.createLinearGradient(gx, 0, gx + w, 0); e.addColorStop(0, 'rgba(255,179,71,0)'); e.addColorStop(.5, 'rgba(255,179,71,.8)'); e.addColorStop(1, 'rgba(255,61,110,0)'); x.strokeStyle = e; x.beginPath(); x.moveTo(gx + r, gy + 1.5); x.lineTo(gx + w - r, gy + 1.5); x.stroke(); },
+ ocean(x, gx, gy, w, h, r, t) { x.save(); rrect(x, gx, gy, w, h, r); x.clip(); for (let i = 0; i < 3; i++) { const y0 = gy + h - 70 + i * 22; x.beginPath(); x.moveTo(gx, gy + h); for (let px = 0; px <= w; px += 10) x.lineTo(gx + px, y0 + Math.sin(px / w * Math.PI * 3 + i) * 12); x.lineTo(gx + w, gy + h); x.closePath(); x.fillStyle = (i % 2 ? t.pal[1] : t.pal[0]) + '22'; x.fill(); } x.restore(); },
+ pulse(x, gx, gy, w, h, r, t) { x.save(); rrect(x, gx, gy, w, h, r); x.clip(); const g = x.createLinearGradient(0, gy, 0, gy + h); g.addColorStop(0, t.pal[0]); g.addColorStop(1, t.pal[1]); x.fillStyle = g; x.fillRect(gx, gy, 8, h); x.restore(); },
+ amber(x, gx, gy, w, h, r) { x.lineWidth = 1.5; x.strokeStyle = 'rgba(230,194,122,.45)'; rrect(x, gx + 16, gy + 16, w - 32, h - 32, Math.max(6, r - 16)); x.stroke(); x.strokeStyle = 'rgba(230,194,122,.22)'; rrect(x, gx + 22, gy + 22, w - 44, h - 44, Math.max(4, r - 22)); x.stroke(); },
+ neon(x, gx, gy, w, h, r, t) { x.save(); x.shadowColor = t.pal[1]; x.shadowBlur = 26; x.lineWidth = 2.5; const e = x.createLinearGradient(gx, gy, gx + w, gy + h); e.addColorStop(0, t.pal[1]); e.addColorStop(1, t.pal[0]); x.strokeStyle = e; rrect(x, gx + 1, gy + 1, w - 2, h - 2, r); x.stroke(); x.restore(); },
+ cosmos(x, gx, gy, w, h, r, t) { x.lineWidth = 2.5; const e = x.createLinearGradient(gx, gy, gx + w, gy + h); e.addColorStop(0, t.pal[0] + 'cc'); e.addColorStop(.5, t.pal[1] + '55'); e.addColorStop(1, t.pal[2] + 'cc'); x.strokeStyle = e; rrect(x, gx + 1, gy + 1, w - 2, h - 2, r); x.stroke(); glStars(x, w, h, 0, 1); }
+};
+glass = function (x, gx, gy, w, h, r, strong) {
+ _glass50(x, gx, gy, w, h, r, strong); const t = glStyle(); if (!t.tint) return;
+ x.save(); rrect(x, gx, gy, w, h, r); x.fillStyle = t.tint; x.fill(); x.lineWidth = 2; x.strokeStyle = t.edge; rrect(x, gx + 1, gy + 1, w - 2, h - 2, r); x.stroke(); x.restore();
+ if (w > 500 && h > 260 && GDECO[t.id]) { x.save(); GDECO[t.id](x, gx, gy, w, h, r, t); x.restore(); }
+};
+var _glFoot50 = glFoot;
+glFoot = function (x, W, H, label) { _glFoot50(x, W, H, label); const t = glStyle(); if (t.acc) { x.fillStyle = t.bg; x.beginPath(); x.arc(92, H - 62, 11, 0, 7); x.fill(); x.fillStyle = t.acc; x.beginPath(); x.arc(92, H - 62, 9, 0, 7); x.fill(); } };
+var _glHead50 = glHead;
+glHead = function (x, kicker, title, sub) { const t = glStyle(); if (!t.kick) return _glHead50(x, kicker, title, sub); x.fillStyle = t.kick; x.font = `800 24px ${GL.sans}`; x.fillText(kicker.toUpperCase().split('').join('\u200a'), 80, 116); x.fillStyle = '#fff'; x.font = `600 80px ${GL.serif}`; x.fillText(title, 76, 204); x.fillStyle = 'rgba(255,255,255,.66)'; x.font = `500 32px ${GL.sans}`; x.fillText(sub, 80, 254); };
+var _glKick50 = glKick;
+glKick = function (x, txt, col, sub) { const t = glStyle(); return _glKick50(x, txt, t.kick || col, sub); };
+/* every picture sheet: remember the kind and how to draw it again, then add the style strip */
+var RESHEET = null;
+var _dc50 = drawCard; drawCard = function (which) { GLS.kind = which === 'week' ? 'week' : 'day'; return _dc50(which); };
+var _dd50 = drawDeen; drawDeen = function (k, v) { GLS.kind = GREC[k] ? k : 'ayah'; return _dd50(k, v); };
+var _cs50 = cardSheet; cardSheet = async function (which) { RESHEET = () => cardSheet(which); await _cs50(which); styleStrip(); };
+var _dis50 = deenImgSheet; deenImgSheet = async function (k, v) { RESHEET = () => deenImgSheet(k, v); await _dis50(k, v); styleStrip(); };
+var _ps50 = picSheet; picSheet = async function (title, draw, o) { GLS.kind = o.kind || 'research'; RESHEET = () => picSheet(title, draw, o); await _ps50(title, draw, o); styleStrip(); };
+var THUMBS = {};
+function styleThumb(t) {
+ const key = t.id + ':' + (GLS.kind === 'day' || GLS.kind === 'week' ? 'p' : 'q'); if (THUMBS[key]) return THUMBS[key];
+ const c = document.createElement('canvas'); c.width = 108; c.height = 135; const x = c.getContext('2d'); x.scale(.1, .1);
+ const keep = GLS.pick[GLS.kind]; GLS.pick[GLS.kind] = t.id; glBg(x, 1080, 1350, ['#ff6a3d', '#1fb5a8', '#7a5af0']); glass(x, 80, 330, 920, 700, 60, true); if (keep) GLS.pick[GLS.kind] = keep; else delete GLS.pick[GLS.kind];
+ return (THUMBS[key] = c.toDataURL('image/png'));
+}
+function styleStrip() {
+ const img = $('#xsheet .cardimg'); if (!img || $('#xsheet .stys')) return;
+ const cur = glStyle().id, rec = GREC[GLS.kind] || [], order = [...rec.map(id => GSTY.find(t => t.id === id)), ...GSTY.filter(t => !rec.includes(t.id))];
+ img.insertAdjacentHTML('afterend', `<div class="stys" role="radiogroup" aria-label="Picture style"><div class="styh"><b>Style</b><span>Suggested for this first</span><button type="button" class="btn sm" data-x="styShuf">Shuffle</button></div><div class="styl">${order.map(t => `<button type="button" role="radio" aria-checked="${t.id === cur}" class="sty ${t.id === cur ? 'on' : ''}" data-x="stySet" data-s="${t.id}"><img src="${styleThumb(t)}" alt=""><span>${t.n}${rec.includes(t.id) ? '<i aria-label="suggested"></i>' : ''}</span></button>`).join('')}</div></div>`);
+ const on = $('#xsheet .sty.on'); if (on) on.scrollIntoView({inline:'center', block:'nearest'});
+}
+async function styleGo(id) {
+ GLS.pick[GLS.kind] = id; try { localStorage.setItem('gls.pick', JSON.stringify(GLS.pick)); } catch (e) {}
+ const bd = $('#xsheet .xbd'), sc = bd ? bd.scrollTop : 0; if (RESHEET) { await RESHEET(); const b2 = $('#xsheet .xbd'); if (b2) b2.scrollTop = sc; }
+}
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-x=stySet],[data-x=styShuf]'); if (!b) return;
+ e.preventDefault(); e.stopImmediatePropagation();
+ if (b.dataset.x === 'stySet') { if (b.dataset.s !== glStyle().id) styleGo(b.dataset.s); return; }
+ const cur = glStyle().id, rest = GSTY.filter(t => t.id !== cur); styleGo(rest[Math.floor(Math.random() * rest.length)].id);
+}, true);
 var _ddEnc40 = docData; docData = function (id) { return fsEnc(_ddEnc40(id)); };
 /* save your place at once when the app is closed, refreshed or hidden */
 (() => { const now = () => { try { if (RD.b) { clearTimeout(RD.sv); touch('settings'); } } catch (e) {} }; addEventListener('pagehide', now); document.addEventListener('visibilitychange', () => { if (document.hidden) now(); }); })();
