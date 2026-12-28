@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '47';
+ var BUILD = '48';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  try { for (var i = 0; i < sessionStorage.length; i++) { if (/^firebase:pendingRedirect|^authRedirect$/.test(sessionStorage.key(i) || '')) return; } } catch (e) {}
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
@@ -93,7 +93,7 @@ const SERIES = [
 const EVENTS = [['Ramadan begins',1,9],['Eid al-Fitr',1,10],['Day of Arafah',9,12],['Eid al-Adha',10,12],['Islamic New Year',1,1],['Ashura',10,1]];
 const TASBIH = [['سُبْحَانَ ٱللَّٰهِ','SubhanAllah',33],['ٱلْحَمْدُ لِلَّٰهِ','Alhamdulillah',33],['ٱللَّٰهُ أَكْبَرُ','Allahu Akbar',34]];
 const DEF = {habits:[{id:'h1',name:'Read Quran'},{id:'h2',name:'Morning adhkar'},{id:'h3',name:'Read 20 pages'},{id:'h4',name:'Move 30 minutes'}],
- wake:5, sleep:23, city:'Ann Arbor', state:'MI', country:'US', method:2, school:0, reciter:'ar.alafasy', nasaKey:'',
+ wake:5, sleep:23, city:'Ann Arbor', state:'MI', country:'US', method:2, school:0, reciter:'matrood', nasaKey:'',
  subjects:['islam','science','astronomy','history','fantasy'], series:{menk:0, qadhi:0}, list:[], research:[], gClientId:'', reviews:{}};
 
 /* ---------- state ---------- */
@@ -728,15 +728,18 @@ async function startCompass() {
  compassOn = true; $('#compassBtn').textContent = 'Compass on';
  setTimeout(() => { if (!got) $('#qnote').textContent = 'No compass found on this device. Use the degrees above with a phone compass.'; }, 3000);
 }
+const MATROOD_URL = (sn, an) => 'https://everyayah.com/data/Abdullah_Matroud_128kbps/' + String(sn).padStart(3, '0') + String(an).padStart(3, '0') + '.mp3';
 async function loadAyah(random) {
+ if (!S.settings.rc47) { if (!S.settings.reciter || S.settings.reciter === 'ar.alafasy') S.settings.reciter = 'matrood'; S.settings.rc47 = 1; touch('settings'); }
+ if (S.settings.reciter === 'ar.abdullahalmatrood') S.settings.reciter = 'matrood';
  const rc = S.settings.reciter, ck = 'ayah:' + todayKey() + ':' + rc;
  let v = !random && cget(ck);
  try {
   if (!v) {
    const n = random ? 1 + Math.floor(Math.random() * 6236) : (dayNum() * 7919) % 6236 + 1;
-   const j = await getJSON(`https://api.alquran.cloud/v1/ayah/${n}/editions/quran-uthmani,en.sahih,${encodeURIComponent(rc)}`);
+   const mt = rc === 'matrood', j = await getJSON(`https://api.alquran.cloud/v1/ayah/${n}/editions/quran-uthmani,en.sahih${mt ? '' : ',' + encodeURIComponent(rc)}`);
    const [ar, en, au] = j.data;
-   v = {ar:ar.text, en:en.text, audio:au.audio, sur:ar.surah.englishName, surT:ar.surah.englishNameTranslation, sn:ar.surah.number, an:ar.numberInSurah, rc:au.edition.englishName};
+   v = {ar:ar.text, en:en.text, audio:mt ? MATROOD_URL(ar.surah.number, ar.numberInSurah) : au.audio, sur:ar.surah.englishName, surT:ar.surah.englishNameTranslation, sn:ar.surah.number, an:ar.numberInSurah, rc:mt ? 'Abdullah al-Matrood' : au.edition.englishName};
    if (!random) cset(ck, v);
   }
   AY = v; renderAyah();
@@ -1289,7 +1292,7 @@ async function renderSettings() {
  syncUI(); applyTheme(); notifyUI(); aiUI(); renderCustom(); $('#sCid').value = S.settings.gClientId || window.GOOGLE_CLIENT_ID || ''; calUI();
  let rcs = cget('reciters');
  if (!rcs) { try { const j = await getJSON('https://api.alquran.cloud/v1/edition?format=audio&language=ar&type=versebyverse'); rcs = j.data.map(e => [e.identifier, e.englishName]); cset('reciters', rcs); } catch (e) { rcs = [['ar.alafasy','Mishary Alafasy']]; } }
- $('#sReciter').innerHTML = rcs.map(r => `<option value="${esc(r[0])}" ${r[0] === s.reciter ? 'selected' : ''}>${esc(r[1])}</option>`).join('');
+ $('#sReciter').innerHTML = [['matrood', 'Abdullah al-Matrood'], ...(rcs || [])].map(r => `<option value="${esc(r[0])}" ${r[0] === s.reciter ? 'selected' : ''}>${esc(r[1])}</option>`).join('');
 }
 
 /* ---------- Google Calendar (read only) ---------- */
@@ -4616,9 +4619,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'47', date:'2026-12-27'};
+var APPV = {n:'48', date:'2026-12-27'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['47', 'The verse video with Abdullah al-Matrood now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 var WHATS = [['Library and reader:', 'highlight in four colours, add notes and bookmarks, and jump through the contents. Your place, highlights and notes follow you to every device.'], ['Typing and writing:', 'type real research abstracts or your own papers, see your speed and accuracy, and write short summaries.'], ['Today:', 'time blocks, prayer times, habits and points that grow your baobab tree.'], ['Studies:', 'courses and manuscripts with their deadlines in one place.'], ['Community:', 'chats and groups with friends and family, with message alerts.']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
@@ -6920,30 +6923,77 @@ async function drawItem(k, p) {
 
 /* ---------- verse with recitation (video) ---------- */
 const MATROOD = 'ar.abdullahalmatrood';
-async function verseVideo(base, onProg) {
- const p3 = n => String(n).padStart(3, '0'), url = 'https://everyayah.com/data/Abdullah_Matroud_128kbps/' + p3(AY.sn) + p3(AY.an) + '.mp3';
- const res = await fetch(url); if (!res.ok) throw new Error('audio ' + res.status);
- const buf = await res.arrayBuffer();
- const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
- const ab = await new Promise((res, rej) => { const p = ac.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
- const dest = ac.createMediaStreamDestination(), src = ac.createBufferSource(); src.buffer = ab; src.connect(dest);
+var MUXP = null;
+function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '48'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
+function vvPainter(base, total) {
  const vc = document.createElement('canvas'); vc.width = base.width; vc.height = base.height; const vx = vc.getContext('2d');
- const total = ab.duration + 1.2;
  const paint = t => { vx.drawImage(base, 0, 0); const p = Math.min(1, t / total), bw = vc.width - 160; vx.fillStyle = 'rgba(255,255,255,.15)'; rrect(vx, 80, vc.height - 26, bw, 6, 3); vx.fill(); vx.fillStyle = '#e6c27a'; rrect(vx, 80, vc.height - 26, Math.max(6, bw * p), 6, 3); vx.fill(); vx.textAlign = 'right'; vx.fillStyle = 'rgba(255,255,255,.75)'; vx.font = `600 24px ${GL.sans}`; vx.fillText('Recited by Abdullah al-Matrood', vc.width - 80, vc.height - 50); vx.textAlign = 'left'; };
- paint(0);
+ return [vc, paint];
+}
+const VV_LEAD = 0.5, VV_TAIL = 0.8;
+/* Encodes a complete MP4 (H.264 video, AAC audio where the device has it) with WebCodecs, so the file carries its length and plays in WhatsApp. */
+async function encodeMp4(base, ab, onProg) {
+ if (!window.VideoEncoder || !window.AudioEncoder || !window.VideoFrame || !window.AudioData) throw new Error('no webcodecs');
+ const M = await loadMuxer(), W = base.width, H = base.height, FPS = 15, sr = ab.sampleRate, nc = Math.min(2, ab.numberOfChannels);
+ let vcfg = null;
+ for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) { const c = {codec, width:W, height:H, bitrate:2500000, framerate:FPS, avc:{format:'avc'}}; try { if ((await VideoEncoder.isConfigSupported(c)).supported) { vcfg = c; break; } } catch (e) {} }
+ if (!vcfg) throw new Error('no h264');
+ let acfg = null, aac = false;
+ for (const codec of ['mp4a.40.2', 'opus']) { const c = {codec, sampleRate:sr, numberOfChannels:nc, bitrate:128000}; try { if ((await AudioEncoder.isConfigSupported(c)).supported) { acfg = c; aac = codec !== 'opus'; break; } } catch (e) {} }
+ if (!acfg) throw new Error('no audio encoder');
+ const target = new M.ArrayBufferTarget();
+ const mux = new M.Muxer({target, fastStart:'in-memory', firstTimestampBehavior:'offset', video:{codec:'avc', width:W, height:H, frameRate:FPS}, audio:{codec:aac ? 'aac' : 'opus', numberOfChannels:nc, sampleRate:sr}});
+ let err = null;
+ const venc = new VideoEncoder({output:(ch, meta) => mux.addVideoChunk(ch, meta), error:e => { err = e; }});
+ const aenc = new AudioEncoder({output:(ch, meta) => mux.addAudioChunk(ch, meta), error:e => { err = e; }});
+ venc.configure(vcfg); aenc.configure(acfg);
+ const total = VV_LEAD + ab.duration + VV_TAIL, [vc, paint] = vvPainter(base, total);
+ // audio: lead silence, the recitation, tail silence, in 1024-frame blocks
+ const lead = Math.round(VV_LEAD * sr), len = Math.round(total * sr), chans = Array.from({length:nc}, (_, i) => ab.getChannelData(Math.min(i, ab.numberOfChannels - 1)));
+ for (let s0 = 0; s0 < len; s0 += 1024) {
+  const n = Math.min(1024, len - s0), data = new Float32Array(n * nc);
+  for (let c = 0; c < nc; c++) { const src = chans[c]; for (let i = 0; i < n; i++) { const j = s0 + i - lead; data[c * n + i] = j >= 0 && j < src.length ? src[j] : 0; } }
+  const ad = new AudioData({format:'f32-planar', sampleRate:sr, numberOfFrames:n, numberOfChannels:nc, timestamp:Math.round(s0 / sr * 1e6), data});
+  aenc.encode(ad); ad.close();
+  if (aenc.encodeQueueSize > 20) await new Promise(r => setTimeout(r, 1));
+ }
+ const N = Math.ceil(total * FPS);
+ for (let i = 0; i < N; i++) {
+  if (err) throw err;
+  paint(i / FPS);
+  const f = new VideoFrame(vc, {timestamp:Math.round(i * 1e6 / FPS), duration:Math.round(1e6 / FPS)});
+  venc.encode(f, {keyFrame:i % (FPS * 2) === 0}); f.close();
+  while (venc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 2));
+  if (onProg && i % 5 === 0) { onProg(Math.min(99, Math.round(100 * i / N))); await new Promise(r => setTimeout(r, 0)); }
+ }
+ await venc.flush(); await aenc.flush(); if (err) throw err;
+ mux.finalize(); try { venc.close(); aenc.close(); } catch (e) {}
+ const file = new File([target.buffer], 'verse-of-the-day.mp4', {type:'video/mp4'}); file.aac = aac; return file;
+}
+/* Older path for devices without WebCodecs: records in real time. */
+async function recordVideo(base, ab, onProg) {
+ const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+ const dest = ac.createMediaStreamDestination(), src = ac.createBufferSource(); src.buffer = ab; src.connect(dest);
+ const total = VV_LEAD + ab.duration + VV_TAIL, [vc, paint] = vvPainter(base, total); paint(0);
  const vs = vc.captureStream(30), stream = new MediaStream([...vs.getVideoTracks(), ...dest.stream.getAudioTracks()]);
- const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+ const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'];
  const mt = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)); if (!mt) throw new Error('no recorder');
  const rec = new MediaRecorder(stream, {mimeType:mt, videoBitsPerSecond:2500000}), parts = [];
  rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
  const done = new Promise(r => { rec.onstop = r; });
  if (ac.state === 'suspended') { try { await ac.resume(); } catch (e) {} }
  rec.start(250); const t0 = performance.now();
- setTimeout(() => { try { src.start(); } catch (e) {} }, 500);
+ setTimeout(() => { try { src.start(); } catch (e) {} }, VV_LEAD * 1000);
  const iv = setInterval(() => { const t = (performance.now() - t0) / 1000; paint(t); if (onProg) onProg(Math.min(99, Math.round(100 * t / total))); if (t >= total) { clearInterval(iv); try { rec.stop(); } catch (e) {} } }, 1000 / 30);
  await done; try { ac.close(); } catch (e) {}
- const type = mt.split(';')[0];
- return new File([new Blob(parts, {type})], 'verse-of-the-day.' + (type === 'video/mp4' ? 'mp4' : 'webm'), {type});
+ const type = mt.split(';')[0], file = new File([new Blob(parts, {type})], 'verse-of-the-day.' + (type === 'video/mp4' ? 'mp4' : 'webm'), {type}); file.aac = false; file.live = true; return file;
+}
+async function verseVideo(base, onProg) {
+ const res = await fetch(MATROOD_URL(AY.sn, AY.an)); if (!res.ok) throw new Error('audio ' + res.status);
+ const buf = await res.arrayBuffer();
+ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, oc = new OAC(2, 1, 48000);
+ const ab = await new Promise((ok, no) => { const p = oc.decodeAudioData(buf, ok, no); if (p && p.then) p.then(ok, no); });
+ try { return await encodeMp4(base, ab, onProg); } catch (e) { console.warn('encodeMp4', e); return await recordVideo(base, ab, onProg); }
 }
 var VVID = null;
 async function verseVideoGo(btn) {
@@ -6954,7 +7004,7 @@ async function verseVideoGo(btn) {
   VVID = f; const u = URL.createObjectURL(f), box = $('#xsheet .xbd'); if (!box) return;
   const img = box.querySelector('.cardimg'); if (img) img.outerHTML = `<video class="cardimg" src="${u}" controls playsinline></video>`;
   btn.outerHTML = `<button class="btn p" data-x="vidShare">${icon('share')} Share video</button><a class="btn" href="${u}" download="${f.name}">${icon('down')} Save video</a>`;
-  if (f.type !== 'video/mp4') toast('Video ready. If WhatsApp does not accept it, share the picture and the recitation link instead.'); else toast('Video ready');
+  if (!f.aac) toast('Video ready. This device could not make WhatsApp-friendly sound, so WhatsApp may not accept it. Saving and posting from your gallery may still work.'); else toast('Video ready');
  } catch (e) { console.error(e); btn.disabled = false; btn.textContent = t0; toast('Could not make the video. Check your connection and try again.'); }
 }
 
