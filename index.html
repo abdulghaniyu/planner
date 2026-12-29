@@ -1951,7 +1951,7 @@ textarea.code{width:100%;min-height:90px;font:13px/1.4 "JetBrains Mono",ui-monos
 
 <section class="page" id="p-ask">
 <main class="askmain">
- <div class="asktop"><span class="askico"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><div><h1>Ask</h1><p>Ask about your planner, or tell it to add tasks, time blocks and deadlines. Evidence answers cite PubMed, your feeds and the web.</p></div></div>
+ <div class="asktop"><span class="askico"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><div><h1>Ask</h1><p>Your planner assistant: plan, write, explain and find evidence.</p></div></div>
  <div id="askHome"></div>
 </main>
 </section>
@@ -1969,7 +1969,7 @@ textarea.code{width:100%;min-height:90px;font:13px/1.4 "JetBrains Mono",ui-monos
 <div class="ytdock" id="ytDock" hidden><div class="dockv"><div id="ytPlayerEl"></div></div><div class="dockbar"><button data-act="ytExpand" id="dockT" aria-label="Open in Deen"></button><button data-act="ytClose" aria-label="Close video">&times;</button></div></div>
 <button class="aifab" id="aiFab" data-act="aiOpen" aria-label="Ask the assistant"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></button>
 <div class="aisheet" id="aiSheet" hidden><div class="aiback" data-act="aiClose"></div><div class="aipanel" id="aiPanel"><div id="aiChat" class="aichat">
- <div class="aihead"><b>Ask</b><div class="aimode" role="group" aria-label="Where to look"><button data-am="auto" class="on">Auto</button><button data-am="planner">My planner</button><button data-am="evidence">Evidence</button></div><button class="ic" data-act="aiClose" id="aiCloseB" aria-label="Close">&times;</button></div>
+ <div class="aihead"><b>Ask</b><div class="aimode" role="group" aria-label="Where to look"><button data-am="auto" class="on">Auto</button><button data-am="planner">My planner</button><button data-am="evidence">Evidence</button><button data-am="write">Write</button></div><button class="ic ainew" data-x="aiNew" aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="ic" data-act="aiClose" id="aiCloseB" aria-label="Close">&times;</button></div>
  <div class="ailog" id="aiLog" aria-live="polite"></div>
  <div class="aisugg" id="aiSugg"></div>
  <form class="aiform" id="aiForm"><textarea id="aiIn" rows="1" placeholder="Ask a question" aria-label="Ask a question"></textarea><button type="button" class="btn mic" id="aiMic" aria-label="Speak your question" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="btn vbtn" data-act="vOpen" aria-label="Voice mode: talk with the assistant" title="Voice mode" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></button><button class="btn p" id="aiSend" aria-label="Send">&#10148;</button></form>
@@ -2142,9 +2142,9 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 
 <div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 100px)"><span id="tmsg"></span><button id="tview" hidden style="border:0;background:var(--teal);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:800">View</button><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
 
-<script>window.HTMLV='55';</script>
-<script src="config.js?v=55"></script>
-<script src="app.js?v=55"></script>
+<script>window.HTMLV='56';</script>
+<script src="config.js?v=56"></script>
+<script src="app.js?v=56"></script>
 <div id="npop" class="npop" hidden role="alert"><button class="npb" data-act="npopGo"><i aria-hidden="true"></i><div><b></b><span></span></div></button><button class="npx" data-act="npopX" aria-label="Dismiss">&times;</button></div>
 <style>
 .npop{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;width:min(440px,calc(100% - 20px));display:flex;align-items:center;gap:4px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 34px #0004;transition:transform .3s ease;padding:4px}
@@ -2745,7 +2745,7 @@ body.reading #toast{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 .dsb b{font-size:14.5px;font-weight:600;line-height:1.35}
 .dsb span{font-size:12.5px;color:var(--mute)}
 .dsi.dn2 .dsb b{color:var(--mute);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mute) 50%,transparent)}
-.dsi.late .dsb span{color:#c2410c}
+.dsi.late .dsb .dswhen{color:#c2410c}
 .dsd{grid-column:2;display:flex;flex-direction:column;gap:8px;padding:6px 12px 10px;border-radius:14px;background:var(--bg);font-size:13.5px;line-height:1.5}
 .dsd p{margin:0}
 .dsd .srcs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -2824,5 +2824,46 @@ body.reading #toast{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 #ptopics .cnt{margin-left:6px;font-size:11px;font-weight:800;color:var(--acc)}
 #ptopics button.on .cnt{color:inherit;opacity:.9}
 .dsb .dsdl{color:#fff}.dsb .dsown.r{color:#2f5fd0}.dsb .dsown.n{color:#a0661a}[data-theme=dark] .dsb .dsown.r{color:#8fb0ff}[data-theme=dark] .dsb .dsown.n{color:#f0c060}
+
+/* v56 */
+#dlCard{margin-top:16px;margin-bottom:18px}
+#p-today .attc{margin-bottom:0}
+.dltiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 12px}
+@media (max-width:700px){.dltiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+.dlti{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 10%,var(--card)),var(--card));color:var(--ink);font:inherit;cursor:pointer;min-width:0;transition:transform .15s,box-shadow .15s}
+.dlti:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.dlti.on{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 45%,transparent)}
+.dltl{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--c);width:100%}
+.dltl svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dltl em{font-style:normal;margin-left:auto;background:var(--c);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;letter-spacing:0}
+.dlti b{font-size:14px;font-weight:700;line-height:1.3;width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.6em}
+.dlti small{font-size:12px;font-weight:700;color:var(--mute)}
+.dlti small.hot{color:#e0663a}.dlti small.over{color:#c2410c}
+.dlti .tb{display:block;width:100%;height:4px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:2px}
+.dlti .tb i{display:block;height:100%;background:var(--c);border-radius:9px}
+.dlempty{margin:4px 0 0}
+#p-today .dsi .dsdl,.dsi .dsmeta .dsdl,.dsb .dsmeta .dsdl{color:#fff!important;background:#c2410c!important}
+.aihead .ainew{margin-left:4px}
+.aihead .ainew svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.askst{display:flex;flex-direction:column;gap:14px;padding:4px 2px 8px}
+.askhi b{display:block;font-size:20px;line-height:1.3}
+.askhi span{display:block;font-size:13.5px;color:var(--mute);line-height:1.5;margin-top:4px}
+.askchips{display:flex;flex-wrap:wrap;gap:6px}
+.askchips button{font:inherit;font-size:13px;font-weight:700;padding:7px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--teal) 40%,var(--line));background:color-mix(in srgb,var(--teal) 10%,var(--card));color:var(--ink);cursor:pointer}
+.askcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.askcard{border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--card);display:flex;flex-direction:column;gap:4px;border-top:3px solid var(--c)}
+.askcard h3{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:14px}
+.askcard h3 i{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,var(--card));color:var(--c)}
+.askcard h3 svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.askcard button{font:inherit;font-size:13.5px;text-align:left;padding:8px 10px;border-radius:10px;border:0;background:var(--soft);color:var(--ink);cursor:pointer;display:flex;justify-content:space-between;gap:6px}
+.askcard button:hover{background:color-mix(in srgb,var(--c) 12%,var(--soft))}
+.askcard button em{font-style:normal;color:var(--mute)}
+.askkey{font-size:13px;color:var(--mute);margin:0}
+.amact{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
+.amact button{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:12px;font-weight:700;color:var(--mute);background:none;border:0;padding:4px 8px;border-radius:8px;cursor:pointer}
+.amact button:hover{background:var(--card);color:var(--ink)}
+.amact svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#askHome .aichat{max-width:900px;margin:0 auto}
+@media (max-width:420px){.aimode button{padding:6px 7px;font-size:11.5px}}
 </style>
 </body></html>
