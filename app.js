@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '52';
+ var BUILD = '53';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  try { for (var i = 0; i < sessionStorage.length; i++) { if (/^firebase:pendingRedirect|^authRedirect$/.test(sessionStorage.key(i) || '')) return; } } catch (e) {}
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
@@ -1123,7 +1123,7 @@ async function loadPapers(force) {
 }
 const paperRow = (p, saveKind) => {
  const saved = S.settings.list.some(x => x.id === 'p' + p.id);
- const isNew = p.added === todayKey();
+ const isNew = itemNew(p);
  return `<div class="pp"><span class="pth" style="--h:${hue(p.j || p.t)}" aria-hidden="true">${esc(initials(p.j || p.t))}</span><div><a class="t" href="${esc(httpsOnly(p.url))}" target="_blank" rel="noopener">${esc(p.t)}</a><div class="m">${[clip(p.au, 70), p.j, p.d].filter(Boolean).map(esc).join(' · ')}</div><div class="bd">${isNew ? '<span class="bdg nw">New</span>' : ''}${p.oa ? '<span class="bdg oa">Free full text</span>' : ''}${p.rv ? '<span class="bdg">Review</span>' : ''}${p.pr ? '<span class="bdg pr">Preprint, not yet peer reviewed</span>' : ''}</div></div><div class="ppa"><button class="ic" data-x="pShare" data-id="${esc(p.id)}" aria-label="Share" style="color:var(--mute)">${icon('share')}</button><button class="ic" data-act="savePaper" data-id="${esc(p.id)}" aria-label="${saved ? 'Saved' : 'Save'}" style="color:${saved ? 'var(--acc)' : 'var(--mute)'}">${saved ? '&#9733;' : '&#9734;'}</button></div><button class="ic xs" data-act="feedDel" data-id="${esc(p.id)}" aria-label="Remove">&times;</button></div>`;
 };
 function renderPapers(msg) { const v = PAP[ptopic]; $('#pstamp').textContent = feedStamp(ptopic); const nn = (v || []).filter(p => p.added === todayKey()).length;
@@ -4690,9 +4690,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'52', date:'2026-12-29'};
+var APPV = {n:'53', date:'2026-12-29'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['52', 'Typing and writing moved to Studies with a Continue card; the 10-question health quiz moved to Library; sources with links for every fact and answer; an Islamic knowledge quiz and recommended books in Deen; groups and people on one Community page; a more careful course reader; more of what you do counts toward your level'], ['51', 'Saving now sends only what changed and merges changes from your other devices, so one device can no longer erase another device\'s bills, tasks or pipeline; bills found in your spending can be added back'], ['50', '10 picture styles for everything you share, with a style matched to each kind of content and a new suggestion each day'], ['49', 'Your data can no longer be replaced by an empty copy when you sign in; Restore from file merges instead of overwriting; add tasks from the Tasks card; a new day track for time blocks'], ['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['53', 'Applications tracker in Studies with steps, documents and a log; 10 Islamic questions a day; new Studies layout; live opportunities searched every day with New badges; research marked new since your last visit'], ['52', 'Typing and writing moved to Studies with a Continue card; the 10-question health quiz moved to Library; sources with links for every fact and answer; an Islamic knowledge quiz and recommended books in Deen; groups and people on one Community page; a more careful course reader; more of what you do counts toward your level'], ['51', 'Saving now sends only what changed and merges changes from your other devices, so one device can no longer erase another device\'s bills, tasks or pipeline; bills found in your spending can be added back'], ['50', '10 picture styles for everything you share, with a style matched to each kind of content and a new suggestion each day'], ['49', 'Your data can no longer be replaced by an empty copy when you sign in; Restore from file merges instead of overwriting; add tasks from the Tasks card; a new day track for time blocks'], ['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 var WHATS = [['Library and reader:', 'highlight in four colours, add notes and bookmarks, and jump through the contents. Your place, highlights and notes follow you to every device.'], ['Typing and writing:', 'type real research abstracts or your own papers, see your speed and accuracy, and write short summaries.'], ['Today:', 'time blocks, prayer times, habits and points that grow your baobab tree.'], ['Studies:', 'courses and manuscripts with their deadlines in one place.'], ['Community:', 'chats and groups with friends and family, with message alerts.']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
@@ -6977,7 +6977,7 @@ async function drawBook(b) {
 function feedKind(id) { for (const [k, v] of Object.entries(FEED.lists)) { const p = (v || []).find(q => q.id === id); if (p) return [k, p]; } return [null, null]; }
 async function drawItem(k, p) {
  await glFonts(false);
- const news = k && (k.startsWith('gn:') || k === 'nfr'), call = k === 'calls', pre = k === 'pre' || p.pr;
+ const news = k && (k.startsWith('gn:') || k === 'nfr'), call = k === 'calls' || k === 'op', pre = k === 'pre' || p.pr;
  const [c, x, W, H] = glCanvas(news ? ['#ff6a3d', '#3a6df0', '#d4a24a'] : call ? ['#d4a24a', '#ff6a3d', '#7a5af0'] : ['#3a6df0', '#1fb5a8', '#7a5af0']);
  const col = news ? '#ffb08f' : call ? '#e6c27a' : '#9fc0ff';
  glKick(x, news ? 'In the news' : call ? 'Call and opportunity' : pre ? 'New preprint' : 'New research', col, [p.j, p.d].filter(Boolean).join('  \u00b7  ').slice(0, 70));
@@ -6995,7 +6995,7 @@ async function drawItem(k, p) {
 /* ---------- verse with recitation (video) ---------- */
 const MATROOD = 'ar.abdullahalmatrood';
 var MUXP = null;
-function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '52'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
+function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '53'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
 function vvPainter(base, total) {
  const vc = document.createElement('canvas'); vc.width = base.width; vc.height = base.height; const vx = vc.getContext('2d');
  const paint = t => { vx.drawImage(base, 0, 0); const p = Math.min(1, t / total), bw = vc.width - 160; vx.fillStyle = 'rgba(255,255,255,.15)'; rrect(vx, 80, vc.height - 26, bw, 6, 3); vx.fill(); vx.fillStyle = '#e6c27a'; rrect(vx, 80, vc.height - 26, Math.max(6, bw * p), 6, 3); vx.fill(); vx.textAlign = 'right'; vx.fillStyle = 'rgba(255,255,255,.75)'; vx.font = `600 24px ${GL.sans}`; vx.fillText('Recited by Abdullah al-Matrood', vc.width - 80, vc.height - 50); vx.textAlign = 'left'; };
@@ -7107,7 +7107,7 @@ window.addEventListener('click', e => {
    return;
   }
   case 'bkShare': { stop(); const bk = shelfL().find(y => y.id === b.dataset.id); if (!bk) return; picSheet('Share this book', () => drawBook(bk), {kind:'book', fname:'book.png', text:(bk.st === 'reading' ? 'I am reading ' : bk.st === 'done' ? 'I just finished ' : 'On my reading list: ') + bk.t + (bk.a ? ' by ' + bk.a : '') + (bk.ia ? '\nhttps://archive.org/details/' + bk.ia : bk.url ? '\n' + bk.url : ''), chat:{kind:'book', data:{t:bk.t, a:bk.a || '', cat:bk.cat, ia:bk.ia || '', url:bk.url || '', cover:bk.cover || ''}}}); return; }
-  case 'pShare': { stop(); const [k, p] = feedKind(b.dataset.id); if (!p) return; picSheet('Share this', () => drawItem(k, p), {kind:k && (k.startsWith('gn:') || k === 'nfr') ? 'news' : k === 'calls' ? 'call' : 'research', fname:'share.png', text:p.t + (p.j ? '\n' + p.j : '') + '\n' + httpsOnly(p.url), chat:{kind:k === 'calls' ? 'opp' : 'paper', data:{title:p.t, sub:p.j || '', url:httpsOnly(p.url)}}}); return; }
+  case 'pShare': { stop(); const [k, p] = feedKind(b.dataset.id); if (!p) return; picSheet('Share this', () => drawItem(k, p), {kind:k && (k.startsWith('gn:') || k === 'nfr') ? 'news' : (k === 'calls' || k === 'op') ? 'call' : 'research', fname:'share.png', text:p.t + (p.j ? '\n' + p.j : '') + '\n' + httpsOnly(p.url), chat:{kind:(k === 'calls' || k === 'op') ? 'opp' : 'paper', data:{title:p.t, sub:p.j || '', url:httpsOnly(p.url)}}}); return; }
   case 'picChat': { stop(); if (!PICS || !PICS.chat) return; sendToSheet(PICS.chat, PICS.text || '', 'Send in a chat'); return; }
   case 'picText': { stop(); if (!PICS) return; closeSheet(); shareText(PICS.text); return; }
   case 'dVid': stop(); verseVideoGo(b); return;
@@ -7487,7 +7487,7 @@ var IQS = [
  ['Sirah', 'Who was the first caliph after the Prophet \uFDFA?', ['Abu Bakr as-Siddiq', 'Umar ibn al-Khattab', 'Uthman ibn Affan', 'Ali ibn Abi Talib'], 'He led the community for about two years.', [B_NECTAR]],
  ['Quran', 'Towards which mosque were Muslims told to turn in prayer when the qiblah changed?', ['Al-Masjid al-Haram in Makkah', 'Al-Aqsa in Jerusalem', 'The Prophet\u2019s Mosque', 'Quba Mosque'], 'Before this, they faced Jerusalem.', [QURL(2, 144)]]
 ];
-const IQN = 5;
+const IQN = 10;
 function iqToday() {
  const k = todayKey(), r = rng(dayIdx(k) * 13 + 3), order = shuffle(IQS.map((_, i) => i), rng(7171)), start = (dayIdx(k) * IQN) % IQS.length;
  return Array.from({length:IQN}, (_, i) => { const q = IQS[order[(start + i) % order.length]]; return {cat:q[0], q:q[1], opts:shuffle(q[2].map((t, j) => ({t, ok:j === 0})), r), why:q[3], src:q[4]}; });
@@ -7717,6 +7717,236 @@ aiBuild = async function (f) {
  }
  done();
 };
+
+/* ===================== v53: Studies tiles, application tracker ===================== */
+const RSTEPS = {
+ application:['Read the call and check eligibility', 'Update CV', 'Write the personal statement or essay', 'Ask for recommendation letters', 'Letters received', 'Gather transcripts and documents', 'Proofread everything', 'Submit the application', 'Save the confirmation email'],
+ abstract:['Read the abstract guidelines', 'Draft the abstract', 'Share with co-authors', 'Check word count and format', 'Submit the abstract', 'Prepare the poster or talk', 'Register and plan travel'],
+ article:['Choose the journal and read the author guidelines', 'Finish the draft', 'Co-author review', 'Format references and figures', 'Write the cover letter', 'Submit the manuscript', 'Respond to reviewers'],
+ grant:['Read the funding announcement', 'Confirm eligibility', 'Write the specific aims', 'Draft the research plan', 'Prepare the budget', 'Biosketch and letters of support', 'Internal approval (PAF)', 'Submit the proposal'],
+ other:['Plan the steps', 'Do the work', 'Submit']
+};
+const RSTAGE6 = [['Idea', 'Idea'], ['Drafting', 'Drafting'], ['Ready to submit', 'Ready'], ['Submitted', 'Submitted'], ['Under review', 'In review'], ['Revise and resubmit', 'Revise'], ['Accepted', 'Accepted'], ['Declined', 'Declined']];
+const rType = r => RTYPES.find(x => x[0] === r.type) || RTYPES[4];
+function rSteps(r) { if (!Array.isArray(r.steps)) r.steps = (RSTEPS[r.type] || RSTEPS.other).map(t => ({id:uid(), t, done:false, on:''})); return r.steps; }
+const rDays53 = r => r.due ? Math.round((fromKey(r.due) - fromKey(todayKey())) / 864e5) : null;
+const rPct = r => { const s = Array.isArray(r.steps) ? r.steps : []; if (rStage(r.status) === 'done' || rStage(r.status) === 'wait') return s.length ? Math.max(Math.round(100 * s.filter(x => x.done).length / s.length), rStage(r.status) === 'done' ? 100 : 80) : (rStage(r.status) === 'done' ? 100 : 80); return s.length ? Math.round(100 * s.filter(x => x.done).length / s.length) : Math.round(100 * Math.max(0, RSTAT.indexOf(r.status)) / 6); };
+function rLog(r, t) { (r.log || (r.log = [])).push({d:todayKey(), t:String(t).slice(0, 200)}); }
+function studyTiles() {
+ const el = $('#stSeg'); if (!el) return;
+ const cs = coursesL().filter(c => c.sem === curSem()), ms = mssL(), R = S.settings.research || [];
+ const wk = studyDue(7).filter(x => x.i.due >= todayKey()).length, act = R.filter(r => ['work', 'wait'].includes(rStage(r.status)));
+ const nx = act.filter(r => rStage(r.status) === 'work' && r.due && rDays53(r) >= 0).sort((a, b) => a.due.localeCompare(b.due))[0];
+ const tl = [
+  ['courses', 'Courses', cs.length, cs.length ? (wk ? wk + ' due this week' : 'Nothing due this week') : 'Add your classes', '#1fb5a8', '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>'],
+  ['mss', 'Manuscripts', ms.length, ms.filter(m => MSTAGES.indexOf(m.stage) < 5).length + ' in progress', '#7a5af0', '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'],
+  ['apps', 'Applications', R.length, nx ? 'Next: ' + clip(nx.title, 22) + ' in ' + rDays53(nx) + 'd' : act.length + ' active', '#e0663a', '<path d="M5 21V4h11l-2 4 2 4H5"/>']
+ ];
+ el.innerHTML = tl.map(t => `<button type="button" role="tab" aria-selected="${STU.tab === t[0]}" data-x="stTab" data-t="${t[0]}" class="sttile ${STU.tab === t[0] ? 'on' : ''}" style="--c:${t[4]}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${t[5]}</svg></i><span><b>${t[1]}</b><em>${esc(t[3])}</em></span><strong>${t[2]}</strong></button>`).join('');
+}
+var _rs53 = renderStudies;
+renderStudies = function () {
+ if (!V28 || !$('#stBody')) return;
+ const isApp = (STU.open || '').startsWith('r:') || (STU.tab === 'apps' && !STU.open);
+ let r;
+ if (isApp) { const hold = STU.tab; STU.tab = 'courses'; const op = STU.open; STU.open = ''; try { _rs53.apply(this, arguments); } catch (e) {} STU.tab = hold; STU.open = op; if (op.startsWith('r:')) { const it = (S.settings.research || []).find(x => x.id === op.slice(2)); if (it) appView(it); else { STU.open = ''; appsView(); } } else appsView(); }
+ else r = _rs53.apply(this, arguments);
+ try { studyTiles(); typingCard(); } catch (e) { console.error('tiles', e); }
+ return r;
+};
+var APF = 'active';
+function appsView() {
+ const R = S.settings.research || [], tk = todayKey();
+ const cnt = st => R.filter(r => r.status === st).length;
+ const groups = {active:R.filter(r => rStage(r.status) === 'work'), waiting:R.filter(r => rStage(r.status) === 'wait'), done:R.filter(r => ['done', 'out'].includes(rStage(r.status))), all:R};
+ const L = [...(groups[APF] || R)].sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+ const thisWeek = R.filter(r => rStage(r.status) === 'work' && r.due && rDays53(r) >= 0 && rDays53(r) <= 7);
+ const card = r => { const t = rType(r), d = rDays53(r), stg = rStage(r.status), p = rPct(r), st = Array.isArray(r.steps) ? r.steps : [], nxt = st.find(x => !x.done);
+  const due = stg === 'work' && d != null ? (d < 0 ? `<span class="apdue over">${-d}d overdue</span>` : `<span class="apdue ${d <= 7 ? 'soon' : ''}">${d === 0 ? 'Due today' : d + ' day' + (d === 1 ? '' : 's') + ' left'}</span>`) : r.due ? `<span class="apdue na">${esc(niceDay(r.due))}</span>` : '';
+  return `<button type="button" class="apcard st-${stg}" data-x="appOpen" data-id="${r.id}" style="--c:${t[2]}"><span class="aptop"><em class="apty">${esc(t[1])}</em>${due}</span><b>${esc(r.title)}</b><small>${esc(r.venue || '')}</small><span class="apst"><i class="s-${stg}">${esc(r.status)}</i><span>${st.length ? st.filter(x => x.done).length + ' of ' + st.length + ' steps' : ''}</span></span><u><s style="width:${p}%"></s></u>${nxt && stg === 'work' ? `<span class="apnext">Next: ${esc(nxt.t)}</span>` : ''}</button>`; };
+ $('#stBody').innerHTML = `<div class="aphead"><div class="apstrip">${RSTAGE6.slice(0, 7).map(s => `<span class="${cnt(s[0]) ? 'has' : ''}"><b>${cnt(s[0])}</b><small>${s[1]}</small></span>`).join('<i aria-hidden="true"></i>')}</div><button class="btn p" data-x="appNew">${icon('plus')} New</button></div>
+ ${thisWeek.length ? `<div class="apweek">${icon('clock')}<span><b>${thisWeek.length} due in the next 7 days:</b> ${thisWeek.map(r => esc(clip(r.title, 30))).join(', ')}</span></div>` : ''}
+ <div class="topics">${[['active', 'Working on', groups.active.length], ['waiting', 'Waiting to hear', groups.waiting.length], ['done', 'Decided', groups.done.length], ['all', 'All', R.length]].map(f => `<button data-x="appFil" data-f="${f[0]}" class="${APF === f[0] ? 'on' : ''}">${f[1]} <span class="cnt">${f[2]}</span></button>`).join('')}</div>
+ ${L.length ? `<div class="apgrid">${L.map(card).join('')}</div>` : `<p class="empty">${R.length ? 'Nothing here.' : 'Add scholarships, fellowships, abstracts, articles and grants. Each one gets a checklist, key dates, documents and a log of what you have done.'}</p>`}`;
+}
+function appView(r) {
+ const t = rType(r), d = rDays53(r), stg = rStage(r.status), st = rSteps(r), p = rPct(r), si = Math.max(0, RSTAT.indexOf(r.status));
+ const done = st.filter(x => x.done), todo = st.filter(x => !x.done), log = [...(r.log || [])].reverse(), docs = r.docs || [];
+ const C = 2 * Math.PI * 34;
+ $('#stBody').innerHTML = `<button class="linkb stback" data-x="appBack">${icon('left')} All applications</button>
+ <div class="aphero" style="--c:${t[2]}"><div><em>${esc(t[1])}${r.venue ? ' \u00b7 ' + esc(r.venue) : ''}</em><b>${esc(r.title)}</b><span>${r.due ? (stg === 'work' && d != null ? (d < 0 ? 'Deadline passed ' + -d + ' days ago' : d === 0 ? 'Due today' : d + ' days left, due ' + niceDay(r.due)) : 'Deadline ' + niceDay(r.due)) : 'No deadline set'}</span><div class="row">${r.link ? `<a class="btn sm" href="${esc(httpsOnly(r.link))}" target="_blank" rel="noopener">${icon('ext')} Open the call</a>` : ''}<button class="btn sm" data-x="appEdit" data-id="${r.id}">Edit details</button></div></div><svg viewBox="0 0 80 80" class="apring" aria-label="${p}% done"><circle cx="40" cy="40" r="34" class="tr"/><circle cx="40" cy="40" r="34" class="fg" stroke-dasharray="${(p / 100 * C).toFixed(1)} ${C.toFixed(1)}"/><text x="40" y="46" text-anchor="middle">${p}%</text></svg></div>
+ <section class="card"><div class="ch"><h2>Stage</h2><span>Tap to move</span></div><div class="stagel apstages">${RSTAGE6.map((s, k) => `<button data-x="appStage" data-id="${r.id}" data-s="${esc(s[0])}" class="${k < si ? 'past' : k === si ? 'on' : ''}"><i>${k < si ? icon('check') : k + 1}</i><span>${esc(s[1])}</span></button>`).join('')}</div></section>
+ <div class="apcols">
+ <section class="card"><div class="ch"><h2>What I need to do</h2><span>${todo.length} left</span></div>${todo.length ? todo.map(x => `<div class="apstep"><button class="apchk" data-x="appStep" data-id="${r.id}" data-s="${x.id}" aria-label="Mark done: ${esc(x.t)}"></button><span>${esc(x.t)}</span><button class="ic xs" data-x="appStepDel" data-id="${r.id}" data-s="${x.id}" aria-label="Remove step">&times;</button></div>`).join('') : '<p class="empty">All steps done.</p>'}
+  <form class="apadd" data-x2="appStepAdd" data-id="${r.id}"><input name="t" placeholder="Add a step, e.g. Email Dr. Jiang for a letter" maxlength="120" aria-label="New step"><button class="btn sm p">Add</button></form>
+  <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn sm" data-x="appBlock" data-id="${r.id}">${icon('clock')} Plan an hour on it today</button></div></section>
+ <section class="card"><div class="ch"><h2>What I have done</h2><span>${done.length} done</span></div>${done.length ? done.map(x => `<div class="apstep apdone"><button class="apchk on" data-x="appStep" data-id="${r.id}" data-s="${x.id}" aria-label="Mark not done: ${esc(x.t)}">${icon('check')}</button><span>${esc(x.t)}</span><small>${x.on ? esc(niceDay(x.on)) : ''}</small></div>`).join('') : '<p class="empty">Ticked steps show here with the date.</p>'}</section>
+ </div>
+ <div class="apcols">
+ <section class="card"><div class="ch"><h2>Documents and links</h2></div>${docs.length ? docs.map((x, k) => `<div class="apdoc">${icon('link')}<a href="${esc(httpsOnly(x.u))}" target="_blank" rel="noopener">${esc(x.t || x.u)}</a><button class="ic xs" data-x="appDocDel" data-id="${r.id}" data-k="${k}" aria-label="Remove link">&times;</button></div>`).join('') : '<p class="empty">Add your CV, statement, letters or the portal link.</p>'}
+  <form class="apadd two" data-x2="appDocAdd" data-id="${r.id}"><input name="t" placeholder="Name, e.g. Personal statement" maxlength="60" aria-label="Document name"><input name="u" type="url" placeholder="https://" aria-label="Link" required><button class="btn sm p">Add</button></form></section>
+ <section class="card"><div class="ch"><h2>Log</h2><span>Notes and updates</span></div>
+  <form class="apadd" data-x2="appNote" data-id="${r.id}"><input name="t" placeholder="What happened? e.g. Letter request sent" maxlength="200" aria-label="New note"><button class="btn sm p">Add</button></form>
+  ${log.length ? `<div class="aplog">${log.slice(0, 30).map(x => `<div><i></i><b>${esc(niceDay(x.d))}</b><span>${esc(x.t)}</span></div>`).join('')}</div>` : '<p class="empty">Stage changes and finished steps are logged here automatically.</p>'}
+  ${r.notes ? `<p class="note" style="margin-top:10px">${esc(r.notes)}</p>` : ''}</section>
+ </div>`;
+}
+function appSave(r, msg) { touch('settings'); try { renderToday(); } catch (e) {} renderStudies(); if (msg) toast(msg); }
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-x^=app]'); if (!b || b.tagName === 'FORM') return;
+ const x = b.dataset.x; if (!['appOpen', 'appBack', 'appNew', 'appFil', 'appStage', 'appStep', 'appStepDel', 'appDocDel', 'appEdit', 'appBlock'].includes(x)) return;
+ e.preventDefault(); e.stopImmediatePropagation();
+ const R = S.settings.research || (S.settings.research = []), r = R.find(y => y.id === b.dataset.id);
+ if (x === 'appOpen') { STU.open = 'r:' + b.dataset.id; renderStudies(); scrollTo({top:0}); return; }
+ if (x === 'appBack') { STU.open = ''; STU.tab = 'apps'; renderStudies(); return; }
+ if (x === 'appFil') { APF = b.dataset.f; renderStudies(); return; }
+ if (x === 'appNew' || x === 'appEdit') { location.hash = '#today'; setTimeout(() => { if (r) resForm(r); else resForm(null); const f = $('#rform'); if (f) f.scrollIntoView({block:'center'}); }, 180); toast(r ? 'Edit the details, then Save' : 'Fill in the details, then Save. It will appear here.'); return; }
+ if (!r) return;
+ if (x === 'appStage') { const old = r.status; r.status = b.dataset.s; if (old !== r.status) { rLog(r, 'Moved from ' + old + ' to ' + r.status); if (r.status === 'Accepted' && !r.doneOn) r.doneOn = todayKey(); if (rStage(r.status) === 'wait') rSteps(r).forEach(s => { if (/submit/i.test(s.t) && !s.done) { s.done = true; s.on = todayKey(); } }); } appSave(r, r.status === 'Accepted' ? 'Congratulations! Marked as accepted.' : 'Stage: ' + r.status); if (r.status === 'Accepted') { try { burstAt(b, 40); } catch (er) {} } return; }
+ if (x === 'appStep') { const s = rSteps(r).find(y => y.id === b.dataset.s); if (!s) return; s.done = !s.done; s.on = s.done ? todayKey() : ''; if (s.done) { rLog(r, 'Done: ' + s.t); try { burstAt(b, 18); chime(false); } catch (er) {} buzz(10); } appSave(r); return; }
+ if (x === 'appStepDel') { r.steps = rSteps(r).filter(y => y.id !== b.dataset.s); appSave(r); return; }
+ if (x === 'appDocDel') { (r.docs || []).splice(+b.dataset.k, 1); appSave(r); return; }
+ if (x === 'appBlock') { const tk = todayKey(), nxt = rSteps(r).find(s => !s.done); newTask(tk, (nxt ? nxt.t + ': ' : '') + r.title, {dur:60}); touch('d' + tk); toast('Added an hour to today\u2019s plan', false, tk); return; }
+}, true);
+document.addEventListener('submit', e => {
+ const f = e.target.closest('form[data-x2^=app]'); if (!f) return; e.preventDefault();
+ const r = (S.settings.research || []).find(y => y.id === f.dataset.id); if (!r) return;
+ const v = n => (f.elements[n] ? f.elements[n].value : '').trim();
+ if (f.dataset.x2 === 'appStepAdd') { if (!v('t')) return; rSteps(r).push({id:uid(), t:v('t'), done:false, on:''}); }
+ if (f.dataset.x2 === 'appDocAdd') { const u = v('u'); if (!/^https:\/\//.test(u)) { toast('Use a full link that starts with https://'); return; } (r.docs || (r.docs = [])).push({t:v('t') || u.replace(/^https:\/\/(www\.)?/, '').slice(0, 40), u}); }
+ if (f.dataset.x2 === 'appNote') { if (!v('t')) return; rLog(r, v('t')); }
+ appSave(r);
+}, true);
+/* Today's pipeline card: link to the full tracker */
+var _rtc53 = renderToday;
+renderToday = function () { const x = _rtc53.apply(this, arguments); try { const h = $('#researchCard .ch'); if (h && !h.querySelector('[data-x=appGo]')) h.insertAdjacentHTML('beforeend', '<button class="linkb" data-x="appGo">Details</button>'); } catch (e) {} return x; };
+window.addEventListener('click', e => { const b = e.target.closest('[data-x=appGo]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); STU.tab = 'apps'; STU.open = ''; location.hash = '#studies'; setTimeout(renderStudies, 120); }, true);
+/* ===================== v53: Explore, new since last visit, live opportunities ===================== */
+const itemAt = x => x.at || (x.added ? fromKey(x.added).getTime() + 1 : 0);
+function itemNew(x) { const pv = FEED.vprev || 0; return pv ? itemAt(x) > pv : x.added === todayKey(); }
+var EXV = false;
+function exVisit() { if (EXV) return; EXV = true; FEED.vprev = FEED.vseen || 0; exSeen(); }
+let exSeenT = 0;
+function exSeen() { if (!EXV || page !== 'explore') return; FEED.vseen = Date.now(); clearTimeout(exSeenT); exSeenT = setTimeout(feedSave, 800); }
+setInterval(exSeen, 30000); addEventListener('pagehide', () => { exSeen(); try { feedSave(); } catch (e) {} });
+const _fm53 = feedMerge;
+feedMerge = function (k, items) { const now = Date.now(); return _fm53(k, items.map(x => ({...x, at:now}))); };
+function feedRows(v, n, row) {
+ const shown = v.slice(0, n), nn = shown.filter(itemNew).length;
+ let h = ''; if (nn) h += `<div class="fdiv nw"><span>New since your last visit</span><b>${nn}</b></div>`;
+ shown.forEach((p, i) => { if (nn && i === nn) h += '<div class="fdiv"><span>Earlier</span></div>'; h += row(p); });
+ return h;
+}
+const sortNewFirst = v => [...v].sort((a, b) => (itemNew(b) - itemNew(a)) || (itemAt(b) - itemAt(a)));
+renderPapers = function (msg) {
+ const v0 = PAP[ptopic]; $('#pstamp').textContent = feedStamp(ptopic);
+ if (!v0 || (!v0.length && feedBusy[ptopic])) { $('#papers').innerHTML = '<p class="loading">Loading</p>'; return; }
+ const v = sortNewFirst(v0), n = PSHOW[ptopic] || PER();
+ $('#papers').innerHTML = (msg ? `<p class="err">${esc(msg)}</p>` : '') + (v.length ? feedRows(v, n, p => paperRow(p)) + (v.length > n ? `<button class="btn sm" data-act="pMore" style="margin-top:8px">Show more (${v.length - n})</button>` : '') : '<p class="empty">Nothing found yet.</p>');
+ exBadges();
+};
+renderSideFeed = function (k, el, empty) {
+ const v = sortNewFirst(feedList(k)), n = PSHOW[k] || PER();
+ $(el).innerHTML = v.length ? feedRows(v, n, p => paperRow(p)) + (v.length > n ? `<button class="btn sm" data-act="pMore2" data-k="${k}" style="margin-top:8px">Show more (${v.length - n})</button>` : '') : `<p class="empty">${empty || 'Nothing yet.'}</p>`;
+ exBadges();
+};
+/* ---------- live opportunities: searched every day ---------- */
+const OPSRC = [['odesk', 'Opportunity Desk', 'https://opportunitydesk.org'], ['ofa', 'Opportunities for Africans', 'https://www.opportunitiesforafricans.com'], ['s4d', 'Scholars4Dev', 'https://www.scholars4dev.com'], ['asa', 'After School Africa', 'https://www.afterschoolafrica.com']];
+const OPQ = ['digital health', 'global health', 'public health', 'cancer', 'nursing', 'UNICEF', 'World Health Organization', 'health fellowship', 'youth leadership', 'PhD scholarship', 'health conference', 'health internship'];
+const OPTYPES = [['conf', 'Conference', '#3a6df0', /conference|summit|congress|symposium|convention|call for (abstracts|papers|proposals)|forum 20\d\d/i], ['intern', 'Internship', '#0f9d6b', /intern(ship)?s?\b/i], ['fellow', 'Fellowship', '#7a5af0', /fellow(ship)?s?\b|leaders? program|young leaders/i], ['schol', 'Scholarship', '#d4a24a', /scholarship|bursar|funded phd|phd position|studentship|tuition/i], ['fund', 'Funding and awards', '#e0663a', /grant|funding|award|prize|competition|challenge|accelerator|seed fund|notice of funding|\bRFA\b|\bPAR-/i], ['prog', 'Programs and training', '#1fb5a8', /./]];
+const OPTAGS = [['Digital health', /digital health|e-?health|m-?health|health tech|informatics|telehealth|\bAI\b|artificial intelligence|data science/i], ['Global health', /global health|public health|world health|\bWHO\b|unicef|epidemi|pandemic|health equity|health emergency/i], ['Oncology', /cancer|oncolog|tumou?r/i], ['Nursing', /nurs(e|ing)|midwi/i], ['Youth and students', /youth|young|emerging leaders|under 35|students?\b/i], ['Africa', /africa|ghana|nigeria|kenya|sub-saharan|developing countr/i], ['PhD and research', /phd|doctoral|postdoc|research/i]];
+const OPNEG = /\b(bachelor|undergraduate|high school|mba\b|law degree|llm\b)/i;
+const unhtml = s => { const d = document.createElement('div'); d.innerHTML = String(s || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+function opDeadline(s) {
+ s = String(s || ''); const m = s.match(/deadline[^.]{0,40}?(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9},?\s+20\d\d|[A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+20\d\d)/i);
+ return m ? parseDateText(m[1], {start:todayKey()}) : '';
+}
+function opClassify(t, ex) {
+ const s = t + ' ' + ex, ty = OPTYPES.find(x => x[3].test(t)) || OPTYPES.find(x => x[3].test(ex)) || OPTYPES[5];
+ const tags = OPTAGS.filter(g => g[1].test(s)).map(g => g[0]);
+ let sc = tags.length * 2 + (/(fully funded|stipend|paid)/i.test(s) ? 1 : 0) + (/international students|all nationalities|developing countries/i.test(s) ? 1 : 0) - (OPNEG.test(t) ? 3 : 0);
+ return {type:ty[0], tags, sc};
+}
+async function opFetchSite(src, q, after) {
+ const u = src[2] + '/wp-json/wp/v2/posts?per_page=10&search=' + encodeURIComponent(q) + '&after=' + after + '&_fields=id,date,link,title,excerpt';
+ const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 12000);
+ try { const r = await fetch(u, {signal:ac.signal}); if (!r.ok) return []; const j = await r.json(); return Array.isArray(j) ? j : []; } catch (e) { return []; } finally { clearTimeout(tm); }
+}
+async function opFetchNIH() {
+ const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
+ try {
+  const r = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent('https://grants.nih.gov/grants/guide/newsfeed/fundingopps.xml'), {signal:ac.signal}); if (!r.ok) return [];
+  const xml = new DOMParser().parseFromString(await r.text(), 'text/xml');
+  return [...xml.querySelectorAll('item')].map(it => ({t:(it.querySelector('title') || {}).textContent || '', url:(it.querySelector('link') || {}).textContent || '', d:(it.querySelector('pubDate') || {}).textContent || '', ex:unhtml((it.querySelector('description') || {}).textContent || '')})).filter(x => /cancer|oncolog|nurs|digital|informatic|global health|health equity|disparit|telehealth|mhealth|minority|immigra/i.test(x.t + ' ' + x.ex) && !/^notice of/i.test(x.t));
+ } catch (e) { return []; } finally { clearTimeout(tm); }
+}
+var OPBUSY = false;
+async function opUpdate(force, onStep) {
+ if (OPBUSY || (!force && !feedDue('op'))) return 0; OPBUSY = true;
+ const after = new Date(Date.now() - 75 * 864e5).toISOString().slice(0, 19), tk = todayKey(), got = new Map();
+ try {
+  const qs = [...OPQ, ...((S.settings.custom && S.settings.custom.opq) || [])]; let step = 0; const total = qs.length * OPSRC.length + 1;
+  for (const q of qs) {
+   await Promise.all(OPSRC.map(async src => { const L = await opFetchSite(src, q, after); L.forEach(p => { const id = 'op:' + src[0] + ':' + p.id; if (got.has(id)) return; const t = unhtml(p.title && p.title.rendered), ex = unhtml(p.excerpt && p.excerpt.rendered).replace(/\s*(Read more|Continue reading).*$/i, '').slice(0, 320); if (!t) return; const c = opClassify(t, ex), dl = opDeadline(t + ' ' + ex); if (c.sc < 1 || (dl && dl < tk)) return; got.set(id, {id, t, url:p.link, j:src[1], d:(p.date || '').slice(0, 10), ex, type:c.type, tags:c.tags, sc:c.sc, dl}); }); step++; if (onStep) onStep(step, total); }));
+  }
+  (await opFetchNIH()).forEach(x => { const id = 'op:nih:' + x.url.replace(/[^A-Za-z0-9-]/g, '').slice(-40); if (got.has(id)) return; const c = opClassify(x.t, x.ex); got.set(id, {id, t:x.t, url:x.url, j:'NIH Guide (eligibility varies)', d:x.d ? key(new Date(x.d)) : '', ex:x.ex.slice(0, 320), type:'fund', tags:c.tags, sc:c.sc + 1, dl:opDeadline(x.ex)}); });
+  const n = feedMerge('op', [...got.values()]);
+  FEED.lists.op = (FEED.lists.op || []).filter(x => !(x.dl && x.dl < tk) && (x.dl || !x.d || x.d >= addDays(tk, -150))); feedSave();
+  return n;
+ } finally { OPBUSY = false; }
+}
+var OPF = {type:'all', tag:'all', sort:'new'};
+function opRow(o) {
+ const ty = OPTYPES.find(x => x[0] === o.type) || OPTYPES[5], nw = itemNew(o), d = o.dl ? Math.round((fromKey(o.dl) - fromKey(todayKey())) / 864e5) : null, saved = S.settings.list.some(x => x.id === 'p' + o.id);
+ const tracked = (S.settings.research || []).some(r => r.link === o.url);
+ return `<article class="opc" style="--c:${ty[2]}"><div class="opt"><em>${esc(ty[1])}</em>${nw ? '<span class="bdg nw">New</span>' : ''}${d != null ? `<span class="opdl ${d <= 14 ? 'soon' : ''}">${d === 0 ? 'Closes today' : 'Closes in ' + d + ' day' + (d === 1 ? '' : 's')}</span>` : ''}</div>
+ <a class="opti" href="${esc(httpsOnly(o.url))}" target="_blank" rel="noopener">${esc(o.t)}</a>
+ ${o.ex ? `<p>${esc(clip(o.ex, 200))}</p>` : ''}
+ <div class="optags">${o.tags.slice(0, 4).map(g => `<span>${esc(g)}</span>`).join('')}</div>
+ <div class="opf"><small>${esc(o.j)}${o.d ? ' \u00b7 posted ' + esc(niceDay(o.d)) : ''}${o.dl ? ' \u00b7 deadline ' + esc(niceDay(o.dl)) : ''}</small><span class="opb"><button class="ic" data-x="pShare" data-id="${esc(o.id)}" aria-label="Share">${icon('share')}</button><button class="btn sm ${tracked ? '' : 'p'}" data-x="opTrack" data-id="${esc(o.id)}" ${tracked ? 'disabled' : ''}>${tracked ? 'Tracking' : 'Track'}</button></span></div></article>`;
+}
+function renderOpLive(msg) {
+ const el = $('#opLive'); if (!el) return;
+ let L = FEED.lists.op || [];
+ const cnt = t => L.filter(o => t === 'all' || o.type === t).length;
+ $('#opStamp').textContent = OPBUSY ? 'Searching now' : feedStamp('op');
+ $('#opTypes').innerHTML = [['all', 'All'], ...OPTYPES.map(t => [t[0], t[1]])].filter(t => t[0] === 'all' || cnt(t[0])).map(t => `<button data-x="opType" data-t="${t[0]}" class="${OPF.type === t[0] ? 'on' : ''}">${esc(t[1])} <span class="cnt">${cnt(t[0])}</span></button>`).join('');
+ $('#opTags').innerHTML = [['all', 'Any topic'], ...OPTAGS.map(g => [g[0], g[0]])].map(g => `<button data-x="opTag" data-t="${esc(g[0])}" class="${OPF.tag === g[0] ? 'on' : ''}">${esc(g[1])}</button>`).join('') + `<select id="opSort" aria-label="Sort"><option value="new" ${OPF.sort === 'new' ? 'selected' : ''}>Newest</option><option value="dl" ${OPF.sort === 'dl' ? 'selected' : ''}>Closing soon</option><option value="fit" ${OPF.sort === 'fit' ? 'selected' : ''}>Best match</option></select>`;
+ L = L.filter(o => (OPF.type === 'all' || o.type === OPF.type) && (OPF.tag === 'all' || o.tags.includes(OPF.tag)));
+ L = OPF.sort === 'dl' ? [...L].sort((a, b) => (a.dl || '9999').localeCompare(b.dl || '9999')) : OPF.sort === 'fit' ? [...L].sort((a, b) => b.sc - a.sc || itemAt(b) - itemAt(a)) : [...L].sort((a, b) => (itemNew(b) - itemNew(a)) || (b.d || '').localeCompare(a.d || ''));
+ const n = PSHOW.op || 12;
+ el.innerHTML = (msg ? `<p class="err">${esc(msg)}</p>` : '') + (L.length ? (OPF.sort === 'new' ? feedRows(L, n, opRow) : L.slice(0, n).map(opRow).join('')) + (L.length > n ? `<button class="btn sm" data-x="opMore" style="margin-top:10px">Show more (${L.length - n})</button>` : '') : `<p class="empty">${OPBUSY ? 'Searching opportunity sites for you' : 'Nothing found yet. Tap Search now.'}</p>`);
+ exBadges();
+}
+async function loadOpLive(force) {
+ renderOpLive();
+ try { const n = await opUpdate(force, (a, b) => { const s = $('#opStamp'); if (s) s.textContent = 'Searching ' + Math.round(100 * a / b) + '%'; }); renderOpLive(); if (force) toast(n ? n + ' new opportunit' + (n === 1 ? 'y' : 'ies') + ' found' : 'Up to date: nothing new since the last search'); }
+ catch (e) { renderOpLive('Could not search right now. Showing what you have.'); }
+}
+function exBadges() {
+ exSeen(); const seg = $('#seg'); if (!seg) return;
+ const rn = (FEED.lists[ptopic] || []).filter(itemNew).length + (FEED.lists.pre || []).filter(itemNew).length, on = (FEED.lists.op || []).filter(itemNew).length + (FEED.lists.calls || []).filter(itemNew).length;
+ [['research', rn], ['opps', on]].forEach(([t, n]) => { const b = seg.querySelector(`[data-tab=${t}]`); if (!b) return; let s = b.querySelector('.tnew'); if (!s) { s = document.createElement('span'); s.className = 'tnew'; b.appendChild(s); } s.textContent = n ? n : ''; s.hidden = !n; s.setAttribute('aria-label', n + ' new'); });
+}
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-x=opType],[data-x=opTag],[data-x=opMore],[data-x=opTrack],[data-x=opRefresh]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation();
+ const x = b.dataset.x;
+ if (x === 'opType') { OPF.type = b.dataset.t; PSHOW.op = 12; renderOpLive(); return; }
+ if (x === 'opTag') { OPF.tag = b.dataset.t; PSHOW.op = 12; renderOpLive(); return; }
+ if (x === 'opMore') { PSHOW.op = (PSHOW.op || 12) + 12; renderOpLive(); return; }
+ if (x === 'opRefresh') { loadOpLive(true); return; }
+ if (x === 'opTrack') {
+  const o = (FEED.lists.op || []).find(y => y.id === b.dataset.id); if (!o) return;
+  const type = o.type === 'conf' ? 'abstract' : o.type === 'fund' ? 'grant' : 'application';
+  const r = {id:uid(), type, status:'Idea', title:o.t.slice(0, 160), venue:o.j, link:o.url, due:o.dl || '', notes:o.ex ? clip(o.ex, 280) : ''}; rSteps(r); rLog(r, 'Added from Explore');
+  (S.settings.research || (S.settings.research = [])).push(r); touch('settings'); renderOpLive();
+  toast('Added to your applications' + (o.dl ? '' : '. Add the deadline in Studies.'));
+  return;
+ }
+}, true);
+document.addEventListener('change', e => { if (e.target.id === 'opSort') { OPF.sort = e.target.value; renderOpLive(); } });
+var _ot53 = openTab;
+openTab = function (t) { const r = _ot53.apply(this, arguments); try { exVisit(); if (t === 'opps') loadOpLive(false); exBadges(); } catch (e) { console.error('op', e); } return r; };
 
 var _ddEnc40 = docData; docData = function (id) { return fsEnc(_ddEnc40(id)); };
 /* save your place at once when the app is closed, refreshed or hidden */

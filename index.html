@@ -847,7 +847,7 @@ audio{width:100%;margin-top:10px}
 <main>
 <div class="seg" role="tablist" id="seg">
  <button role="tab" data-tab="research" class="on">Research</button>
- <button role="tab" data-tab="opps">Calls</button>
+ <button role="tab" data-tab="opps">Opportunities</button>
  <button role="tab" data-tab="news">News</button>
  <button role="tab" data-tab="list">Saved</button>
 </div>
@@ -865,26 +865,35 @@ audio{width:100%;margin-top:10px}
   <p class="note">Preprints in PubMed from medRxiv, Research Square and others in the last four months. Calls for abstracts and papers are in the Calls tab.</p>
  </section></div>
 </div></div>
-<div class="tab" id="t-opps"><div class="grid">
+<div class="tab" id="t-opps">
+<section class="card opmain"><div class="ch"><h2>Opportunities for you</h2><button class="linkb" data-x="opRefresh">Search now</button></div>
+ <p class="note" id="opStamp" style="margin:-6px 0 10px"></p>
+ <div class="topics optypes" id="opTypes"></div>
+ <div class="topics sm optags2" id="opTags"></div>
+ <div id="opLive"><p class="loading">Loading</p></div>
+ <p class="note">Searched every day on Opportunity Desk, Opportunities for Africans, Scholars4Dev, After School Africa and the NIH Guide, for fellowships, scholarships, internships, conferences and funding in digital health, global and public health, oncology, nursing and youth leadership, including UNICEF and WHO programmes. Closed calls are removed. Always confirm eligibility and the deadline on the official page.</p>
+</section>
+<div class="grid">
  <div class="col"><section class="card">
-  <div class="ch"><h2>New calls and conference news</h2><button class="linkb" data-act="callRefresh">Check now</button></div>
+  <div class="ch"><h2>Calls for papers and abstracts</h2><button class="linkb" data-act="callRefresh">Check now</button></div>
   <p class="note" id="cstamp" style="margin:-6px 0 8px"></p>
   <div class="papers" id="callnews"><p class="loading">Loading</p></div>
   <p class="note">Searched daily in PubMed: calls for papers and abstracts, special issues, and meeting reports in oncology, nursing, digital and global health. New items are added; removed ones do not come back.</p>
- </section>
- <section class="card">
+ </section></div>
+ <div class="col"><details class="card opref"><summary><b>Reference lists</b><span>Conferences, scholarships, journals and U-M funding we checked in December 2026</span></summary>
+  <section class="opsub">
   <div class="ch"><h2>Conferences: calls for abstracts</h2></div>
   <div class="opp" id="oppConf"></div>
- </section></div>
- <div class="col">
-  <section class="card"><div class="ch"><h2>Scholarships and fellowships</h2></div>
+ </section>
+  <section class="opsub"><div class="ch"><h2>Scholarships and fellowships</h2></div>
    <div class="topics" id="sgrp"></div><div class="opp" id="schol"></div>
    <p class="note">Chosen for international students: US federal fellowships that need citizenship or a green card are left out. Checked against each funder's page in December 2026; confirm eligibility on the page before applying.</p></section>
-  <section class="card"><div class="ch"><h2>Journals: calls for papers</h2></div><div class="opp" id="oppJour"></div></section>
-  <section class="card"><div class="ch"><h2>U-M funding</h2></div><div class="opp" id="oppFund"></div></section>
-  <p class="note">Deadlines change every year. Open the call, then tap Track to add it to your research pipeline with the date.</p>
- </div>
-</div></div>
+  <section class="opsub"><div class="ch"><h2>Journals: calls for papers</h2></div><div class="opp" id="oppJour"></div></section>
+  <section class="opsub"><div class="ch"><h2>U-M funding</h2></div><div class="opp" id="oppFund"></div></section>
+  <p class="note">Open a call, then tap Track to add it to your applications.</p>
+ </details></div>
+</div>
+</div>
 <div class="tab" id="t-news"><div class="grid">
  <div class="col" id="newsCards"></div>
  <div class="col">
@@ -1710,13 +1719,13 @@ body.au main{padding-bottom:90px}
 <section class="card" id="libRes" hidden></section>
 <section class="libnow" id="libNow" hidden><div class="lsec"><h2>Reading now</h2></div><div class="nowrow" id="libNowL"></div></section>
 <section class="card lstats" id="libStats"></section>
-<section class="card lquiz" id="libQuiz"></section>
 <section class="card lshelf">
  <div class="lsec"><h2>My shelf</h2><div class="ltools" id="libTools"><select id="libSort" aria-label="Sort books"><option value="recent">Recent</option><option value="title">Title</option><option value="progress">Progress</option></select><button class="ic xs" data-x="libView" data-v="grid" aria-label="Grid view"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button><button class="ic xs" data-x="libView" data-v="list" aria-label="List view"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg></button></div></div>
  <div class="lseg" id="libSt" role="tablist"></div>
  <div class="topics sm" id="libCats"></div>
  <div id="libShelf"></div>
 </section>
+<section class="card lquiz" id="libQuiz"></section>
 <section class="card ldisc">
  <div class="lsec"><h2>Discover</h2><button class="linkb" data-x="recMore">Another pick</button></div>
  <div class="topics sm" id="libRecCats"></div><div class="topics sm" id="libTopics" hidden></div>
@@ -1734,10 +1743,9 @@ body.au main{padding-bottom:90px}
  <p id="stSum"></p>
 </div></header>
 <main>
- <section class="card stcont" id="stCont"></section>
- <section class="card ltype" id="libType"></section>
- <div class="cseg" id="stSeg" role="tablist"><button data-x="stTab" data-t="courses" class="on" role="tab">Courses</button><button data-x="stTab" data-t="mss" role="tab">Manuscripts</button></div>
+ <div class="sttiles" id="stSeg" role="tablist" aria-label="Studies sections"></div>
  <div id="stBody"></div>
+ <section class="card ltype" id="libType"></section>
 </main>
 </section>
 
@@ -2137,9 +2145,9 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 
 <div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 100px)"><span id="tmsg"></span><button id="tview" hidden style="border:0;background:var(--teal);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:800">View</button><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
 
-<script>window.HTMLV='52';</script>
-<script src="config.js?v=52"></script>
-<script src="app.js?v=52"></script>
+<script>window.HTMLV='53';</script>
+<script src="config.js?v=53"></script>
+<script src="app.js?v=53"></script>
 <div id="npop" class="npop" hidden role="alert"><button class="npb" data-act="npopGo"><i aria-hidden="true"></i><div><b></b><span></span></div></button><button class="npx" data-act="npopX" aria-label="Dismiss">&times;</button></div>
 <style>
 .npop{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;width:min(440px,calc(100% - 20px));display:flex;align-items:center;gap:4px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 34px #0004;transition:transform .3s ease;padding:4px}
@@ -2619,5 +2627,93 @@ body.reading #toast{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 .cmsec h2{margin:0;font-size:20px}.cmsec span{font-size:13px;color:var(--mute);font-weight:700}
 #pplSec{margin-top:26px}
 .aiitems .chk small{color:var(--acc,#c2410c);font-weight:800}
+
+/* v53 studies tiles */
+.sttiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.sttile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;position:relative;text-align:left;padding:14px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s;min-width:0}
+.sttile:hover{transform:translateY(-2px)}
+.sttile.on{border-color:var(--c);box-shadow:0 8px 24px color-mix(in srgb,var(--c) 22%,transparent);background:linear-gradient(150deg,color-mix(in srgb,var(--c) 14%,transparent),transparent 70%),var(--card)}
+.sttile>i{width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--c) 16%,transparent);display:grid;place-items:center}
+.sttile.on>i{background:var(--c)}
+.sttile>i svg{width:22px;height:22px;fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sttile.on>i svg{stroke:#fff}
+.sttile span{min-width:0;width:100%}.sttile b{display:block;font-size:15px}
+.sttile em{display:block;font-style:normal;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sttile strong{position:absolute;top:12px;right:14px;font-size:22px;font-weight:800;color:var(--c)}
+@media (max-width:520px){.sttiles{gap:8px}.sttile{padding:12px 10px}.sttile em{white-space:normal;font-size:11.5px;line-height:1.3}.sttile strong{font-size:18px;top:10px;right:10px}.sttile>i{width:34px;height:34px}}
+#p-studies #libType{margin-top:20px}
+/* v53 applications */
+.aphead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.apstrip{flex:1;display:flex;align-items:center;gap:4px;overflow-x:auto;padding:6px 2px}
+.apstrip span{flex:none;display:grid;justify-items:center;min-width:54px;padding:6px 4px;border-radius:12px;background:var(--soft)}
+.apstrip span.has{background:color-mix(in srgb,var(--accent,#e0663a) 12%,var(--soft))}
+.apstrip b{font-size:17px}.apstrip small{font-size:11px;color:var(--mute);font-weight:700}
+.apstrip>i{flex:none;width:8px;height:2px;background:var(--line)}
+.apweek{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,#e0b43c 14%,transparent);margin-bottom:10px;font-size:14px}
+.topics .cnt{opacity:.7;font-weight:800;margin-left:2px}
+.apgrid{display:grid;gap:10px;margin-top:10px}
+@media (min-width:900px){.apgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.apcard{display:flex;flex-direction:column;gap:5px;text-align:left;padding:14px;border-radius:18px;border:1px solid var(--line);border-left:5px solid var(--c);background:var(--card);color:var(--ink);font:inherit;cursor:pointer;transition:transform .15s}
+.apcard:hover{transform:translateY(-1px)}
+.apcard.st-done,.apcard.st-out{opacity:.75}
+.aptop{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.apty{font-style:normal;font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--c)}
+.apdue{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--mute)}
+.apdue.soon{background:color-mix(in srgb,#e0b43c 22%,transparent);color:#9a6b00}.apdue.over{background:color-mix(in srgb,#e0663a 18%,transparent);color:#c2410c}
+[data-theme=dark] .apdue.soon{color:#ffd27a}[data-theme=dark] .apdue.over{color:#ffb08f}
+.apcard b{font-size:16px;line-height:1.3}.apcard small{color:var(--mute);font-weight:600}
+.apst{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--mute)}
+.apst i{font-style:normal;font-weight:800;padding:2px 8px;border-radius:8px;background:var(--soft)}
+.apst i.s-wait{color:#3b6fd8}.apst i.s-done{color:#2f8f5b}.apst i.s-out{color:#9a9a9a}.apst i.s-work{color:#b7791f}
+.apcard u{display:block;height:5px;border-radius:3px;background:var(--soft);overflow:hidden}.apcard u s{display:block;height:100%;background:var(--c)}
+.apnext{font-size:12.5px;color:var(--ink);font-weight:600}
+.aphero{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:18px;border-radius:22px;color:#fff;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 55%,#111));margin-bottom:14px}
+.aphero em{font-style:normal;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.85}
+.aphero b{display:block;font-size:21px;line-height:1.25;margin:4px 0}.aphero>div>span{display:block;opacity:.9;margin-bottom:10px}
+.aphero .btn{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.3)}
+.apring{flex:none;width:84px;height:84px}.apring circle{fill:none;stroke-width:8}.apring .tr{stroke:rgba(255,255,255,.25)}.apring .fg{stroke:#fff;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}.apring text{fill:#fff;font-weight:800;font-size:17px}
+.apstages{flex-wrap:nowrap;overflow-x:auto}
+.apcols{display:grid;gap:14px}
+@media (min-width:900px){.apcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.apstep{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.apstep span{flex:1;font-weight:600}.apstep small{color:var(--mute);font-weight:700}
+.apstep.apdone span{color:var(--mute);text-decoration:line-through}
+.apchk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:none;cursor:pointer;display:grid;place-items:center;padding:0;color:#fff}
+.apchk:hover{border-color:var(--teal)}.apchk.on{background:#3fb56b;border-color:#3fb56b}.apchk .i{width:15px;height:15px}
+.apadd{display:flex;gap:8px;margin-top:10px}.apadd input{flex:1;min-width:0}.apadd.two{flex-wrap:wrap}.apadd.two input{flex:1 1 140px}
+.apdoc{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.apdoc a{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aplog{margin-top:12px;border-left:2px solid var(--line);padding-left:14px;display:grid;gap:10px}
+.aplog div{position:relative;font-size:13.5px}.aplog i{position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--teal)}
+.aplog b{display:block;font-size:12px;color:var(--mute)}
+/* v53 library quiz separated */
+#libQuiz{margin-top:22px}
+/* v53 explore */
+#seg{display:flex;gap:6px;padding:6px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.06);overflow-x:auto}
+#seg button{position:relative;flex:1;min-width:max-content;border:0;border-radius:13px;padding:10px 14px;font:inherit;font-weight:700;background:none;color:var(--mute);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#seg button.on{background:var(--ink);color:var(--card)}
+#seg .tnew{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#e0663a;color:#fff;font-size:11.5px;font-weight:800;display:inline-grid;place-items:center}
+#seg .tnew[hidden]{display:none}
+.fdiv{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.fdiv:after{content:'';flex:1;height:1px;background:var(--line)}
+.fdiv.nw{color:#e0663a}.fdiv b{background:#e0663a;color:#fff;border-radius:999px;padding:1px 8px;font-size:11.5px}
+.bdg.nw{background:#e0663a!important;color:#fff!important}
+.opmain{margin-bottom:16px}
+.optypes button,.optags2 button{white-space:nowrap}
+.optags2{align-items:center}.optags2 select{margin-left:auto;padding:6px 10px;border-radius:10px}
+#opLive{display:grid;gap:10px;margin-top:6px}
+@media (min-width:900px){#opLive{grid-template-columns:repeat(2,minmax(0,1fr))}#opLive .fdiv,#opLive>p,#opLive>button{grid-column:1/-1}}
+.opc{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:18px;border:1px solid var(--line);border-top:4px solid var(--c);background:var(--card)}
+.opt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.opt em{font-style:normal;font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--c)}
+[data-theme=dark] .opt em{color:color-mix(in srgb,var(--c) 55%,#fff)}
+.opdl{margin-left:auto;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--mute)}.opdl.soon{background:color-mix(in srgb,#e0663a 16%,transparent);color:#c2410c}
+.opti{font-size:16px;font-weight:800;line-height:1.3;color:var(--ink);text-decoration:none}.opti:hover{text-decoration:underline}
+.opc p{margin:0;font-size:13.5px;color:var(--mute);line-height:1.5}
+.optags{display:flex;gap:6px;flex-wrap:wrap}.optags span{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--soft)}
+.opf{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:2px}.opf small{color:var(--mute);font-size:12px}
+.opb{display:flex;gap:6px;align-items:center;flex:none}
+.opref summary{cursor:pointer;list-style:none;display:grid;gap:2px}.opref summary::-webkit-details-marker{display:none}
+.opref summary span{font-size:13px;color:var(--mute)}.opref[open] summary{margin-bottom:12px}
+.opsub{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 </style>
 </body></html>
