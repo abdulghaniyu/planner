@@ -2132,9 +2132,9 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 
 <div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 100px)"><span id="tmsg"></span><button id="tview" hidden style="border:0;background:var(--teal);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:800">View</button><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
 
-<script>window.HTMLV='50';</script>
-<script src="config.js?v=50"></script>
-<script src="app.js?v=50"></script>
+<script>window.HTMLV='51';</script>
+<script src="config.js?v=51"></script>
+<script src="app.js?v=51"></script>
 <div id="npop" class="npop" hidden role="alert"><button class="npb" data-act="npopGo"><i aria-hidden="true"></i><div><b></b><span></span></div></button><button class="npx" data-act="npopX" aria-label="Dismiss">&times;</button></div>
 <style>
 .npop{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;width:min(440px,calc(100% - 20px));display:flex;align-items:center;gap:4px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 34px #0004;transition:transform .3s ease;padding:4px}
@@ -2558,5 +2558,11 @@ body.reading #toast{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 .sty span{display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:700;margin-top:6px;white-space:nowrap}
 .sty span i{width:6px;height:6px;border-radius:50%;background:var(--teal)}
 .sty:focus-visible img{outline:3px solid var(--ink);outline-offset:2px}
+
+/* v51 bills found in spending */
+.lostb{padding:14px;border-radius:16px;border:1px dashed color-mix(in srgb,var(--accent,#ff6a3d) 55%,var(--line));background:color-mix(in srgb,var(--accent,#ff6a3d) 7%,transparent);margin-bottom:12px}
+.lostb b{display:block;font-size:15px}
+.lostb p{margin:6px 0 10px;font-size:13.5px;color:var(--mute);line-height:1.6}
+.lostb .row{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 </body></html>

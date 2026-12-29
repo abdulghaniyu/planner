@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '50';
+ var BUILD = '51';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  try { for (var i = 0; i < sessionStorage.length; i++) { if (/^firebase:pendingRedirect|^authRedirect$/.test(sessionStorage.key(i) || '')) return; } } catch (e) {}
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
@@ -127,6 +127,16 @@ function pdSave() { try { localStorage.setItem('pdirty', JSON.stringify([...new 
 function touch(id) { dirty.add(id); pdSave(); clearTimeout(tmr); tmr = setTimeout(flush, 700); saveLocal(); }
 function docData(id) { return id === 'settings' ? {type:'settings', ...S.settings} : {type:'day', key:id.slice(1), ...day(id.slice(1))}; }
 /* all changed days are written together in one batch, and stay protected from older cloud copies until the cloud confirms them */
+function docPayload(id) {
+ const full = JSON.parse(JSON.stringify(docData(id))), b = SBASE[id];
+ if (!b) return [full, null];
+ const loc = docObj(id) || {}, ch = [];
+ new Set([...Object.keys(loc), ...Object.keys(b)]).forEach(k => { if (stableStr(loc[k]) !== stableStr(b[k])) ch.push(k); });
+ if (!ch.length) return null;
+ const out = {type:full.type}; if (full.key) out.key = full.key;
+ ch.forEach(k => { out[k] = k in full ? full[k] : firebase.firestore.FieldValue.delete(); });
+ return [out, ['type', ...(full.key ? ['key'] : []), ...ch]];
+}
 async function flush() {
  saveLocal();
  if (!col || !synced) return;
@@ -134,16 +144,18 @@ async function flush() {
  const ids = [...dirty]; if (!ids.length) return;
  saving = true; dirty.clear(); ids.forEach(id => inflight.add(id)); pdSave();
  try {
-  const fs = firebase.firestore();
+  const fs = firebase.firestore(), sent = {};
   for (let i = 0; i < ids.length; i += 400) {
-   const part = ids.slice(i, i + 400);
-   if (fs.batch) { const bt = fs.batch(); part.forEach(id => bt.set(col.doc(id), JSON.parse(JSON.stringify(docData(id))))); await bt.commit(); }
-   else for (const id of part) await col.doc(id).set(JSON.parse(JSON.stringify(docData(id))));
+   const part = ids.slice(i, i + 400).map(id => [id, docPayload(id)]).filter(p => p[1]);
+   part.forEach(([id]) => { sent[id] = jclone(docObj(id)); });
+   if (fs.batch) { const bt = fs.batch(); part.forEach(([id, p]) => p[1] ? bt.set(col.doc(id), p[0], {mergeFields:p[1]}) : bt.set(col.doc(id), p[0])); if (part.length) await bt.commit(); }
+   else for (const [id, p] of part) await (p[1] ? col.doc(id).set(p[0], {mergeFields:p[1]}) : col.doc(id).set(p[0]));
   }
+  Object.keys(sent).forEach(id => { if (sent[id]) SBASE[id] = sent[id]; }); baseSave();
   SYNCERR = ''; LASTSYNC = Date.now();
  } catch (e) {
   const fs = firebase.firestore(), bad = [];
-  for (const id of ids) { try { await col.doc(id).set(JSON.parse(JSON.stringify(docData(id)))); } catch (x) { bad.push([id, x]); } }
+  for (const id of ids) { try { const p = docPayload(id); if (p) { const snapL = jclone(docObj(id)); await (p[1] ? col.doc(id).set(p[0], {mergeFields:p[1]}) : col.doc(id).set(p[0])); if (snapL) { SBASE[id] = snapL; baseSave(); } } } catch (x) { bad.push([id, x]); } }
   bad.forEach(([id]) => dirty.add(id));
   if (bad.length) { const x = bad[0][1]; SYNCERR = (x && (x.code || x.message)) || 'error'; syncUI(bad.length === ids.length ? 'Could not save to your account, retrying (' + SYNCERR + ')' : 'Most changes saved; ' + bad.length + ' part' + (bad.length > 1 ? 's' : '') + ' could not be saved (' + SYNCERR + ')', 'warn'); setTimeout(flush, 8000); }
   else { SYNCERR = ''; LASTSYNC = Date.now(); syncUI(); }
@@ -163,14 +175,51 @@ function smartMerge(base, over, def) {
  Object.keys(over || {}).forEach(k => { const v = over[k], d = def ? def[k] : undefined; if (isEmptyish(v, d) && !isEmptyish(out[k], d)) return; out[k] = Array.isArray(v) && Array.isArray(out[k]) ? mergeById(out[k], v) : v; });
  return out;
 }
+/* Sync base: the last copy of each document known to be in the cloud. Saves send only the fields that changed since then,
+   and a change that arrives while this device also has unsaved changes is merged three ways (base, this device, cloud). */
+var SBASE = {};
+const baseKey = () => fuser ? 'pbase:' + fuser.uid : '';
+function baseLoad() { try { SBASE = JSON.parse(localStorage.getItem(baseKey()) || '{}') || {}; } catch (e) { SBASE = {}; } }
+let baseT = 0;
+function baseSave() { clearTimeout(baseT); baseT = setTimeout(() => { const k = baseKey(); if (!k) return; try { const cut = addDays(todayKey(), -120); Object.keys(SBASE).forEach(id => { if (id[0] === 'd' && id.slice(1) < cut) delete SBASE[id]; }); localStorage.setItem(k, JSON.stringify(SBASE)); } catch (e) {} }, 400); }
+const docObj = id => id === 'settings' ? S.settings : S.days[id.slice(1)];
+const jclone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+const isPlain = v => v && typeof v === 'object' && !Array.isArray(v);
+const keyedArr = a => Array.isArray(a) && a.every(x => isPlain(x) && x.id != null);
+function merge3(b, l, c) {
+ const sl = stableStr(l), sc = stableStr(c);
+ if (sl === sc) return l;
+ if (b === undefined) { if (l === undefined) return c; if (c === undefined) return l; if (Array.isArray(l) && Array.isArray(c)) return mergeById(c, l); if (isPlain(l) && isPlain(c)) return smartMerge(c, l); return l; }
+ const sb = stableStr(b);
+ if (sl === sb) return c;
+ if (sc === sb) return l;
+ if (Array.isArray(l) && Array.isArray(c) && keyedArr(l) && keyedArr(c)) {
+  const bm = new Map((keyedArr(b) ? b : []).map(x => [String(x.id), x])), lm = new Map(l.map(x => [String(x.id), x])), cm = new Map(c.map(x => [String(x.id), x])), out = [];
+  c.forEach(x => { const id = String(x.id); if (lm.has(id)) out.push(merge3(bm.get(id), lm.get(id), x)); else if (!(bm.has(id) && stableStr(bm.get(id)) === stableStr(x))) out.push(x); });
+  l.forEach((x, i) => { const id = String(x.id); if (cm.has(id)) return; if (bm.has(id) && stableStr(bm.get(id)) === stableStr(x)) return; out.splice(Math.min(i, out.length), 0, x); });
+  return out;
+ }
+ if (Array.isArray(l) && Array.isArray(c) && l.every(x => typeof x !== 'object' && x != null) && c.every(x => typeof x !== 'object' && x != null) && new Set(l).size === l.length && new Set(c).size === c.length) {
+  const bs = new Set(Array.isArray(b) ? b : []), ls = new Set(l), cs = new Set(c);
+  return [...l.filter(x => cs.has(x) || !bs.has(x)), ...c.filter(x => !ls.has(x) && !bs.has(x))];
+ }
+ if (isPlain(l) && isPlain(c)) { const bo = isPlain(b) ? b : {}, out = {}; new Set([...Object.keys(l), ...Object.keys(c)]).forEach(k => { const v = merge3(bo[k], l[k], c[k]); if (v !== undefined) out[k] = v; }); return out; }
+ return l;
+}
 function stableStr(o) { return JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, x) => (r[x] = v[x], r), {}) : v); }
 function applySnap(snap) {
  let changed = false;
  snap.docs.forEach(ds => {
   const v = {...fsDec(ds.data())};
   if (ds.metadata && ds.metadata.hasPendingWrites) return;
-  if (v.type === 'settings') { if (guarded('settings')) return; delete v.type; const nv = {...structuredClone(DEF), ...v}; if (stableStr(nv) !== stableStr(S.settings)) { S.settings = nv; changed = true; } }
-  else if (v.type === 'day' && v.key) { const k = v.key; if (guarded('d' + k)) return; delete v.type; delete v.key; const nv = {...blank(), ...v}; if (stableStr(nv) !== stableStr(S.days[k])) { S.days[k] = nv; changed = true; } }
+  let id, nv;
+  if (v.type === 'settings') { delete v.type; id = 'settings'; nv = {...structuredClone(DEF), ...v}; }
+  else if (v.type === 'day' && v.key) { id = 'd' + v.key; delete v.type; delete v.key; nv = {...blank(), ...v}; }
+  else return;
+  const cur = docObj(id), b = SBASE[id];
+  SBASE[id] = jclone(nv); baseSave();
+  if (guarded(id)) { if (!b || !cur) return; const m = merge3(b, cur, nv); if (stableStr(m) !== stableStr(cur)) { if (id === 'settings') S.settings = m; else S.days[id.slice(1)] = m; changed = true; } if (stableStr(m) !== stableStr(nv)) dirty.add(id); return; }
+  if (stableStr(nv) !== stableStr(cur)) { if (id === 'settings') S.settings = nv; else S.days[id.slice(1)] = nv; changed = true; }
  });
  return changed;
 }
@@ -196,20 +245,20 @@ async function initSync() {
  } catch (e) { authReady = true; syncUI('Sync could not load. Saving on this device.', 'warn'); }
 }
 function startSync(u, fs) {
- col = fs.collection('users').doc(u.uid).collection('docs');
+ col = fs.collection('users').doc(u.uid).collection('docs'); baseLoad();
  syncUI('Syncing', '');
  unsub = col.onSnapshot({includeMetadataChanges:true}, snap => {
   if (!synced) {
    if (snap.metadata.fromCache) return;
    const had = new Set(); snap.docs.forEach(d => { const v = fsDec(d.data()); had.add(v.type === 'settings' ? 'settings' : 'd' + v.key); });
-   const local = {days:S.days, settings:S.settings}, cloud = {days:{}, settings:null};
+   const local = {days:S.days, settings:S.settings}, cloud = {days:{}, settings:null}, hadBase = {...SBASE};
    snap.docs.forEach(d => { const v = {...fsDec(d.data())}; if (v.type === 'settings') { delete v.type; cloud.settings = v; } else if (v.type === 'day' && v.key) { const k = v.key; delete v.type; delete v.key; cloud.days[k] = v; } });
    applySnap(snap);
    if (cloud.settings) {
-    if (guarded('settings')) { S.settings = {...structuredClone(DEF), ...smartMerge(cloud.settings, local.settings, DEF)}; dirty.add('settings'); }
+    if (guarded('settings')) { if (!hadBase.settings) { S.settings = {...structuredClone(DEF), ...smartMerge(cloud.settings, local.settings, DEF)}; dirty.add('settings'); } }
     else { const rescue = {}; Object.keys(local.settings || {}).forEach(k => { const lv = local.settings[k]; if (lv && typeof lv === 'object' && isEmptyish(cloud.settings[k], DEF[k]) && !isEmptyish(lv, DEF[k])) rescue[k] = lv; }); if (Object.keys(rescue).length) { S.settings = {...S.settings, ...rescue}; dirty.add('settings'); console.info('kept local copies of', Object.keys(rescue)); } }
    }
-   Object.keys(cloud.days).forEach(k => { if (guarded('d' + k) && local.days[k]) { S.days[k] = {...blank(), ...smartMerge(cloud.days[k], local.days[k], blank())}; dirty.add('d' + k); } });
+   Object.keys(cloud.days).forEach(k => { if (guarded('d' + k) && local.days[k] && !hadBase['d' + k]) { S.days[k] = {...blank(), ...smartMerge(cloud.days[k], local.days[k], blank())}; dirty.add('d' + k); } });
    Object.keys(local.days).forEach(k => { if (!had.has('d' + k) && JSON.stringify(local.days[k]) !== JSON.stringify(blank())) { S.days[k] = local.days[k]; dirty.add('d' + k); } });
    if (!had.has('settings')) { S.settings = local.settings; dirty.add('settings'); }
    try { const un = JSON.parse(localStorage.getItem('planner.unsent') || 'null'); if (un && un.uid === u.uid && un.docs) { Object.entries(un.docs).forEach(([id, v]) => { const o = {...fsDec(v)}; delete o.type; if (id === 'settings') S.settings = {...structuredClone(DEF), ...smartMerge(S.settings, o, DEF)}; else if (id[0] === 'd') { delete o.key; const k = id.slice(1); S.days[k] = {...blank(), ...smartMerge(S.days[k], o, blank())}; } dirty.add(id); }); localStorage.removeItem('planner.unsent'); pdSave(); setTimeout(() => toast('Changes kept from your last sign-out were sent to your account'), 1500); } } catch (x) {}
@@ -4641,9 +4690,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'50', date:'2026-12-28'};
+var APPV = {n:'51', date:'2026-12-29'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['50', '10 picture styles for everything you share, with a style matched to each kind of content and a new suggestion each day'], ['49', 'Your data can no longer be replaced by an empty copy when you sign in; Restore from file merges instead of overwriting; add tasks from the Tasks card; a new day track for time blocks'], ['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['51', 'Saving now sends only what changed and merges changes from your other devices, so one device can no longer erase another device\'s bills, tasks or pipeline; bills found in your spending can be added back'], ['50', '10 picture styles for everything you share, with a style matched to each kind of content and a new suggestion each day'], ['49', 'Your data can no longer be replaced by an empty copy when you sign in; Restore from file merges instead of overwriting; add tasks from the Tasks card; a new day track for time blocks'], ['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 var WHATS = [['Library and reader:', 'highlight in four colours, add notes and bookmarks, and jump through the contents. Your place, highlights and notes follow you to every device.'], ['Typing and writing:', 'type real research abstracts or your own papers, see your speed and accuracy, and write short summaries.'], ['Today:', 'time blocks, prayer times, habits and points that grow your baobab tree.'], ['Studies:', 'courses and manuscripts with their deadlines in one place.'], ['Community:', 'chats and groups with friends and family, with message alerts.']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
@@ -6946,7 +6995,7 @@ async function drawItem(k, p) {
 /* ---------- verse with recitation (video) ---------- */
 const MATROOD = 'ar.abdullahalmatrood';
 var MUXP = null;
-function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '50'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
+function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '51'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
 function vvPainter(base, total) {
  const vc = document.createElement('canvas'); vc.width = base.width; vc.height = base.height; const vx = vc.getContext('2d');
  const paint = t => { vx.drawImage(base, 0, 0); const p = Math.min(1, t / total), bw = vc.width - 160; vx.fillStyle = 'rgba(255,255,255,.15)'; rrect(vx, 80, vc.height - 26, bw, 6, 3); vx.fill(); vx.fillStyle = '#e6c27a'; rrect(vx, 80, vc.height - 26, Math.max(6, bw * p), 6, 3); vx.fill(); vx.textAlign = 'right'; vx.fillStyle = 'rgba(255,255,255,.75)'; vx.font = `600 24px ${GL.sans}`; vx.fillText('Recited by Abdullah al-Matrood', vc.width - 80, vc.height - 50); vx.textAlign = 'left'; };
@@ -7194,6 +7243,26 @@ window.addEventListener('click', e => {
  e.preventDefault(); e.stopImmediatePropagation();
  if (b.dataset.x === 'stySet') { if (b.dataset.s !== glStyle().id) styleGo(b.dataset.s); return; }
  const cur = glStyle().id, rest = GSTY.filter(t => t.id !== cur); styleGo(rest[Math.floor(Math.random() * rest.length)].id);
+}, true);
+/* v51: bills found in spending history but missing from the bills list */
+function lostBills() {
+ const have = new Set((S.settings.bills || []).map(b => (b.name || '').trim().toLowerCase())), no = new Set((S.settings.billNo || []).map(x => x.toLowerCase())), found = new Map();
+ Object.keys(S.days).sort().forEach(k => (S.days[k].spend || []).forEach(x => { if (x.cat !== 'bills' || x.inc) return; const n = (x.note || '').trim(); if (!n) return; const lk = n.toLowerCase(); if (have.has(lk) || no.has(lk)) return; found.set(lk, {name:n, amt:+x.amt || 0, k, sid:x.id}); }));
+ return [...found.values()];
+}
+var _rm51 = renderMoney;
+renderMoney = function () {
+ _rm51.apply(this, arguments);
+ const el = $('#billList'); if (!el) return; const L = lostBills(); if (!L.length) return;
+ el.insertAdjacentHTML('afterbegin', `<div class="lostb"><b>${L.length === 1 ? 'A bill' : L.length + ' bills'} from your spending ${L.length === 1 ? 'is' : 'are'} not in this list</b><p>${L.map(x => `${esc(x.name)}${x.amt ? ' (' + money(x.amt, true) + ')' : ''}, paid ${niceDay(x.k)}`).join('<br>')}</p><div class="row"><button type="button" class="btn sm p" data-x="lbAdd">Add ${L.length === 1 ? 'it' : 'them'} as monthly bills</button><button type="button" class="btn sm" data-x="lbNo">Not bills</button></div></div>`);
+};
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-x=lbAdd],[data-x=lbNo]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation();
+ const L = lostBills(); if (!L.length) return;
+ if (b.dataset.x === 'lbNo') { S.settings.billNo = [...(S.settings.billNo || []), ...L.map(x => x.name)]; touch('settings'); renderMoney(); return; }
+ const B = S.settings.bills || (S.settings.bills = []);
+ L.forEach(x => { const d = fromKey(x.k), o = {id:uid(), name:x.name, amt:x.amt, rep:'month', day:d.getDate(), md:'', date:'', paid:{}}; const cy = billCycle(o); if (cy && cy === key(d).slice(0, 7) && x.sid) o.paid[cy] = x.sid; B.push(o); });
+ touch('settings'); renderMoney(); try { newToday(); } catch (er) {} toast(L.length + ' bill' + (L.length === 1 ? '' : 's') + ' added back. Tap one to fix its due day or how often it repeats.');
 }, true);
 var _ddEnc40 = docData; docData = function (id) { return fsEnc(_ddEnc40(id)); };
 /* save your place at once when the app is closed, refreshed or hidden */
