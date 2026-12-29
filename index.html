@@ -601,6 +601,7 @@ a.brw{text-decoration:none}
 </div>
 <div class="col">
 <section data-card="typing" class="card tyday" id="tyDay"></section>
+<section data-card="continue" class="card stcont" id="tdCont"></section>
 <section data-card="salah" class="card" id="salahCard">
  <div class="ch"><h2>Salah</h2><a href="#deen" style="font-size:14px">Times and qibla</a></div>
  <div class="salah" id="salahT"></div>
@@ -740,6 +741,8 @@ audio{width:100%;margin-top:10px}
  <div class="ch"><h2>Name of Allah for today</h2><span id="nameNum"></span></div>
  <div id="name99"><p class="loading">Loading</p></div>
 </section>
+<section class="card iqz" id="iqCard"></section>
+<section class="card ibooks" id="ibCard"></section>
 <section class="card watch">
  <div class="ch"><h2>Watch</h2><button class="linkb" data-act="ytRefresh">Refresh</button></div>
  <p class="note" id="ytStamp" style="margin:-6px 0 8px"></p>
@@ -1707,7 +1710,7 @@ body.au main{padding-bottom:90px}
 <section class="card" id="libRes" hidden></section>
 <section class="libnow" id="libNow" hidden><div class="lsec"><h2>Reading now</h2></div><div class="nowrow" id="libNowL"></div></section>
 <section class="card lstats" id="libStats"></section>
-<section class="card ltype" id="libType"></section>
+<section class="card lquiz" id="libQuiz"></section>
 <section class="card lshelf">
  <div class="lsec"><h2>My shelf</h2><div class="ltools" id="libTools"><select id="libSort" aria-label="Sort books"><option value="recent">Recent</option><option value="title">Title</option><option value="progress">Progress</option></select><button class="ic xs" data-x="libView" data-v="grid" aria-label="Grid view"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button><button class="ic xs" data-x="libView" data-v="list" aria-label="List view"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg></button></div></div>
  <div class="lseg" id="libSt" role="tablist"></div>
@@ -1731,6 +1734,8 @@ body.au main{padding-bottom:90px}
  <p id="stSum"></p>
 </div></header>
 <main>
+ <section class="card stcont" id="stCont"></section>
+ <section class="card ltype" id="libType"></section>
  <div class="cseg" id="stSeg" role="tablist"><button data-x="stTab" data-t="courses" class="on" role="tab">Courses</button><button data-x="stTab" data-t="mss" role="tab">Manuscripts</button></div>
  <div id="stBody"></div>
 </main>
@@ -1739,18 +1744,37 @@ body.au main{padding-bottom:90px}
 <!-- ================= CIRCLES ================= -->
 <section class="page" id="p-circles">
 <header class="band circb"><button class="hdtheme" data-act="theme" aria-label="Day or night look"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button><svg class="bandart" viewBox="0 0 200 120" aria-hidden="true"><circle cx="70" cy="60" r="34"/><circle cx="120" cy="50" r="28"/><circle cx="160" cy="72" r="22"/><path d="M58 64h24M58 54h18M110 50h20M150 74h16"/></svg><div class="hd" style="padding-bottom:22px">
- <small>Your people and groups</small>
+ <small>Your groups and people</small>
  <h1>Community</h1>
  <p id="cirSum"></p>
  <div class="row cacts" id="cirActs" hidden><button class="btn sm" data-x="circNew"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New group</button><button class="btn sm" data-x="circJoinAsk">Join with a code</button></div>
 </div></header>
 <main>
- <div class="cseg" id="cirSeg" role="tablist"><button data-x="cirTab" data-t="people" role="tab">People</button><button data-x="cirTab" data-t="chats" class="on" role="tab">Groups</button></div>
+ <div class="cmsec" id="grpSec"><h2>Groups</h2><span id="grpCount"></span></div>
  <div id="cirChats">
   <div class="csearch"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="cirQ" placeholder="Search groups" aria-label="Search groups" autocomplete="off"></div>
   <div class="clist" id="circList"></div>
  </div>
  <div id="cirShared" hidden><div class="topics" id="shFil"></div><div id="shFeed"></div></div>
+ <div class="cmsec" id="pplSec"><h2>People</h2><span id="pplCount"></span></div>
+<div class="grid">
+<div class="col">
+ <div id="circLink"></div>
+ <section class="card"><div class="ch"><h2>Reach out</h2><span>Birthdays and check-ins</span></div><div id="pplDue"></div></section>
+ <section class="card"><div class="ch"><h2>Your people</h2><button class="linkb" data-x="pAdd">Add person</button></div><div class="topics" id="pplGrp"></div><div id="pplList"></div></section>
+ <section class="card" hidden><div class="ch"><h2>People in your groups</h2><span>Chat in the app</span></div><div id="pplApp"></div></section>
+</div>
+<div class="col">
+ <section class="card sharec pgtop2"><div class="ch"><h2>Share your schedule</h2></div>
+  <p class="note" style="margin:-6px 0 10px">Your plan becomes a picture card you can send on WhatsApp, Messages, email or to a group.</p>
+  <select id="shareTo" hidden aria-hidden="true"></select>
+  <div class="row"><button class="btn p" data-x="card" data-w="day"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Share today</button><button class="btn" data-x="card" data-w="week">Share this week</button></div>
+ </section>
+ <section class="card"><div class="ch"><h2>Meetings and events</h2><button class="linkb" data-x="gAdd">Add a meeting</button></div><div id="grpList"></div></section>
+ <section class="card"><div class="ch"><h2>Family chores</h2><button class="linkb" data-x="chAdd">Add chore</button></div><div id="choreList"></div></section>
+ <section class="card"><div class="ch"><h2>Recent calls and chats</h2><span>Last 7 days</span></div><div id="callLog"></div></section>
+</div>
+</div>
 </main>
 </section>
 
@@ -1793,25 +1817,6 @@ body.au main{padding-bottom:90px}
  <p id="pplSum"></p>
 </div></header>
 <main>
- <div class="cseg" role="tablist"><button data-x="cirTab" data-t="people" class="on" role="tab">People</button><button data-x="cirTab" data-t="chats" role="tab">Groups</button></div>
-<div class="grid">
-<div class="col">
- <div id="circLink"></div>
- <section class="card"><div class="ch"><h2>Reach out</h2><span>Birthdays and check-ins</span></div><div id="pplDue"></div></section>
- <section class="card"><div class="ch"><h2>Your people</h2><button class="linkb" data-x="pAdd">Add person</button></div><div class="topics" id="pplGrp"></div><div id="pplList"></div></section>
- <section class="card" hidden><div class="ch"><h2>People in your groups</h2><span>Chat in the app</span></div><div id="pplApp"></div></section>
-</div>
-<div class="col">
- <section class="card sharec pgtop2"><div class="ch"><h2>Share your schedule</h2></div>
-  <p class="note" style="margin:-6px 0 10px">Your plan becomes a picture card you can send on WhatsApp, Messages, email or to a group.</p>
-  <select id="shareTo" hidden aria-hidden="true"></select>
-  <div class="row"><button class="btn p" data-x="card" data-w="day"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Share today</button><button class="btn" data-x="card" data-w="week">Share this week</button></div>
- </section>
- <section class="card"><div class="ch"><h2>Meetings and events</h2><button class="linkb" data-x="gAdd">Add a meeting</button></div><div id="grpList"></div></section>
- <section class="card"><div class="ch"><h2>Family chores</h2><button class="linkb" data-x="chAdd">Add chore</button></div><div id="choreList"></div></section>
- <section class="card"><div class="ch"><h2>Recent calls and chats</h2><span>Last 7 days</span></div><div id="callLog"></div></section>
-</div>
-</div>
 </main>
 </section>
 
@@ -2132,9 +2137,9 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 
 <div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 100px)"><span id="tmsg"></span><button id="tview" hidden style="border:0;background:var(--teal);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:800">View</button><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
 
-<script>window.HTMLV='51';</script>
-<script src="config.js?v=51"></script>
-<script src="app.js?v=51"></script>
+<script>window.HTMLV='52';</script>
+<script src="config.js?v=52"></script>
+<script src="app.js?v=52"></script>
 <div id="npop" class="npop" hidden role="alert"><button class="npb" data-act="npopGo"><i aria-hidden="true"></i><div><b></b><span></span></div></button><button class="npx" data-act="npopX" aria-label="Dismiss">&times;</button></div>
 <style>
 .npop{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;width:min(440px,calc(100% - 20px));display:flex;align-items:center;gap:4px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 34px #0004;transition:transform .3s ease;padding:4px}
@@ -2564,5 +2569,55 @@ body.reading #toast{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 .lostb b{display:block;font-size:15px}
 .lostb p{margin:6px 0 10px;font-size:13.5px;color:var(--mute);line-height:1.6}
 .lostb .row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* v52 sources */
+.srcw{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.srcw small,.srcs small{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.srcl{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--teal);text-decoration:none;padding:5px 10px;border-radius:999px;background:color-mix(in srgb,var(--teal) 10%,transparent);max-width:100%}
+.srcl .i{width:14px;height:14px;flex:none}.srcl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srcl.book{color:var(--ink);background:var(--soft)}
+.srcs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.qwhy{margin-top:8px}.qwhy p{margin:0 0 6px}
+/* v52 library quiz */
+.lquiz .qzc{font-size:13px;color:var(--mute);font-weight:700}
+.qbar{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:4px 0 12px}
+.qbar i{height:6px;border-radius:3px;background:var(--soft)}
+.qbar i.ok{background:#3fb56b}.qbar i.no{background:var(--acc,#e0663a)}
+/* v52 islamic quiz */
+.iqdots{display:flex;gap:8px;margin:2px 0 12px}
+.iqdots button{flex:1;height:34px;border:0;border-radius:10px;background:var(--soft);cursor:pointer;display:grid;place-items:center;padding:0}
+.iqdots button i{width:10px;height:10px;border-radius:50%;background:color-mix(in srgb,var(--c) 45%,transparent)}
+.iqdots button.on{box-shadow:inset 0 0 0 2px var(--c)}
+.iqdots button.ok i{background:#3fb56b}.iqdots button.no i{background:var(--acc,#e0663a)}
+.iqq{padding:16px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 14%,transparent),transparent 70%),var(--soft);border:1px solid color-mix(in srgb,var(--c) 30%,var(--line))}
+.iqq em{font-style:normal;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
+[data-theme=dark] .iqq em{color:color-mix(in srgb,var(--c) 55%,#fff)}
+.iqq>b{display:block;font-size:17px;line-height:1.4;margin:6px 0 12px}
+.iqnav{margin-top:12px;display:flex;justify-content:flex-end}.iqend{font-weight:700;color:var(--teal)}
+.iblist{display:grid;gap:10px;margin-top:10px}
+.ib{display:flex;gap:12px;padding:12px;border-radius:16px;border:1px solid var(--line)}
+.ib>i{flex:none;width:46px;height:60px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;background:linear-gradient(160deg,hsl(var(--h) 45% 42%),hsl(calc(var(--h) + 40) 50% 26%))}
+.ib b{display:block;font-size:15px}.ib small{color:var(--mute);font-weight:700}.ib p{margin:4px 0 8px;font-size:13.5px;color:var(--mute)}
+.ib .row{display:flex;gap:8px;flex-wrap:wrap}
+/* v52 continue */
+.contl{display:grid;gap:10px}
+@media (min-width:900px){#stCont .contl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cont{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--c) 28%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--c) 11%,transparent),transparent 65%),var(--card);color:var(--ink);font:inherit;cursor:pointer;transition:transform .15s}
+.cont:hover{transform:translateY(-1px)}
+.cont>i{flex:none;width:42px;height:42px;border-radius:13px;background:var(--c);display:grid;place-items:center}
+.cont>i svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cont .ct{flex:1;min-width:0}
+.cont small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--c)}
+[data-theme=dark] .cont small{color:color-mix(in srgb,var(--c) 55%,#fff)}
+.cont b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cont em{display:block;font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cont u{display:block;height:4px;border-radius:2px;background:color-mix(in srgb,var(--c) 18%,transparent);margin-top:6px;overflow:hidden}
+.cont u s{display:block;height:100%;background:var(--c)}
+.cont .cgo{font-size:24px;color:var(--mute);flex:none}
+/* v52 community sections */
+.cmsec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:6px 2px 10px;padding-bottom:8px;border-bottom:2px solid var(--line)}
+.cmsec h2{margin:0;font-size:20px}.cmsec span{font-size:13px;color:var(--mute);font-weight:700}
+#pplSec{margin-top:26px}
+.aiitems .chk small{color:var(--acc,#c2410c);font-weight:800}
 </style>
 </body></html>

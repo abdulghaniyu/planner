@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '51';
+ var BUILD = '52';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  try { for (var i = 0; i < sessionStorage.length; i++) { if (/^firebase:pendingRedirect|^authRedirect$/.test(sessionStorage.key(i) || '')) return; } } catch (e) {}
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
@@ -4690,9 +4690,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'51', date:'2026-12-29'};
+var APPV = {n:'52', date:'2026-12-29'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['51', 'Saving now sends only what changed and merges changes from your other devices, so one device can no longer erase another device\'s bills, tasks or pipeline; bills found in your spending can be added back'], ['50', '10 picture styles for everything you share, with a style matched to each kind of content and a new suggestion each day'], ['49', 'Your data can no longer be replaced by an empty copy when you sign in; Restore from file merges instead of overwriting; add tasks from the Tasks card; a new day track for time blocks'], ['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['52', 'Typing and writing moved to Studies with a Continue card; the 10-question health quiz moved to Library; sources with links for every fact and answer; an Islamic knowledge quiz and recommended books in Deen; groups and people on one Community page; a more careful course reader; more of what you do counts toward your level'], ['51', 'Saving now sends only what changed and merges changes from your other devices, so one device can no longer erase another device\'s bills, tasks or pipeline; bills found in your spending can be added back'], ['50', '10 picture styles for everything you share, with a style matched to each kind of content and a new suggestion each day'], ['49', 'Your data can no longer be replaced by an empty copy when you sign in; Restore from file merges instead of overwriting; add tasks from the Tasks card; a new day track for time blocks'], ['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 var WHATS = [['Library and reader:', 'highlight in four colours, add notes and bookmarks, and jump through the contents. Your place, highlights and notes follow you to every device.'], ['Typing and writing:', 'type real research abstracts or your own papers, see your speed and accuracy, and write short summaries.'], ['Today:', 'time blocks, prayer times, habits and points that grow your baobab tree.'], ['Studies:', 'courses and manuscripts with their deadlines in one place.'], ['Community:', 'chats and groups with friends and family, with message alerts.']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
@@ -6890,7 +6890,7 @@ QUIZ.push(
  ['Lack of which nutrient is the most common cause of anaemia worldwide?', ['Iron', 'Vitamin C', 'Calcium', 'Iodine'], 'Iron is needed to make haemoglobin.'],
  ['How many permanent teeth does an adult usually have?', ['32', '20', '24', '40'], 'Thirty-two, including the four wisdom teeth.']
 );
-const QN = 5, OLDH = ['Which organelle', 'About how long does a human red', 'Which neurotransmitter', 'Which part of a neuron', 'Which are the most abundant white', 'Which cells make insulin', 'What does neutropenia', 'Which hormone rises in darkness'];
+const QN = 10, OLDH = ['Which organelle', 'About how long does a human red', 'Which neurotransmitter', 'Which part of a neuron', 'Which are the most abundant white', 'Which cells make insulin', 'What does neutropenia', 'Which hormone rises in darkness'];
 const HQ = QUIZ.filter((q, i) => i >= QB46 || OLDH.some(p => q[0].startsWith(p)));
 quizToday = function () {
  const k = todayKey(), r = rng(dayIdx(k) * 7 + 11), order = shuffle(HQ.map((_, i) => i), rng(4242)), start = (dayIdx(k) * QN) % HQ.length;
@@ -6995,7 +6995,7 @@ async function drawItem(k, p) {
 /* ---------- verse with recitation (video) ---------- */
 const MATROOD = 'ar.abdullahalmatrood';
 var MUXP = null;
-function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '51'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
+function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '52'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
 function vvPainter(base, total) {
  const vc = document.createElement('canvas'); vc.width = base.width; vc.height = base.height; const vx = vc.getContext('2d');
  const paint = t => { vx.drawImage(base, 0, 0); const p = Math.min(1, t / total), bw = vc.width - 160; vx.fillStyle = 'rgba(255,255,255,.15)'; rrect(vx, 80, vc.height - 26, bw, 6, 3); vx.fill(); vx.fillStyle = '#e6c27a'; rrect(vx, 80, vc.height - 26, Math.max(6, bw * p), 6, 3); vx.fill(); vx.textAlign = 'right'; vx.fillStyle = 'rgba(255,255,255,.75)'; vx.font = `600 24px ${GL.sans}`; vx.fillText('Recited by Abdullah al-Matrood', vc.width - 80, vc.height - 50); vx.textAlign = 'left'; };
@@ -7102,8 +7102,8 @@ window.addEventListener('click', e => {
    const pk = Array.from({length:QN}, (_, i) => (D.qpick || [])[i] ?? null), ok = qs[qi].opts[j].ok;
    ans[qi] = ok ? 1 : 0; pk[qi] = j; D.quiz = ans; D.qpick = pk; touch('d' + todayKey());
    if (ok) { try { burstAt(b, 24); chime(false); } catch (er) {} buzz(12); } else buzz([20, 40, 20]);
-   discoverCard(); try { growCard(); checkLevel(); } catch (er) {}
-   if (ans.every(v => v != null)) { const sc = ans.filter(v => v === 1).length; toast(sc === QN ? 'All five correct. Excellent.' : sc + ' of ' + QN + ' correct. New questions tomorrow.'); }
+   discoverCard(); try { quizCard(); growCard(); checkLevel(); } catch (er) {}
+   if (ans.every(v => v != null)) { const sc = ans.filter(v => v === 1).length; toast(sc === QN ? 'All ' + QN + ' correct. Excellent.' : sc + ' of ' + QN + ' correct. New questions tomorrow.'); }
    return;
   }
   case 'bkShare': { stop(); const bk = shelfL().find(y => y.id === b.dataset.id); if (!bk) return; picSheet('Share this book', () => drawBook(bk), {kind:'book', fname:'book.png', text:(bk.st === 'reading' ? 'I am reading ' : bk.st === 'done' ? 'I just finished ' : 'On my reading list: ') + bk.t + (bk.a ? ' by ' + bk.a : '') + (bk.ia ? '\nhttps://archive.org/details/' + bk.ia : bk.url ? '\n' + bk.url : ''), chat:{kind:'book', data:{t:bk.t, a:bk.a || '', cat:bk.cat, ia:bk.ia || '', url:bk.url || '', cover:bk.cover || ''}}}); return; }
@@ -7264,6 +7264,460 @@ window.addEventListener('click', e => {
  L.forEach(x => { const d = fromKey(x.k), o = {id:uid(), name:x.name, amt:x.amt, rep:'month', day:d.getDate(), md:'', date:'', paid:{}}; const cy = billCycle(o); if (cy && cy === key(d).slice(0, 7) && x.sid) o.paid[cy] = x.sid; B.push(o); });
  touch('settings'); renderMoney(); try { newToday(); } catch (er) {} toast(L.length + ' bill' + (L.length === 1 ? '' : 's') + ' added back. Tap one to fix its due day or how often it repeats.');
 }, true);
+/* ===================== v52: sources, facts, quizzes ===================== */
+var SRC = {
+ skel:['SEER Training (NCI): Divisions of the Skeleton', 'https://training.seer.cancer.gov/anatomy/skeletal/divisions/'],
+ heart:['SEER Training (NCI): Structure of the Heart', 'https://training.seer.cancer.gov/anatomy/cardiovascular/heart/structure.html'],
+ kidney:['SEER Training (NCI): Kidneys', 'https://training.seer.cancer.gov/anatomy/urinary/components/kidney.html'],
+ urinary:['SEER Training (NCI): Introduction to the Urinary System', 'https://training.seer.cancer.gov/anatomy/urinary/'],
+ pancreas:['SEER Training (NCI): Pancreas, Islets of Langerhans', 'https://training.seer.cancer.gov/anatomy/endocrine/glands/pancreas.html'],
+ endo:['SEER Training (NCI): Introduction to the Endocrine System', 'https://training.seer.cancer.gov/anatomy/endocrine/'],
+ nerv:['SEER Training (NCI): Introduction to the Nervous System', 'https://training.seer.cancer.gov/anatomy/nervous/'],
+ musc:['SEER Training (NCI): Introduction to the Muscular System', 'https://training.seer.cancer.gov/anatomy/muscular/'],
+ resp:['SEER Training (NCI): Introduction to the Respiratory System', 'https://training.seer.cancer.gov/anatomy/respiratory/'],
+ lungs:['SEER Training (NCI): Bronchi, Bronchial Tree and Lungs', 'https://training.seer.cancer.gov/anatomy/respiratory/passages/bronchi.html'],
+ dig:['SEER Training (NCI): Introduction to the Digestive System', 'https://training.seer.cancer.gov/anatomy/digestive/'],
+ mouth:['SEER Training (NCI): Mouth', 'https://training.seer.cancer.gov/anatomy/digestive/regions/mouth.html'],
+ blood:['SEER Training (NCI): Composition of the Blood', 'https://training.seer.cancer.gov/leukemia/anatomy/composition.html'],
+ marrow:['SEER Training (NCI): Blood', 'https://training.seer.cancer.gov/leukemia/anatomy/'],
+ skin:['SEER Training (NCI): Anatomy of the Skin', 'https://training.seer.cancer.gov/melanoma/anatomy/'],
+ sleep:['CDC: About Sleep', 'https://www.cdc.gov/sleep/about/index.html'],
+ hands:['CDC: About Handwashing', 'https://www.cdc.gov/clean-hands/about/index.html'],
+ vitd:['NIH Office of Dietary Supplements: Vitamin D', 'https://ods.od.nih.gov/factsheets/VitaminD-Consumer/'],
+ calc:['NIH Office of Dietary Supplements: Calcium', 'https://ods.od.nih.gov/factsheets/Calcium-Consumer/'],
+ anaem:['WHO fact sheet: Anaemia (2025)', 'https://www.who.int/news-room/fact-sheets/detail/anaemia'],
+ htn:['WHO fact sheet: Hypertension', 'https://www.who.int/news-room/fact-sheets/detail/hypertension'],
+ pa:['WHO fact sheet: Physical activity', 'https://www.who.int/news-room/fact-sheets/detail/physical-activity'],
+ diet:['WHO fact sheet: Healthy diet', 'https://www.who.int/news-room/fact-sheets/detail/healthy-diet'],
+ water:['USGS: The Water in You', 'https://www.usgs.gov/special-topics/water-science-school/science/water-you-water-and-human-body'],
+ sun:['NASA Science: Sun Facts', 'https://science.nasa.gov/sun/facts/'],
+ moon:['NASA Science: Moon Facts', 'https://science.nasa.gov/moon/facts/'],
+ earth:['NASA Science: Facts About Earth', 'https://science.nasa.gov/earth/facts/'],
+ light:['National Weather Service: Understanding Lightning Science', 'https://www.weather.gov/safety/lightning-science-overview'],
+ ocean:['USGS: How Much Water is There on Earth?', 'https://www.usgs.gov/special-topics/water-science-school/science/how-much-water-there-earth'],
+ sky:['NOAA SciJinks: Why Is the Sky Blue?', 'https://scijinks.gov/blue-sky/'],
+ rainbow:['NOAA SciJinks: What Causes a Rainbow?', 'https://scijinks.gov/rainbow/'],
+ dens:['USGS: Water Density', 'https://www.usgs.gov/special-topics/water-science-school/science/water-density'],
+ tides:['NOAA Ocean Service: Tides and the Moon', 'https://oceanservice.noaa.gov/facts/moon-tide.html'],
+ bday:['Wolfram MathWorld: Birthday Problem', 'https://mathworld.wolfram.com/BirthdayProblem.html'],
+ pi:['Wolfram MathWorld: Pi', 'https://mathworld.wolfram.com/Pi.html'],
+ div:['Wolfram MathWorld: Divisibility Tests', 'https://mathworld.wolfram.com/DivisibilityTests.html'],
+ even:['Wolfram MathWorld: Even Number', 'https://mathworld.wolfram.com/EvenNumber.html'],
+ tri:['Wolfram MathWorld: Triangle', 'https://mathworld.wolfram.com/Triangle.html']
+};
+const srcA = k => { const s = SRC[k] || (Array.isArray(k) ? k : null); return s ? `<a class="srcl" href="${esc(s[1])}" target="_blank" rel="noopener">${icon('ext')}<span>${esc(s[0])}</span></a>` : ''; };
+var BODY2 = [
+ ['Bones', 'An adult skeleton usually has 206 named bones: 80 in the axial skeleton and 126 in the appendicular skeleton.', 'skel'],
+ ['Heart', 'The heart has four chambers. The two atria receive blood from the veins, and the two ventricles pump it out.', 'heart'],
+ ['Kidneys', 'Each kidney has over a million tiny filtering units called nephrons.', 'kidney'],
+ ['Kidneys', 'Besides removing wastes, the urinary system makes two hormones: erythropoietin and renin.', 'urinary'],
+ ['Hormones', 'Beta cells in the pancreas release insulin when blood sugar is high.', 'pancreas'],
+ ['Hormones', 'Endocrine glands have no ducts. They release their hormones straight into the body\u2019s fluids.', 'endo'],
+ ['Brain', 'The nervous system has three jobs: sensing (input), making sense of it (integration), and acting (motor output).', 'nerv'],
+ ['Muscles', 'Nearly 85 percent of the heat your body makes comes from muscle contraction.', 'musc'],
+ ['Lungs', 'Oxygen and carbon dioxide trade places across the thin walls of the alveoli, the tiny air sacs of the lungs.', 'lungs'],
+ ['Breathing', 'The respiratory system brings oxygen into the body and removes carbon dioxide, working together with the circulation.', 'resp'],
+ ['Digestion', 'Digestion has six steps: ingestion, mechanical digestion, chemical digestion, movement, absorption and elimination.', 'dig'],
+ ['Teeth', 'Children have 20 baby teeth. A full adult set has 32 permanent teeth.', 'mouth'],
+ ['Blood', 'Plasma, the liquid part of blood, makes up about 55 percent of blood volume.', 'blood'],
+ ['Blood', 'Platelets are fragments of large cells called megakaryocytes. They clump together to start a blood clot.', 'blood'],
+ ['Blood', 'Red blood cells are tiny disks curved in on both sides. Their main job is carrying oxygen.', 'blood'],
+ ['Immunity', 'There are five kinds of white blood cells: neutrophils, eosinophils, basophils, monocytes and lymphocytes.', 'blood'],
+ ['Blood', 'Blood cells are made in the bone marrow, the soft, spongy centre of bones.', 'marrow'],
+ ['Skin', 'The skin is the body\u2019s largest organ. It also stores water, fat and vitamin D.', 'skin'],
+ ['Vitamins', 'Your body makes vitamin D when bare skin is in the sun.', 'vitd'],
+ ['Bones', 'Almost all the calcium in your body is stored in your bones and teeth.', 'calc'],
+ ['Sleep', 'Adults aged 18 to 60 need 7 or more hours of sleep a night. From age 65, 7 to 8 hours is advised.', 'sleep'],
+ ['Hygiene', 'Scrub your hands with soap for at least 20 seconds, then rinse and dry them.', 'hands'],
+ ['Blood', 'Anaemia means there is not enough haemoglobin to carry oxygen to the organs. Iron deficiency is its most common nutritional cause.', 'anaem'],
+ ['Heart', 'Blood pressure of 140/90 mmHg or higher, measured on two different days, is hypertension.', 'htn'],
+ ['Movement', 'WHO advises adults to get at least 150 minutes of moderate physical activity a week. It lowers the risk of high blood pressure and of dying from heart disease.', 'pa'],
+ ['Food', 'WHO advises at least 400 g of fruit and vegetables a day for everyone over 10.', 'diet'],
+ ['Food', 'Adults should eat less than 5 g of salt a day, about one teaspoon.', 'diet'],
+ ['Food', 'Free sugars should be less than 10 percent of daily energy, about 12 level teaspoons on a 2,000-calorie diet.', 'diet'],
+ ['Body', 'Up to 60 percent of an adult\u2019s body is water: about 60 percent for men and 55 percent for women.', 'water']
+];
+var SCI2 = [
+ ['Space', 'Earth is about 150 million km from the Sun. Light covers that in about 8 minutes and 20 seconds.', 'sun'],
+ ['Space', 'Gravity on the Moon is one sixth of Earth\u2019s, so you would weigh one sixth as much there.', 'moon'],
+ ['Space', 'The Moon is tidally locked to Earth, which is why we always see the same side of it.', 'moon'],
+ ['Earth', 'Earth takes 365.25 days to go round the Sun. The extra quarter day is why a leap day is added every four years.', 'earth'],
+ ['Earth', 'Seasons happen because Earth\u2019s axis is tilted by 23.4 degrees.', 'earth'],
+ ['Weather', 'Lightning can heat the air to about 50,000 \u00b0F (about 28,000 \u00b0C), roughly five times hotter than the surface of the Sun.', 'light'],
+ ['Weather', 'Thunder is the sound of air expanding very fast after lightning heats it.', 'light'],
+ ['Earth', 'About 71 percent of Earth\u2019s surface is covered by water.', 'ocean'],
+ ['Light', 'The sky looks blue because blue and violet light bounce off gas molecules in the air and scatter in every direction.', 'sky'],
+ ['Light', 'Sunsets look red and orange because low sunlight passes through more air, which scatters the blue away and lets reds and yellows through.', 'sky'],
+ ['Light', 'A rainbow forms when sunlight bends into a raindrop, reflects off its back, and bends again on the way out, splitting into colours.', 'rainbow'],
+ ['Water', 'Ice floats because it is about 9 percent less dense than liquid water.', 'dens'],
+ ['Water', 'Sea water is denser than fresh water because of the salt dissolved in it.', 'dens'],
+ ['Ocean', 'Tides are waves driven by the pull of the Moon and the Sun. Coastline shape largely decides when high tide arrives.', 'tides'],
+ ['Numbers', 'In a group of just 23 people, there is a better than even chance that two share a birthday.', 'bday'],
+ ['Numbers', 'Pi is the ratio of a circle\u2019s circumference to its diameter. It is irrational: its digits never end or repeat.', 'pi'],
+ ['Numbers', 'A number divides evenly by 3 when its digits add up to a multiple of 3. Try 51: 5 + 1 = 6.', 'div'],
+ ['Numbers', 'Zero is an even number: it can be written as 2 \u00d7 0.', 'even'],
+ ['Shapes', 'The angles of any triangle on a flat surface add up to 180 degrees.', 'tri']
+];
+factPick = function (kind) {
+ const D = day(todayKey()), doy = dayIdx(todayKey());
+ if (kind === 's') { const f = SCI2[(doy * 5 + (D.sf || 0)) % SCI2.length]; return {c:f[0], t:f[1], src:SRC[f[2]]}; }
+ const H = [...BODY2.map(b => ({c:b[0], t:b[1], src:SRC[b[2]]})), ...HFACTS.map(h => ({c:h[1], t:h[2], src:HF_SRC[h[0]]}))];
+ return H[(doy * 7 + (D.hf || 0)) % H.length];
+};
+factHTML = function () {
+ const f = factPick(FTAB);
+ return `<div class="dtabs" role="tablist"><button type="button" role="tab" class="${FTAB === 'h' ? 'on' : ''}" data-x="fTab" data-t="h">Health fact</button><button type="button" role="tab" class="${FTAB === 's' ? 'on' : ''}" data-x="fTab" data-t="s">Science fact</button></div>
+ <div class="fcard ${FTAB === 's' ? 'sci' : ''}" style="--h:${hue(f.c)}"><div class="hft"><span class="hfl">${FTAB === 's' ? 'Everyday science' : 'Everyday health'}</span><span class="hfc">${esc(f.c)}</span></div><p>${esc(f.t)}</p>${f.src ? `<div class="srcw"><small>Source</small>${srcA(f.src)}</div>` : ''}<div class="frow"><button type="button" class="btn sm" data-x="fNext">Another fact</button><button type="button" class="btn sm p" data-x="fShare">${icon('share')} Share</button></div></div>`;
+};
+/* Discover on Today: facts only */
+discoverCard = async function () {
+ const el = $('#discBody'); if (!el) return;
+ const card = el.closest('section'); card.hidden = sel !== todayKey(); if (card.hidden) return;
+ const h = factHTML(); if (el.innerHTML !== h) el.innerHTML = h;
+};
+/* Daily health quiz: 10 a day, every answer with its source */
+var HQ2 = [
+ ['How many named bones does an adult skeleton usually have?', ['206', '186', '256', '300'], 'The axial skeleton has 80 and the appendicular skeleton 126.', 'skel'],
+ ['How many bones are in the axial skeleton (skull, spine, ribs and sternum)?', ['80', '126', '54', '206'], 'The other 126 are in the limbs and girdles.', 'skel'],
+ ['How many bones are in the appendicular skeleton (limbs and girdles)?', ['126', '80', '106', '150'], '80 + 126 = 206.', 'skel'],
+ ['How many chambers does the heart have?', ['Four', 'Two', 'Three', 'Six'], 'Right and left atria, right and left ventricles.', 'heart'],
+ ['Which heart chambers receive blood coming back from the veins?', ['The atria', 'The ventricles', 'The valves', 'The aorta'], 'The thin-walled atria receive blood; the ventricles pump it out.', 'heart'],
+ ['What are the kidney\u2019s tiny filtering units called?', ['Nephrons', 'Alveoli', 'Neurons', 'Villi'], 'Each kidney has over a million of them.', 'kidney'],
+ ['About how many nephrons does each kidney have?', ['Over a million', 'About ten thousand', 'About a hundred', 'About a billion'], 'SEER describes over a million functional units per kidney.', 'kidney'],
+ ['Which hormone does the urinary system make?', ['Erythropoietin', 'Insulin', 'Melatonin', 'Cortisol'], 'The urinary system also makes renin.', 'urinary'],
+ ['Which cells release insulin?', ['Beta cells in the pancreatic islets', 'Red blood cells', 'Liver cells', 'Kidney nephrons'], 'Beta cells release insulin when blood glucose is high.', 'pancreas'],
+ ['What makes beta cells release insulin?', ['A high level of glucose in the blood', 'Low oxygen', 'Cold weather', 'A full bladder'], 'Insulin helps bring blood sugar back down.', 'pancreas'],
+ ['Endocrine glands are described as...', ['Ductless', 'Hollow', 'Striped', 'Air-filled'], 'They release hormones straight into body fluids instead of through ducts.', 'endo'],
+ ['Which is NOT one of the nervous system\u2019s three functions?', ['Making red blood cells', 'Sensory input', 'Integration', 'Motor output'], 'Blood cells are made in the bone marrow.', 'nerv'],
+ ['About how much of the body\u2019s heat comes from muscle contraction?', ['Nearly 85 percent', 'About 10 percent', 'About 25 percent', 'About 50 percent'], 'That is why you shiver when cold.', 'musc'],
+ ['Where in the lungs do oxygen and carbon dioxide trade places?', ['Across the walls of the alveoli', 'In the trachea', 'In the larynx', 'In the nasal cavity'], 'The alveoli are tiny air sacs with very thin walls.', 'lungs'],
+ ['What is the respiratory system\u2019s main job?', ['Bringing in oxygen and removing carbon dioxide', 'Making hormones', 'Storing fat', 'Filtering urine'], 'It works hand in hand with the circulation.', 'resp'],
+ ['How many baby (deciduous) teeth does a full set have?', ['20', '32', '24', '28'], 'A full permanent set has 32.', 'mouth'],
+ ['How many teeth are in a full adult (permanent) set?', ['32', '20', '28', '36'], 'Children start with 20 baby teeth.', 'mouth'],
+ ['About what share of blood volume is plasma?', ['About 55 percent', 'About 10 percent', 'About 30 percent', 'About 90 percent'], 'Plasma is the liquid part of blood.', 'blood'],
+ ['What do platelets do?', ['Start blood clots', 'Carry oxygen', 'Make antibodies', 'Digest fat'], 'They clump together to form a plug.', 'blood'],
+ ['What is the main job of red blood cells?', ['Carrying oxygen', 'Fighting infection', 'Clotting blood', 'Making hormones'], 'They are tiny disks curved in on both sides.', 'blood'],
+ ['Which of these is a white blood cell?', ['Neutrophil', 'Erythrocyte', 'Platelet', 'Megakaryocyte'], 'The five types are neutrophils, eosinophils, basophils, monocytes and lymphocytes.', 'blood'],
+ ['Where are blood cells made?', ['In the bone marrow', 'In the heart', 'In the stomach', 'In the skin'], 'The marrow is the soft, spongy centre of bones.', 'marrow'],
+ ['Which white blood cells protect you by swallowing germs?', ['Phagocytic white blood cells', 'Red blood cells', 'Platelets', 'Plasma'], 'They engulf and destroy disease-causing microbes.', 'marrow'],
+ ['What is the largest organ of the body?', ['The skin', 'The liver', 'The brain', 'The lungs'], 'The skin also stores water, fat and vitamin D.', 'skin'],
+ ['When does your body make vitamin D?', ['When bare skin is in the sun', 'When you sleep', 'When you drink water', 'When you exercise indoors'], 'Food and supplements are other sources.', 'vitd'],
+ ['Where is almost all of the body\u2019s calcium stored?', ['In bones and teeth', 'In the blood', 'In muscles', 'In the liver'], 'Calcium gives bones and teeth their hardness.', 'calc'],
+ ['How much sleep does the CDC advise for adults aged 18 to 60?', ['7 or more hours', '5 to 6 hours', '4 to 5 hours', '10 or more hours'], 'From 65, 7 to 8 hours.', 'sleep'],
+ ['How much sleep does the CDC advise for adults aged 65 and older?', ['7 to 8 hours', '4 to 5 hours', '10 to 12 hours', '5 to 6 hours'], 'Ages 18 to 60 need 7 or more.', 'sleep'],
+ ['How long should you scrub your hands with soap?', ['At least 20 seconds', '3 seconds', '5 seconds', '2 minutes'], 'Then rinse under clean running water and dry.', 'hands'],
+ ['Anaemia means the body lacks enough...', ['Haemoglobin to carry oxygen', 'Insulin', 'Calcium', 'Vitamin C'], 'Haemoglobin carries oxygen to the organs and tissues.', 'anaem'],
+ ['What is the most common nutritional cause of anaemia?', ['Iron deficiency', 'Too much protein', 'Vitamin K excess', 'Too much water'], 'WHO, 2025.', 'anaem'],
+ ['At what blood pressure does WHO define hypertension?', ['140/90 mmHg or higher', '100/60 mmHg', '120/80 mmHg', '110/70 mmHg'], 'Measured on two different days.', 'htn'],
+ ['How is hypertension confirmed?', ['High readings on two different days', 'One reading after exercise', 'A blood sugar test', 'A chest X-ray'], 'Systolic 140 or more, diastolic 90 or more, or both.', 'htn'],
+ ['How much moderate physical activity does WHO advise adults to get each week?', ['At least 150 minutes', '30 minutes', '60 minutes', '600 minutes'], 'It lowers the risk of hypertension and heart disease deaths.', 'pa'],
+ ['How much fruit and vegetables does WHO advise for everyone over 10?', ['At least 400 g a day', '50 g a day', '100 g a week', '1 kg a week'], 'Younger children need a little less.', 'diet'],
+ ['How much salt a day does WHO advise adults to stay under?', ['5 g, about a teaspoon', '15 g', '25 g', '50 g'], 'That is 2 g of sodium.', 'diet'],
+ ['Free sugars should be less than what share of daily energy?', ['10 percent', '30 percent', '50 percent', '75 percent'], 'About 12 level teaspoons on 2,000 calories.', 'diet'],
+ ['Up to how much of an adult\u2019s body is water?', ['60 percent', '20 percent', '35 percent', '90 percent'], 'About 55 percent for women, who usually have more fatty tissue.', 'water'],
+ ['Which is NOT one of the digestive system\u2019s functions?', ['Filtering the blood', 'Ingestion', 'Absorption', 'Elimination'], 'Filtering the blood is a kidney job.', 'dig'],
+ ['Besides protecting the body, what does the skin store?', ['Water, fat and vitamin D', 'Bile', 'Insulin', 'Red blood cells'], 'It is also the largest organ.', 'skin']
+];
+quizToday = function () {
+ const k = todayKey(), r = rng(dayIdx(k) * 7 + 11), order = shuffle(HQ2.map((_, i) => i), rng(5252)), start = (dayIdx(k) * QN) % HQ2.length;
+ return Array.from({length:QN}, (_, i) => { const q = HQ2[order[(start + i) % order.length]]; return {q:q[0], opts:shuffle(q[1].map((t, j) => ({t, ok:j === 0})), r), why:q[2], src:q[3]}; });
+};
+function quizCard() {
+ const el = $('#libQuiz'); if (!el) return;
+ const D = day(todayKey()), qs = quizToday(), ans = D.quiz || [], picks = D.qpick || [];
+ const done = qs.filter((_, i) => ans[i] != null).length, score = qs.filter((_, i) => ans[i] === 1).length, ks = kStreak();
+ const qh = qs.map((q, i) => { const a = ans[i]; return `<div class="qz ${a != null ? 'done' : ''}"><b><span>${i + 1}</span>${esc(q.q)}</b><div class="qo">${q.opts.map((o, j) => `<button data-x="qAns" data-q="${i}" data-j="${j}" ${a != null ? 'disabled' : ''} class="${a != null && o.ok ? 'right' : ''} ${a != null && !o.ok && picks[i] === j ? 'wrong' : ''}">${esc(o.t)}</button>`).join('')}</div>${a != null ? `<div class="qwhy"><p><b>${a === 1 ? 'Correct.' : 'Not quite.'}</b> ${esc(q.why)}</p>${srcA(q.src)}</div>` : ''}</div>`; }).join('');
+ el.innerHTML = `<div class="lsec"><h2>Daily health quiz</h2><span class="qzc">${done === QN ? score + ' of ' + QN + ' correct' : done + ' of ' + QN + ' answered'}${ks ? ' \u00b7 ' + ks + '-day run' : ''}</span></div><div class="qbar" aria-hidden="true">${qs.map((_, i) => `<i class="${ans[i] === 1 ? 'ok' : ans[i] === 0 ? 'no' : ''}"></i>`).join('')}</div>${qh}<p class="note">New questions every day. Each answer links to the page it comes from.</p>`;
+}
+var _rl52 = renderLibrary; renderLibrary = function () { _rl52.apply(this, arguments); try { quizCard(); } catch (e) { console.error('quiz', e); } };
+/* Islamic knowledge quiz: 5 a day, every answer with its source */
+const QURL = (s, a) => ['The Quran, ' + s + (a ? ':' + a : '') + ' (quran.com)', 'https://quran.com/' + s + (a ? '/' + a : '')];
+const HURL = (c, n, label) => [label + ' (sunnah.com)', 'https://sunnah.com/' + c + ':' + n];
+const BOOK = t => [t, ''];
+const B_NECTAR = BOOK('The Sealed Nectar (Ar-Raheeq Al-Makhtum), Safiur Rahman al-Mubarakpuri');
+const B_FIQHS = BOOK('Fiqh us-Sunnah, Sayyid Sabiq');
+const B_AKH = BOOK('Mukhtasar al-Akhdari, Abd al-Rahman al-Akhdari');
+const B_KAM = BOOK('Principles of Islamic Jurisprudence, Mohammad Hashim Kamali');
+var IQS = [
+ ['Aqidah', 'How many pillars is Islam built on?', ['Five', 'Three', 'Six', 'Seven'], 'The testimony of faith, prayer, zakat, Hajj and fasting Ramadan.', [HURL('bukhari', 8, 'Sahih al-Bukhari 8')]],
+ ['Aqidah', 'Which of these is NOT one of the five pillars of Islam?', ['Umrah', 'Zakat', 'Hajj', 'Fasting Ramadan'], 'Umrah is a highly rewarded act, but the five pillars are the shahadah, salah, zakat, Hajj and fasting Ramadan.', [HURL('bukhari', 8, 'Sahih al-Bukhari 8')]],
+ ['Aqidah', 'How many articles of faith (iman) are named in the Hadith of Jibril?', ['Six', 'Five', 'Four', 'Seven'], 'Belief in Allah, His angels, His books, His messengers, the Last Day and divine decree.', [HURL('muslim', '8a', 'Sahih Muslim 8a')]],
+ ['Aqidah', 'Which of these is one of the articles of faith?', ['Belief in divine decree (qadar)', 'Making Hajj', 'Paying zakat', 'Fasting'], 'Hajj, zakat and fasting are pillars of Islam; qadar is an article of faith.', [HURL('muslim', '8a', 'Sahih Muslim 8a')]],
+ ['Aqidah', 'How did the Prophet \uFDFA define ihsan?', ['To worship Allah as if you see Him, knowing that He sees you', 'To give charity in secret', 'To memorise the whole Quran', 'To pray at night'], 'From the Hadith of Jibril.', [HURL('muslim', '8a', 'Sahih Muslim 8a')]],
+ ['Hadith', 'Who came as a stranger in white and asked the Prophet \uFDFA about Islam, iman and ihsan?', ['Jibril', 'Mika\u2019il', 'Abu Bakr', 'Bilal'], 'The Prophet later told Umar it was Jibril, who came to teach them their religion.', [HURL('muslim', '8a', 'Sahih Muslim 8a')]],
+ ['Hadith', 'The first hadith in Sahih al-Bukhari teaches that deeds are judged by...', ['Intentions', 'Their number', 'Their difficulty', 'Who sees them'], '"The reward of deeds depends upon the intentions."', [HURL('bukhari', 1, 'Sahih al-Bukhari 1')]],
+ ['Quran', 'How many surahs are in the Quran?', ['114', '99', '120', '144'], 'From Al-Fatihah to An-Nas.', [['The Quran (quran.com)', 'https://quran.com']]],
+ ['Quran', 'Which is the longest surah of the Quran?', ['Al-Baqarah', 'Al-Imran', 'An-Nisa', 'Yasin'], 'Al-Baqarah has 286 verses.', [QURL(2)]],
+ ['Quran', 'In which surah is Ayat al-Kursi?', ['Al-Baqarah (2:255)', 'Al-Ikhlas', 'Al-Mulk', 'Al-Kahf'], 'It is verse 255 of the second surah.', [QURL(2, 255)]],
+ ['Quran', 'Laylat al-Qadr is better than how many months?', ['A thousand', 'A hundred', 'Seventy', 'Twelve'], '"The Night of Glory is better than a thousand months."', [QURL(97, 3)]],
+ ['Quran', 'In which month was the Quran sent down?', ['Ramadan', 'Muharram', 'Rajab', 'Dhul-Hijjah'], 'Al-Baqarah 2:185.', [QURL(2, 185)]],
+ ['Quran', 'What was the first word revealed to the Prophet \uFDFA?', ['Iqra (Read)', 'Qul (Say)', 'Alhamdulillah', 'Ya ayyuha'], 'The opening verses of Surah Al-Alaq.', [QURL(96, 1), HURL('bukhari', 3, 'Sahih al-Bukhari 3')]],
+ ['Sirah', 'Where was the Prophet \uFDFA when the first revelation came?', ['The cave of Hira', 'The cave of Thawr', 'The Ka\u2019bah', 'Madinah'], 'He used to go there to worship in seclusion.', [HURL('bukhari', 3, 'Sahih al-Bukhari 3')]],
+ ['Sirah', 'Who comforted the Prophet \uFDFA after the first revelation and took him to Waraqa bin Naufal?', ['Khadijah', 'Aishah', 'Fatimah', 'Halimah'], 'Khadijah reassured him and took him to her cousin Waraqa.', [HURL('bukhari', 3, 'Sahih al-Bukhari 3')]],
+ ['Quran', 'Which is the shortest surah of the Quran?', ['Al-Kawthar', 'Al-Ikhlas', 'Al-Asr', 'An-Nas'], 'It has three short verses.', [QURL(108)]],
+ ['Quran', 'Which verse says fasting is prescribed for believers as it was for those before them?', ['Al-Baqarah 2:183', 'Al-Imran 3:97', 'Al-Ma\u2019idah 5:6', 'Al-Jumu\u2019ah 62:9'], '"O believers! Fasting is prescribed for you..."', [QURL(2, 183)]],
+ ['Worship', 'Between which two hills is the sa\u2019i of Hajj and Umrah walked?', ['Safa and Marwah', 'Arafah and Muzdalifah', 'Uhud and Thawr', 'Mina and Arafah'], 'The Quran calls them among the symbols of Allah.', [QURL(2, 158)]],
+ ['Quran', 'Which surah is named after the mother of Prophet Isa?', ['Maryam', 'An-Nisa', 'Al-Imran', 'Al-Mumtahanah'], 'Surah 19.', [QURL(19)]],
+ ['Worship', 'What does Surah Al-Jumu\u2019ah tell believers to do when the call to Friday prayer is made?', ['Hasten to the remembrance of Allah and leave trade', 'Finish their business first', 'Pray at home', 'Give charity'], 'Al-Jumu\u2019ah 62:9.', [QURL(62, 9)]],
+ ['Worship', 'On the Night Journey, how many daily prayers were first prescribed?', ['Fifty', 'Five', 'Ten', 'Seventy'], 'They were reduced to five, with the reward of fifty.', [HURL('bukhari', 349, 'Sahih al-Bukhari 349')]],
+ ['Worship', 'How many obligatory prayers remained after the Night Journey?', ['Five', 'Three', 'Seven', 'Fifty'], 'Five prayers that carry the reward of fifty.', [HURL('bukhari', 349, 'Sahih al-Bukhari 349')]],
+ ['Fiqh', 'In wudu, Al-Ma\u2019idah 5:6 says to wash the face, the arms to the elbows, wipe the head, and wash...', ['The feet to the ankles', 'The knees', 'The neck only', 'Nothing more'], 'The verse that sets out wudu.', [QURL(5, 6)]],
+ ['Fiqh', 'When there is no water, what is tayammum done with?', ['Clean earth', 'Sand mixed with water', 'Perfume', 'Milk'], 'Al-Ma\u2019idah 5:6 allows clean earth when water cannot be found.', [QURL(5, 6)]],
+ ['Fiqh', 'When must Zakat al-Fitr be given?', ['Before people go out to the Eid prayer', 'After Eid', 'In Muharram', 'Any time in the year'], 'The Prophet ordered it to be paid before the Eid prayer.', [HURL('bukhari', 1503, 'Sahih al-Bukhari 1503')]],
+ ['Fiqh', 'How much Zakat al-Fitr did the Prophet \uFDFA set for each person?', ['One sa\u2019 of dates or barley', 'One dirham', 'A tenth of savings', 'One sheep'], 'One sa\u2019 is roughly 3 kg.', [HURL('bukhari', 1503, 'Sahih al-Bukhari 1503')]],
+ ['Worship', 'Fasting the Day of Arafah expiates the sins of...', ['The year before and the year after', 'One week', 'One month', 'Only that day'], 'For those not on Hajj.', [HURL('muslim', '1162b', 'Sahih Muslim 1162b')]],
+ ['Worship', 'Fasting the Day of Ashura expiates the sins of...', ['The year before', 'Ten years', 'One month', 'The year after'], 'Ashura is the 10th of Muharram.', [HURL('muslim', '1162b', 'Sahih Muslim 1162b')]],
+ ['Worship', 'On which day is Ashura?', ['10 Muharram', '1 Ramadan', '9 Dhul-Hijjah', '27 Rajab'], 'The 10th day of Muharram.', [HURL('muslim', '1162b', 'Sahih Muslim 1162b')]],
+ ['Worship', 'The Day of Arafah is on...', ['9 Dhul-Hijjah', '10 Dhul-Hijjah', '1 Shawwal', '15 Sha\u2019ban'], 'The day before Eid al-Adha.', [HURL('muslim', '1162b', 'Sahih Muslim 1162b')]],
+ ['Fiqh', 'The Prophet \uFDFA said: "The Hajj is..."', ['Arafah', 'Tawaf', 'Mina', 'Ihram'], 'Standing at Arafah is the heart of Hajj.', [HURL('tirmidhi', 889, 'Jami\u2019 at-Tirmidhi 889')]],
+ ['Fiqh', 'In the hadith "Pray as you have seen me praying", who did the Prophet \uFDFA say should lead the prayer?', ['The oldest of you', 'The richest', 'The youngest', 'The tallest'], 'He also said one of them should call the adhan.', [HURL('bukhari', 631, 'Sahih al-Bukhari 631')]],
+ ['Sirah', 'How were the words of the adhan first given?', ['In a dream seen by Abdullah ibn Zayd', 'In a verse of the Quran', 'By a letter from Abyssinia', 'By Bilal\u2019s own choice'], 'The Prophet confirmed it was a true vision.', [HURL('abudawud', 499, 'Sunan Abi Dawud 499')]],
+ ['Sirah', 'Who did the Prophet \uFDFA ask to call the adhan because his voice was louder?', ['Bilal', 'Abdullah ibn Zayd', 'Umar', 'Anas'], 'Abdullah ibn Zayd taught the words to Bilal.', [HURL('abudawud', 499, 'Sunan Abi Dawud 499')]],
+ ['Fiqh', 'What is the zakat rate on savings above the nisab held for a lunar year?', ['2.5 percent', '10 percent', '20 percent', '1 percent'], 'One fortieth of the wealth.', [B_FIQHS]],
+ ['Fiqh', 'How many rak\u2019ahs is the obligatory Fajr prayer?', ['Two', 'Three', 'Four', 'One'], 'Maghrib is three; Dhuhr, Asr and Isha are four.', [B_AKH, HURL('bukhari', 631, 'Sahih al-Bukhari 631')]],
+ ['Fiqh', 'In usul al-fiqh, what does qiyas mean?', ['Reasoning by analogy', 'Consensus of scholars', 'A weak hadith', 'Local custom'], 'The Quran, Sunnah, ijma\u2019 (consensus) and qiyas are the main sources of law.', [B_KAM]],
+ ['Fiqh', 'In usul al-fiqh, what is ijma\u2019?', ['The consensus of qualified scholars', 'Reasoning by analogy', 'A Friday sermon', 'A personal opinion'], 'One of the four main sources after the Quran and Sunnah.', [B_KAM]],
+ ['Sirah', 'In which year was the Prophet \uFDFA born?', ['The Year of the Elephant', 'The year of the Hijrah', 'The year of Badr', 'The Year of Sorrow'], 'Born in Makkah in the Year of the Elephant, around 570 CE.', [B_NECTAR]],
+ ['Sirah', 'Who was the Prophet\u2019s first wife?', ['Khadijah bint Khuwaylid', 'Aishah bint Abi Bakr', 'Hafsah bint Umar', 'Sawdah bint Zam\u2019ah'], 'She was the first to believe in his message.', [B_NECTAR]],
+ ['Sirah', 'In which year CE did the Hijrah to Madinah take place?', ['622', '610', '630', '632'], 'The Islamic calendar counts from the Hijrah.', [B_NECTAR]],
+ ['Sirah', 'What was the first major battle of the Muslims?', ['Badr', 'Uhud', 'The Trench', 'Hunayn'], 'Fought in Ramadan of 2 AH; the Quran mentions Badr by name.', [QURL(3, 123), B_NECTAR]],
+ ['Sirah', 'In which year AH was the Treaty of Hudaybiyyah?', ['6 AH', '2 AH', '8 AH', '10 AH'], 'The Quran calls the outcome a clear victory.', [B_NECTAR]],
+ ['Sirah', 'In which year AH did the Muslims enter Makkah in the conquest?', ['8 AH', '6 AH', '3 AH', '11 AH'], 'Most of Makkah was entered peacefully.', [B_NECTAR]],
+ ['Sirah', 'At what age did the Prophet \uFDFA pass away?', ['63', '60', '65', '70'], 'In Madinah in 11 AH.', [B_NECTAR]],
+ ['Sirah', 'Who was the first caliph after the Prophet \uFDFA?', ['Abu Bakr as-Siddiq', 'Umar ibn al-Khattab', 'Uthman ibn Affan', 'Ali ibn Abi Talib'], 'He led the community for about two years.', [B_NECTAR]],
+ ['Quran', 'Towards which mosque were Muslims told to turn in prayer when the qiblah changed?', ['Al-Masjid al-Haram in Makkah', 'Al-Aqsa in Jerusalem', 'The Prophet\u2019s Mosque', 'Quba Mosque'], 'Before this, they faced Jerusalem.', [QURL(2, 144)]]
+];
+const IQN = 5;
+function iqToday() {
+ const k = todayKey(), r = rng(dayIdx(k) * 13 + 3), order = shuffle(IQS.map((_, i) => i), rng(7171)), start = (dayIdx(k) * IQN) % IQS.length;
+ return Array.from({length:IQN}, (_, i) => { const q = IQS[order[(start + i) % order.length]]; return {cat:q[0], q:q[1], opts:shuffle(q[2].map((t, j) => ({t, ok:j === 0})), r), why:q[3], src:q[4]}; });
+}
+const iqSrc = s => s.map(x => x[1] ? srcA(x) : `<span class="srcl book">${icon('book')}<span>${esc(x[0])}</span></span>`).join('');
+const IQC = {Aqidah:'#7a5af0', Quran:'#1fb5a8', Sirah:'#d4a24a', Fiqh:'#3a6df0', Worship:'#0f9d6b', Hadith:'#c2410c'};
+var IQOPEN = null;
+function iqCard() {
+ const el = $('#iqCard'); if (!el) return;
+ const D = day(todayKey()), qs = iqToday(), ans = D.iq || [], pk = D.iqpick || [];
+ const done = qs.filter((_, i) => ans[i] != null).length, sc = qs.filter((_, i) => ans[i] === 1).length;
+ const cur = IQOPEN != null ? IQOPEN : Math.max(0, qs.findIndex((_, i) => ans[i] == null));
+ const allDone = done === IQN;
+ const q = qs[Math.min(cur, IQN - 1)], qi = Math.min(cur, IQN - 1), a = ans[qi];
+ el.innerHTML = `<div class="ch"><h2>Islamic knowledge quiz</h2><span>${allDone ? sc + ' of ' + IQN + ' correct' : 'Question ' + (qi + 1) + ' of ' + IQN}</span></div>
+ <div class="iqdots" role="tablist">${qs.map((x, i) => `<button type="button" role="tab" aria-selected="${i === qi}" aria-label="Question ${i + 1}" data-x="iqGo" data-i="${i}" class="${i === qi ? 'on' : ''} ${ans[i] === 1 ? 'ok' : ans[i] === 0 ? 'no' : ''}" style="--c:${IQC[x.cat] || '#1fb5a8'}"><i></i></button>`).join('')}</div>
+ <div class="iqq" style="--c:${IQC[q.cat] || '#1fb5a8'}"><em>${esc(q.cat)}</em><b>${esc(q.q)}</b>
+ <div class="qo">${q.opts.map((o, j) => `<button data-x="iqAns" data-q="${qi}" data-j="${j}" ${a != null ? 'disabled' : ''} class="${a != null && o.ok ? 'right' : ''} ${a != null && !o.ok && pk[qi] === j ? 'wrong' : ''}">${esc(o.t)}</button>`).join('')}</div>
+ ${a != null ? `<div class="qwhy"><p><b>${a === 1 ? 'Correct, masha\u2019Allah.' : 'Not quite.'}</b> ${esc(q.why)}</p><div class="srcs"><small>Read more</small>${iqSrc(q.src)}</div></div><div class="iqnav">${qi < IQN - 1 ? `<button type="button" class="btn sm p" data-x="iqGo" data-i="${qi + 1}">Next question</button>` : allDone ? `<span class="iqend">${sc === IQN ? 'All five correct. Barakallahu feek.' : 'Done for today. New questions tomorrow, in sha\u2019 Allah.'}</span>` : ''}</div>` : ''}</div>`;
+}
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-x=iqAns],[data-x=iqGo]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation();
+ if (b.dataset.x === 'iqGo') { IQOPEN = +b.dataset.i; iqCard(); return; }
+ const qi = +b.dataset.q, j = +b.dataset.j, qs = iqToday(); if (!qs[qi]) return;
+ const D = day(todayKey()), ans = Array.from({length:IQN}, (_, i) => (D.iq || [])[i] ?? null); if (ans[qi] != null) return;
+ const pk = Array.from({length:IQN}, (_, i) => (D.iqpick || [])[i] ?? null), ok = qs[qi].opts[j].ok;
+ ans[qi] = ok ? 1 : 0; pk[qi] = j; D.iq = ans; D.iqpick = pk; IQOPEN = qi; touch('d' + todayKey());
+ if (ok) { try { burstAt(b, 24); chime(false); } catch (er) {} buzz(12); } else buzz([20, 40, 20]);
+ iqCard(); try { growCard(); checkLevel(); } catch (er) {}
+}, true);
+/* Recommended books */
+var IBOOKS = {
+ Sirah:[['The Sealed Nectar (Ar-Raheeq Al-Makhtum)', 'Safiur Rahman al-Mubarakpuri', 'A widely read, well-sourced biography of the Prophet \uFDFA from birth to his passing.'], ['Muhammad: His Life Based on the Earliest Sources', 'Martin Lings', 'The Sirah told as one flowing story, drawn from the early Arabic biographies.']],
+ Fiqh:[['Mukhtasar al-Akhdari', 'Abd al-Rahman al-Akhdari', 'A short Maliki text on purification and prayer, often the first fiqh book a student studies.'], ['Al-Risala', 'Ibn Abi Zayd al-Qayrawani', 'A classic Maliki summary of belief, worship and daily life.'], ['Fiqh us-Sunnah', 'Sayyid Sabiq', 'Rulings of worship and daily life with their evidence from the Quran and hadith.']],
+ 'Usul al-fiqh':[['Principles of Islamic Jurisprudence', 'Mohammad Hashim Kamali', 'A clear guide to the sources of Islamic law and how rulings are derived.']],
+ Hadith:[['Sahih al-Bukhari', 'Imam al-Bukhari', 'The most authenticated hadith collection.', 'https://sunnah.com/bukhari'], ['Sahih Muslim', 'Imam Muslim', 'The second of the two Sahih collections.', 'https://sunnah.com/muslim'], ['Riyad as-Salihin', 'Imam an-Nawawi', 'Hadith arranged by topic for character and daily practice.', 'https://sunnah.com/riyadussalihin'], ['Forty Hadith', 'Imam an-Nawawi', 'Core hadith on which much of the religion turns.', 'https://sunnah.com/nawawi40']],
+ Worship:[['Fortress of the Muslim (Hisn al-Muslim)', 'Sa\u2019id ibn Wahf al-Qahtani', 'Duas and dhikr from the Quran and Sunnah for daily life.']],
+ Aqidah:[['Al-Aqidah at-Tahawiyyah', 'Imam Abu Ja\u2019far at-Tahawi', 'A short classic statement of Sunni belief.']],
+ Quran:[['The Clear Quran', 'Dr. Mustafa Khattab', 'A modern English translation of the meanings, used on quran.com.', 'https://quran.com'], ['Tafsir Ibn Kathir', 'Imam Ibn Kathir', 'A classic commentary that explains verses with other verses and hadith.']]
+};
+var IBTAB = 'Sirah';
+function ibCard() {
+ const el = $('#ibCard'); if (!el) return;
+ el.innerHTML = `<div class="ch"><h2>Books to learn from</h2><span>Where the quiz answers come from</span></div><div class="topics sm">${Object.keys(IBOOKS).map(k => `<button type="button" data-x="ibTab" data-t="${esc(k)}" class="${k === IBTAB ? 'on' : ''}">${esc(k)}</button>`).join('')}</div>
+ <div class="iblist">${IBOOKS[IBTAB].map(b => `<div class="ib" style="--h:${hue(b[0])}"><i>${esc(initials(b[0]))}</i><div><b>${esc(b[0])}</b><small>${esc(b[1])}</small><p>${esc(b[2])}</p><div class="row">${b[3] ? `<a class="btn sm" href="${esc(b[3])}" target="_blank" rel="noopener">${icon('ext')} Read online</a>` : ''}<button type="button" class="btn sm" data-x="ibFind" data-q="${esc(b[0].replace(/\s*\(.*\)/, ''))}">Find in Library</button></div></div></div>`).join('')}</div>`;
+}
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-x=ibTab],[data-x=ibFind]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation();
+ if (b.dataset.x === 'ibTab') { IBTAB = b.dataset.t; ibCard(); return; }
+ location.hash = '#library'; setTimeout(() => { const f = $('#libFind'); if (f) f.hidden = false; const q = $('#libQ'); if (q) { q.value = b.dataset.q; try { libSearch(b.dataset.q); } catch (er) {} } }, 250);
+}, true);
+var _ld52 = loadDeen; loadDeen = function () { const r = _ld52.apply(this, arguments); try { iqCard(); ibCard(); } catch (e) { console.error('iq', e); } return r; };
+/* Today: the two daily quizzes count toward today's progress */
+function quizDoneToday() { const D = S.days[todayKey()] || {}, h = (D.quiz || []).filter(v => v != null).length >= QN, i = (D.iq || []).filter(v => v != null).length >= IQN; return [h, i]; }
+var _rt52 = renderToday;
+renderToday = function () {
+ const r = _rt52.apply(this, arguments);
+ try {
+  if (sel === todayKey()) { const D = day(sel), q = quizDoneToday(), all = D.tasks.length + 2, dn = D.tasks.filter(t => t.done).length + q.filter(Boolean).length; $('#tcount').textContent = dn + ' of ' + all + ' done'; $('#tcount').title = 'Includes the daily health quiz and the Islamic quiz'; $('#tprog').style.width = (dn / all * 100) + '%'; }
+  contCard($('#tdCont'), true);
+ } catch (e) { console.error('today52', e); }
+ return r;
+};
+/* Level: everything you do counts */
+var _dx52 = dayXP;
+dayXP = function (D) {
+ let x = _dx52(D); if (!D) return x;
+ x += (D.quiz || []).filter(v => v != null).length;
+ x += (D.iq || []).filter(v => v === 1).length * 5 + (D.iq || []).filter(v => v != null).length;
+ x += Math.min(5, (D.spend || []).length);
+ const k = dKey38(D);
+ if (k) {
+  const rl = (S.settings.readLog || {})[k]; if (rl) x += Math.min(40, Math.floor((+rl.p || 0) / 5) * 2 + Math.floor((+rl.m || 0) / 15) * 2);
+  mssL().forEach(m => (m.log || []).forEach(l => { if (l.d === k) x += 5 + Math.min(10, Math.floor((+l.w || 0) / 100)); }));
+  (S.settings.research || []).forEach(r => { if (r.doneOn === k) x += 10; });
+ }
+ return x;
+};
+/* Continue where you left off */
+function contItems() {
+ const out = [], tk = todayKey();
+ const bk = shelfL().filter(b => b.st === 'reading').sort((a, b) => (b.last || 0) - (a.last || 0))[0];
+ if (bk) out.push({k:'book', c:'#d4a24a', ic:'book', lab:'Continue reading', t:bk.t, sub:bk.pg && bk.pages ? 'Page ' + bk.pg + ' of ' + bk.pages : bk.pct ? bk.pct + '% read' : (bk.a || 'Pick up where you stopped'), pct:bk.pct || 0, act:`data-x="bkGo" data-id="${bk.id}"`});
+ const ms = mssL().filter(m => MSTAGES.indexOf(m.stage) < 5).sort((a, b) => ((b.log || []).slice(-1)[0] || {d:''}).d.localeCompare(((a.log || []).slice(-1)[0] || {d:''}).d) || (a.due || '9').localeCompare(b.due || '9'))[0];
+ if (ms) out.push({k:'ms', c:'#7a5af0', ic:'edit', lab:'Continue writing', t:ms.title, sub:ms.next ? 'Next: ' + ms.next : (ms.stage || 'Idea') + (ms.due ? ', due ' + niceDay(ms.due) : ''), pct:mPct(ms), act:`data-x="contGo" data-t="m" data-id="${ms.id}"`});
+ const cs = coursesL(), todayIt = [], soon = [];
+ cs.forEach(c => (c.items || []).forEach(i => { if (i.done || !i.due) return; if (i.due === tk) todayIt.push([c, i]); else if (i.due > tk && i.due <= addDays(tk, 7)) soon.push([c, i]); }));
+ const meets = cs.filter(c => parseMeetDays(c.meets || '').includes(new Date().getDay()));
+ if (todayIt.length || meets.length) { const [c, i] = todayIt[0] || [meets[0], null]; out.push({k:'class', c:'#1fb5a8', ic:'cap', lab:'Classes today', t:i ? (c.code ? c.code + ': ' : '') + i.t : (c.code || c.title) + (c.meets ? ' \u00b7 ' + c.meets : ''), sub:[todayIt.length > 1 ? todayIt.length + ' things due today' : i ? ity(i.type)[1] + (i.time ? ' at ' + fmtT(toMin(i.time)) : '') : 'Class meets today', meets.length > 1 ? meets.length + ' classes meet today' : ''].filter(Boolean).join(' \u00b7 '), act:`data-x="contGo" data-t="c" data-id="${c.id}"`}); }
+ else if (soon.length) { soon.sort((a, b) => a[1].due.localeCompare(b[1].due)); const [c, i] = soon[0]; out.push({k:'class', c:'#1fb5a8', ic:'cap', lab:'Coming up in class', t:(c.code ? c.code + ': ' : '') + i.t, sub:ity(i.type)[1] + ', due ' + niceDay(i.due), act:`data-x="contGo" data-t="c" data-id="${c.id}"`}); }
+ const rs = (S.settings.research || []).filter(r => r.due && r.due >= tk && !/accepted|submitted|published|done|declined|rejected/i.test(r.status || '')).sort((a, b) => a.due.localeCompare(b.due))[0];
+ if (rs) out.push({k:'res', c:'#c2410c', ic:'flag', lab:'Next deadline', t:rs.title, sub:(rs.status || '') + ', due ' + niceDay(rs.due), act:`data-x="contRes"`});
+ return out;
+}
+function contCard(el, compact) {
+ if (!el) return; const L = contItems();
+ if (compact && sel !== todayKey()) { el.hidden = true; return; }
+ el.hidden = !L.length && compact;
+ const svgs = {book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>', edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>', cap:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>', flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>'};
+ el.innerHTML = `<div class="ch"><h2>Continue</h2><span>Pick up where you left off</span></div>${L.length ? `<div class="contl">${L.map(x => `<button type="button" class="cont" ${x.act} style="--c:${x.c}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${svgs[x.ic]}</svg></i><span class="ct"><small>${esc(x.lab)}</small><b>${esc(x.t)}</b><em>${esc(x.sub || '')}</em>${x.pct != null ? `<u><s style="width:${Math.max(3, Math.min(100, x.pct))}%"></s></u>` : ''}</span><span class="cgo" aria-hidden="true">\u203a</span></button>`).join('')}</div>` : '<p class="empty">Start a book, a manuscript or a course and it will show here.</p>'}`;
+}
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-x=contGo],[data-x=contRes]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation();
+ if (b.dataset.x === 'contRes') { location.hash = '#today'; setTimeout(() => { const r = $('#rlist'); if (r) r.scrollIntoView({block:'center', behavior:'smooth'}); }, 200); return; }
+ const go = () => { if (b.dataset.t === 'm') { STU.tab = 'mss'; STU.open = 'm:' + b.dataset.id; } else { STU.tab = 'courses'; STU.open = 'c:' + b.dataset.id; STU.ctab = 'schedule'; } renderStudies(); scrollTo({top:0}); };
+ if (page !== 'studies') { location.hash = '#studies'; setTimeout(go, 150); } else go();
+}, true);
+var _rs52 = renderStudies;
+renderStudies = function () { const r = _rs52.apply(this, arguments); try { contCard($('#stCont'), false); typingCard(); } catch (e) { console.error('studies52', e); } return r; };
+/* Community: groups and people on one page */
+var _rc52 = renderCircles;
+renderCircles = function () { const r = _rc52.apply(this, arguments); try { const g = CIRC.list.filter(c => !c.dm).length; $('#grpCount').textContent = fuser && g ? g + ' group' + (g === 1 ? '' : 's') : ''; } catch (e) {} return r; };
+var _rp52 = renderPeople;
+renderPeople = function () { const r = _rp52.apply(this, arguments); try { const n = peopleL().length; $('#pplCount').textContent = n ? n + ' ' + (n === 1 ? 'person' : 'people') : ''; } catch (e) {} return r; };
+addEventListener('hashchange', () => { if (location.hash === '#people') { history.replaceState(null, '', location.pathname + location.search + '#circles'); route(); setTimeout(() => { try { renderPeople(); const s = $('#pplSec'); if (s) s.scrollIntoView({block:'start', behavior:'smooth'}); } catch (e) {} }, 120); } else if (location.hash === '#circles') setTimeout(() => { try { renderPeople(); } catch (e) {} }, 60); });
+if (location.hash === '#people') { history.replaceState(null, '', location.pathname + location.search + '#circles'); setTimeout(() => { route(); renderPeople(); }, 0); }
+var _na52 = newAll; newAll = function () { const r = _na52.apply(this, arguments); try { if (page === 'circles') renderPeople(); if (page === 'studies') contCard($('#stCont'), false); } catch (e) {} return r; };
+/* ---------- Course reader: keep table rows, and let the app (not the AI) turn written dates into real dates ---------- */
+fileText = async function (f) {
+ const n = f.name.toLowerCase();
+ if (/\.pdf$/.test(n) || f.type === 'application/pdf') {
+  const lib = await needPDF(); const doc = await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise; let t = '';
+  for (let p = 1; p <= Math.min(doc.numPages, 60); p++) {
+   const pg = await doc.getPage(p), tc = await pg.getTextContent();
+   const it = tc.items.filter(x => x.str && x.str.trim()).map(x => ({s:x.str, x:x.transform[4], y:x.transform[5], w:x.width || 0, h:Math.abs(x.transform[3]) || 10}));
+   it.sort((a, b) => b.y - a.y || a.x - b.x);
+   const lines = []; it.forEach(x => { const L = lines[lines.length - 1]; if (L && Math.abs(L.y - x.y) <= Math.max(2.5, x.h * 0.35)) L.a.push(x); else lines.push({y:x.y, a:[x]}); });
+   lines.forEach(L => { L.a.sort((a, b) => a.x - b.x); let s = '', end = null; L.a.forEach(x => { if (end != null) { const gap = x.x - end; s += gap > Math.max(12, x.h * 1.2) ? ' | ' : gap > 1 ? ' ' : ''; } s += x.s; end = x.x + x.w; }); t += s.trim() + '\n'; });
+   t += '\n';
+  }
+  try { doc.destroy(); } catch (e) {} return t;
+ }
+ if (/\.docx$/.test(n)) {
+  if (!window.mammoth) await loadScript('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js');
+  const r = await window.mammoth.convertToHtml({arrayBuffer:await f.arrayBuffer()});
+  const d = document.createElement('div'); d.innerHTML = r.value || '';
+  d.querySelectorAll('tr').forEach(tr => { tr.textContent = [...tr.children].map(td => td.textContent.trim()).join(' | ') + '\n'; });
+  d.querySelectorAll('p,li,h1,h2,h3,h4').forEach(p => p.append('\n'));
+  return d.textContent;
+ }
+ return await f.text();
+};
+const WD52 = {sun:0, mon:1, tue:2, wed:3, thu:4, fri:5, sat:6};
+function parseMeetDays(s) {
+ s = String(s || ''); const out = new Set(), T = {m:1, mo:1, mon:1, t:2, tu:2, tue:2, tues:2, w:3, we:3, wed:3, r:4, th:4, thu:4, thur:4, thurs:4, f:5, fr:5, fri:5, sa:6, sat:6, su:0, sun:0, u:0};
+ s.replace(/\d{1,2}(:\d\d)?\s*(am|pm)?/gi, ' ').split(/[\s\/,&+\-]+|\band\b/i).forEach(tok => {
+  const w = tok.toLowerCase().replace(/days?$|s$/, '').replace(/[^a-z]/g, ''); if (!w) return;
+  if (T[w] != null && (w.length > 1 || /^[MTWRF]$/.test(tok))) { out.add(T[w]); return; }
+  const full = w.slice(0, 3); if (w.length >= 3 && WD52[full] != null) { out.add(WD52[full]); return; }
+  if (/^(M|T|W|R|F|Th|Tu|Sa|Su){2,5}$/.test(tok)) { let k = 0; while (k < tok.length) { const two = tok.slice(k, k + 2); if (['Th', 'Tu', 'Sa', 'Su'].includes(two)) { out.add(T[two.toLowerCase()]); k += 2; } else { out.add(T[tok[k].toLowerCase()]); k++; } } }
+ });
+ return [...out].sort();
+}
+const MON52 = {jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, sept:8, oct:9, nov:10, dec:11};
+function parseDateText(txt, ctx) {
+ txt = String(txt || '').toLowerCase(); if (!txt) return '';
+ let m = txt.match(/\b(20\d\d)-(\d\d)-(\d\d)\b/); if (m) return m[0];
+ let mo = null, d = null, y = null;
+ m = txt.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(20\d\d))?/);
+ if (m) { mo = MON52[m[1]]; d = +m[2]; y = m[3] ? +m[3] : null; }
+ if (mo == null) { m = txt.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?(?:,?\s*(20\d\d))?/); if (m) { d = +m[1]; mo = MON52[m[2]]; y = m[3] ? +m[3] : null; } }
+ if (mo == null) { m = txt.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/); if (m && +m[1] <= 12) { mo = +m[1] - 1; d = +m[2]; y = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : null; } }
+ if (mo == null || !d || d > 31) return '';
+ const ref = ctx.start ? fromKey(ctx.start) : fromKey(todayKey());
+ if (!y) { let best = null; [ref.getFullYear() - 1, ref.getFullYear(), ref.getFullYear() + 1].forEach(yy => { const c = new Date(yy, mo, d), diff = Math.abs(c - ref - 60 * 864e5); if (!best || diff < best[1]) best = [yy, diff]; }); y = best[0]; }
+ const dt = new Date(y, mo, d); return dt.getMonth() === mo ? key(dt) : '';
+}
+function weekStartOf(ctx, n) { if (!ctx.start) return null; const s = fromKey(ctx.start), mon = new Date(s); mon.setDate(s.getDate() - ((s.getDay() + 6) % 7)); mon.setDate(mon.getDate() + (n - 1) * 7); return mon; }
+function resolveItemDates(items, ctx) {
+ let est = 0, off = 0;
+ const lo = ctx.start ? addDays(ctx.start, -21) : null, hi = ctx.start ? addDays(ctx.start, 200) : null;
+ items.forEach(i => {
+  const txt = i.dt || '', fromTxt = parseDateText(txt, ctx);
+  let due = fromTxt, how = fromTxt ? 'text' : '';
+  if (!due && i.week && ctx.start) {
+   const mon = weekStartOf(ctx, i.week), wdTxt = ((i.wday || '') + ' ' + txt).toLowerCase().match(/\b(sun|mon|tue|wed|thu|fri|sat)/);
+   let wd = wdTxt ? WD52[wdTxt[1]] : null; if (wd == null && ctx.meet.length) wd = ctx.meet[0];
+   if (mon && wd != null) { const d = new Date(mon); d.setDate(mon.getDate() + ((wd + 6) % 7)); due = key(d); how = wdTxt ? 'week' : 'guess'; }
+  }
+  if (!due && i.due) { due = i.due; how = 'ai'; }
+  if (due && lo && (due < lo || due > hi)) { i.chk = true; off++; }
+  if (how === 'guess' || how === 'ai') { i.chk = true; est++; }
+  i.due = due || '';
+ });
+ return {est, off};
+}
+AI_COURSE_SYS = 'You read a university course syllabus or schedule and list what is in it as json for a student planner. Return only one json object, no prose. Rules: Use the exact names and titles from the text. List every class session topic, reading, assignment, quiz, exam, presentation and project that the text names, each once. For every item copy the date or timing exactly as written in the syllabus into "date_text" (for example "Tue, Jan 27", "1/27", "Week 3", "Week 9 Thursday", "Finals week"); give "week" as a number and "weekday" when the text says them. Do not convert or calculate dates yourself, the app does that; leave "due" empty unless the text gives a full date with year. Tables are written with " | " between cells: read each row as one line of the schedule, and use the column headings to know which cell is the date. Never invent items, dates or weights that are not in the text.';
+AI_COURSE_SCHEMA = '{"course":{"code":"","title":"","instructor":"","meets":"","room":"","link":"","first_day":""},"weeks":[{"n":1,"date_text":"","topic":""}],"items":[{"title":"","type":"class|reading|assignment|quiz|exam|presentation|project|activity|other","date_text":"","week":1,"weekday":"","due":"","time":"HH:MM","weight":10,"notes":""}]}';
+aiBuild = async function (f) {
+ if (STU.busy) return;
+ const out = $('#stAiOut'), say = (h, cls) => { if (out) out.innerHTML = `<p class="${cls || 'loading'}">${h}</p>`; };
+ const apiKey = await aiKey();
+ if (!apiKey) { say('Add your free Groq key in Settings, AI assistant, first. The assistant uses it to read the syllabus.', 'err'); return; }
+ STU.busy = true; $('#stAiGo').disabled = true;
+ const done = () => { STU.busy = false; const g = $('#stAiGo'); if (g) g.disabled = false; };
+ try {
+  let text = String(f.elements.txt.value || '');
+  const files = [...(($('#stFiles') || {}).files || [])];
+  for (const fl of files) { say('Reading ' + esc(fl.name)); try { text += '\n\n' + await fileText(fl); } catch (e) { say('Could not read ' + esc(fl.name) + '. Try a PDF with selectable text, a Word file, or paste the text.', 'err'); done(); return; } }
+  text = text.replace(/[ \t]+/g, ' ').replace(/\n\s*\n\s*\n+/g, '\n\n').trim();
+  if (text.length < 80) { say(files.length ? 'This file has almost no readable text. It may be a scanned image: paste the text instead.' : 'Add the syllabus first: choose a file or paste the text.', 'err'); done(); return; }
+  const sem = f.elements.sem.value.trim() || curSem(); let start = f.elements.start.value;
+  if (start) { S.settings.semStart = start; touch('settings'); }
+  const ctx = {start:start || S.settings.semStart || '', meet:[]};
+  const cal = ctx.start ? Array.from({length:16}, (_, k) => { const m = weekStartOf(ctx, k + 1); return 'Week ' + (k + 1) + ' starts Monday ' + key(m); }).join('; ') : '';
+  const head = text.slice(0, 1500), parts = splitText(text.slice(0, 80000), 12000), res = {course:{}, weeks:[], items:[]};
+  for (let k = 0; k < parts.length; k++) {
+   say(parts.length > 1 ? `The assistant is reading part ${k + 1} of ${parts.length}` : 'The assistant is reading the syllabus');
+   const o = await aiJSON(AI_COURSE_SYS, `Semester: ${sem}. First day of classes: ${ctx.start || 'not given'}.${cal ? ' Calendar for reference: ' + cal + '.' : ''}\nReturn json in exactly this shape: ${AI_COURSE_SCHEMA}\n${k ? 'COURSE HEADER (context only, do not list items from it):\n' + head + '\n\nThis is part ' + (k + 1) + ' of the same syllabus; list only what this part contains.\n' : ''}SYLLABUS TEXT:\n${parts[k]}`, apiKey);
+   const co = o.course || {}; Object.keys(co).forEach(x => { if (co[x] && !res.course[x]) res.course[x] = String(co[x]).slice(0, 160); });
+   (Array.isArray(o.weeks) ? o.weeks : []).forEach(w => { const n = parseInt(w.n, 10); if (!isNaN(n) && !res.weeks.some(x => x.n === n)) res.weeks.push({n, dt:String(w.date_text || w.start || ''), topic:String(w.topic || '').slice(0, 240)}); });
+   (Array.isArray(o.items) ? o.items : []).forEach(i => { const t = String(i.title || '').trim().slice(0, 200); if (!t) return; res.items.push({id:uid(), t, type:ITYPES.some(y => y[0] === i.type) ? i.type : 'other', dt:String(i.date_text || '').slice(0, 80), wday:String(i.weekday || ''), due:/^\d{4}-\d\d-\d\d$/.test(i.due || '') ? i.due : '', time:/^\d\d:\d\d$/.test(i.time || '') ? i.time : '', week:i.week != null && !isNaN(parseInt(i.week, 10)) ? parseInt(i.week, 10) : null, weight:i.weight != null && !isNaN(parseFloat(i.weight)) ? parseFloat(i.weight) : null, notes:String(i.notes || '').slice(0, 300), done:false}); });
+  }
+  if (!ctx.start) { const fd = parseDateText(res.course.first_day, {start:''}); if (fd) { ctx.start = fd; } }
+  ctx.meet = parseMeetDays(res.course.meets);
+  res.weeks.forEach(w => { w.start = parseDateText(w.dt, ctx) || (ctx.start ? key(weekStartOf(ctx, w.n)) : ''); delete w.dt; });
+  const chk = resolveItemDates(res.items, ctx);
+  const seen = new Set(); res.items = res.items.filter(i => { const k2 = i.t.toLowerCase() + '|' + i.due; if (seen.has(k2)) return false; seen.add(k2); return true; });
+  res.items.sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (a.time || '').localeCompare(b.time || ''));
+  res.items.forEach(i => { if (i.dt && !i.notes) i.notes = 'Syllabus says: ' + i.dt; delete i.dt; delete i.wday; });
+  STU.draft = {...res, sem, cid:f.dataset.c};
+  const gr = res.items.filter(i => GRADED.includes(i.type)), nodate = res.items.filter(i => !i.due).length, nchk = res.items.filter(i => i.chk).length;
+  out.innerHTML = `<div class="aiprev"><b>${esc(res.course.code || '')} ${esc(res.course.title || 'Course')}</b><span>${esc([res.course.instructor, res.course.meets].filter(Boolean).join(' \u00b7 '))}</span><div class="ststats"><div><b>${res.weeks.length}</b><span>weeks</span></div><div><b>${res.items.length}</b><span>items</span></div><div><b>${gr.length}</b><span>graded</span></div></div>${!ctx.start ? '<p class="note" style="margin:0">Add the first day of classes above so weeks can be turned into dates, then read it again.</p>' : ''}${nchk ? `<p class="note" style="margin:0">${nchk} date${nchk > 1 ? 's were' : ' was'} worked out from a week number or look outside the semester. They are marked "check".</p>` : ''}${nodate ? `<p class="note" style="margin:0">${nodate} item${nodate > 1 ? 's have' : ' has'} no date in the syllabus.</p>` : ''}<div class="aiitems">${res.items.slice(0, 60).map(i => `<div class="${i.chk ? 'chk' : ''}"><em class="ity" style="--h:${ity(i.type)[2]}">${ity(i.type)[1]}</em><span>${esc(clip(i.t, 70))}</span><small>${esc(i.due ? niceDay(i.due) : 'no date')}${i.weight ? ' \u00b7 ' + i.weight + '%' : ''}${i.chk ? ' \u00b7 check' : ''}</small></div>`).join('')}${res.items.length > 60 ? `<small>and ${res.items.length - 60} more</small>` : ''}</div><div class="row" style="gap:8px;margin-top:10px"><button type="button" class="btn p" data-x="stAiSave">Save course</button></div></div>`;
+  setTimeout(() => { const pv = out.querySelector('.aiprev'); if (pv) pv.scrollIntoView({block:'start', behavior:'smooth'}); }, 50);
+ } catch (e) {
+  console.error(e); const s = e.status; say(s === 401 ? 'Groq did not accept the key. Check it in Settings, AI assistant.' : s === 429 ? 'The free Groq limit is used up for now. Wait a minute and try again.' : s === 413 ? 'The syllabus was too long for one request. Paste only the schedule and assignments part.' : 'The assistant could not read this syllabus right now. Try again, or paste just the schedule.', 'err');
+ }
+ done();
+};
+
 var _ddEnc40 = docData; docData = function (id) { return fsEnc(_ddEnc40(id)); };
 /* save your place at once when the app is closed, refreshed or hidden */
 (() => { const now = () => { try { if (RD.b) { clearTimeout(RD.sv); touch('settings'); } } catch (e) {} }; addEventListener('pagehide', now); document.addEventListener('visibilitychange', () => { if (document.hidden) now(); }); })();
