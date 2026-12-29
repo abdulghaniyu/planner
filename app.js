@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '53';
+ var BUILD = '54';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  try { for (var i = 0; i < sessionStorage.length; i++) { if (/^firebase:pendingRedirect|^authRedirect$/.test(sessionStorage.key(i) || '')) return; } } catch (e) {}
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
@@ -1121,7 +1121,7 @@ async function loadPapers(force) {
  try { await feedUpdate(k, force); PAP[k] = feedList(k); if (k === ptopic) renderPapers(); }
  catch (e) { if (k === ptopic) { if (PAP[k].length) renderPapers('Could not check for new papers. Showing what you have.'); else $('#papers').innerHTML = '<p class="err">Could not load research right now. Check your connection.</p>'; } }
 }
-const paperRow = (p, saveKind) => {
+var paperRow = (p, saveKind) => {
  const saved = S.settings.list.some(x => x.id === 'p' + p.id);
  const isNew = itemNew(p);
  return `<div class="pp"><span class="pth" style="--h:${hue(p.j || p.t)}" aria-hidden="true">${esc(initials(p.j || p.t))}</span><div><a class="t" href="${esc(httpsOnly(p.url))}" target="_blank" rel="noopener">${esc(p.t)}</a><div class="m">${[clip(p.au, 70), p.j, p.d].filter(Boolean).map(esc).join(' · ')}</div><div class="bd">${isNew ? '<span class="bdg nw">New</span>' : ''}${p.oa ? '<span class="bdg oa">Free full text</span>' : ''}${p.rv ? '<span class="bdg">Review</span>' : ''}${p.pr ? '<span class="bdg pr">Preprint, not yet peer reviewed</span>' : ''}</div></div><div class="ppa"><button class="ic" data-x="pShare" data-id="${esc(p.id)}" aria-label="Share" style="color:var(--mute)">${icon('share')}</button><button class="ic" data-act="savePaper" data-id="${esc(p.id)}" aria-label="${saved ? 'Saved' : 'Save'}" style="color:${saved ? 'var(--acc)' : 'var(--mute)'}">${saved ? '&#9733;' : '&#9734;'}</button></div><button class="ic xs" data-act="feedDel" data-id="${esc(p.id)}" aria-label="Remove">&times;</button></div>`;
@@ -1180,7 +1180,7 @@ function renderBookList() {
 function renderList() {
  const L = S.settings.list;
  $('#listCount').textContent = L.length ? L.filter(x => !x.done).length + ' to go' : '';
- const kind = k => ({paper:'Paper', book:'Book', anime:'Anime'})[k] || 'Item';
+ const kind = k => ({paper:'Paper', book:'Book', anime:'Anime', opp:'Opportunity'})[k] || 'Item';
  $('#mylist').innerHTML = L.length ? L.map(x => `<div class="li ${x.done ? 'done' : ''}">${x.img ? `<img src="${esc(httpsOnly(x.img))}" alt="" loading="lazy">` : ''}<div><b>${esc(x.title)}</b><span>${kind(x.kind)}${x.sub ? ', ' + esc(clip(x.sub, 60)) : ''}</span></div><a class="ic" href="${esc(httpsOnly(x.url))}" target="_blank" rel="noopener" aria-label="Open">&#8599;</a><button class="ic" data-act="listDone" data-id="${esc(x.id)}" aria-label="${x.done ? 'Mark not finished' : 'Mark finished'}">${x.done ? '&#8634;' : '&#10003;'}</button><button class="ic" data-act="listDel" data-id="${esc(x.id)}" aria-label="Remove">&times;</button></div>`).join('') : '<p class="empty">Star papers and save books to keep them here.</p>';
 }
 
@@ -4690,9 +4690,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'53', date:'2026-12-29'};
+var APPV = {n:'54', date:'2026-12-29'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'PhD students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['53', 'Applications tracker in Studies with steps, documents and a log; 10 Islamic questions a day; new Studies layout; live opportunities searched every day with New badges; research marked new since your last visit'], ['52', 'Typing and writing moved to Studies with a Continue card; the 10-question health quiz moved to Library; sources with links for every fact and answer; an Islamic knowledge quiz and recommended books in Deen; groups and people on one Community page; a more careful course reader; more of what you do counts toward your level'], ['51', 'Saving now sends only what changed and merges changes from your other devices, so one device can no longer erase another device\'s bills, tasks or pipeline; bills found in your spending can be added back'], ['50', '10 picture styles for everything you share, with a style matched to each kind of content and a new suggestion each day'], ['49', 'Your data can no longer be replaced by an empty copy when you sign in; Restore from file merges instead of overwriting; add tasks from the Tasks card; a new day track for time blocks'], ['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['54', 'Dissertation tracker in Studies with every Rackham and School of Nursing step in order; typing and writing has its own Studies tab; reading stats first in Library; save opportunities with the star; research now searches PubMed, Europe PMC and OpenAlex with abstracts and filters.'], ['53', 'Applications tracker in Studies with steps, documents and a log; 10 Islamic questions a day; new Studies layout; live opportunities searched every day with New badges; research marked new since your last visit'], ['52', 'Typing and writing moved to Studies with a Continue card; the 10-question health quiz moved to Library; sources with links for every fact and answer; an Islamic knowledge quiz and recommended books in Deen; groups and people on one Community page; a more careful course reader; more of what you do counts toward your level'], ['51', 'Saving now sends only what changed and merges changes from your other devices, so one device can no longer erase another device\'s bills, tasks or pipeline; bills found in your spending can be added back'], ['50', '10 picture styles for everything you share, with a style matched to each kind of content and a new suggestion each day'], ['49', 'Your data can no longer be replaced by an empty copy when you sign in; Restore from file merges instead of overwriting; add tasks from the Tasks card; a new day track for time blocks'], ['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 var WHATS = [['Library and reader:', 'highlight in four colours, add notes and bookmarks, and jump through the contents. Your place, highlights and notes follow you to every device.'], ['Typing and writing:', 'type real research abstracts or your own papers, see your speed and accuracy, and write short summaries.'], ['Today:', 'time blocks, prayer times, habits and points that grow your baobab tree.'], ['Studies:', 'courses and manuscripts with their deadlines in one place.'], ['Community:', 'chats and groups with friends and family, with message alerts.']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
@@ -6995,7 +6995,7 @@ async function drawItem(k, p) {
 /* ---------- verse with recitation (video) ---------- */
 const MATROOD = 'ar.abdullahalmatrood';
 var MUXP = null;
-function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '53'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
+function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '54'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
 function vvPainter(base, total) {
  const vc = document.createElement('canvas'); vc.width = base.width; vc.height = base.height; const vx = vc.getContext('2d');
  const paint = t => { vx.drawImage(base, 0, 0); const p = Math.min(1, t / total), bw = vc.width - 160; vx.fillStyle = 'rgba(255,255,255,.15)'; rrect(vx, 80, vc.height - 26, bw, 6, 3); vx.fill(); vx.fillStyle = '#e6c27a'; rrect(vx, 80, vc.height - 26, Math.max(6, bw * p), 6, 3); vx.fill(); vx.textAlign = 'right'; vx.fillStyle = 'rgba(255,255,255,.75)'; vx.font = `600 24px ${GL.sans}`; vx.fillText('Recited by Abdullah al-Matrood', vc.width - 80, vc.height - 50); vx.textAlign = 'left'; };
@@ -7947,6 +7947,227 @@ window.addEventListener('click', e => {
 document.addEventListener('change', e => { if (e.target.id === 'opSort') { OPF.sort = e.target.value; renderOpLive(); } });
 var _ot53 = openTab;
 openTab = function (t) { const r = _ot53.apply(this, arguments); try { exVisit(); if (t === 'opps') loadOpLive(false); exBadges(); } catch (e) { console.error('op', e); } return r; };
+
+/* ===================== v54: Dissertation tracker, Studies tabs ===================== */
+const DS_U = 'https://nursing.umich.edu/sites/default/files/content/page/info/doc/phdhandbook_2025_2026.final_.pdf', DS_R4 = 'https://rackham.umich.edu/policy/section4/', DS_RC = 'https://rackham.umich.edu/navigating-your-degree/completing-doctoral-degree-requirements/';
+const dsU = p => ['UMSN PhD Handbook 2025\u201326, p. ' + p, DS_U], dsR = s => ['Rackham Academic Policies, ' + s, DS_R4], dsRC = ['Rackham: Completing the Doctoral Degree Requirements', DS_RC];
+const DS_PH = [['y1', 'Year 1: foundations'], ['y2', 'Year 2: focus and candidacy'], ['cand', 'Candidacy and research'], ['def', 'The defense'], ['post', 'After the defense and graduation'], ['ann', 'Every year and every term']];
+/* [id, phase, title, details, when on 3-year plan, when on 4-year plan, source] */
+const DS_UM = [
+ ['adm', 'y1', 'Admitted; primary research mentor assigned', 'The PhD Program Director and Admissions Committee assign a primary faculty research mentor at admission.', 'F1', 'F1', dsU('25')],
+ ['y1f', 'y1', 'Year 1 Fall courses', 'HS 888 Research Methods I (3), HS 851 Statistics I (4), NURS 880 Theory (3), NURS 856 Seminar I (1); NURS 803 Research Ethics (1) in fall 2025 only.', 'F1', 'F1', dsU('31')],
+ ['idp1', 'y1', 'Individualized Development Plan and Mentoring Plan', 'Write both with your mentor (Rackham MORE workshop). Due to the PhD office by the end of fall semester of Year 1.', 'endF1', 'endF1', dsU('26')],
+ ['peerrs', 'y1', 'PEERRS human subjects training', 'Complete all PEERRS human subjects modules and pass the tests in Year 1; keep the certification current throughout the program.', 'W1', 'W1', dsU('32\u201333')],
+ ['y1w', 'y1', 'Year 1 Winter courses', '3-year plan: HS 889 Research Methods II (3), HS 852 Statistics II (4), NURS 804 Literature Synthesis (3), NURS 857 Seminar II (1). 4-year plan: NURS 804, HS 852, NURS 857 and a tailored elective.', 'W1', 'W1', dsU('31\u201332')],
+ ['y1s', 'y1', 'Year 1 Spring/Summer', 'NURS 805 Grant Writing (2); NURS 803 Research Ethics (1, summer from 2026); NURS 595 Clinical Scholarship Praxis I (3) only for BSN-PhD students with under 6 months of practice; a tailored elective.', 'S1', 'S1', dsU('31')],
+ ['grant', 'y1', 'Submit an NRSA or other grant application', 'Expected in Year 1 or Year 2. NURS 805 prepares you for it.', 'S1', 'S1', dsU('23, 28')],
+ ['comstart', 'y1', 'Start assembling your dissertation committee', 'Begin by the end of Year 1 or early in Year 2.', 'S1', 'S1', dsU('36')],
+ ['y2f', 'y2', 'Year 2 Fall courses', '3-year plan: NURS 806 Publications (2), NURS 890 Substantive Research Focus I (3), a tailored elective. 4-year plan: NURS 806 and two tailored electives.', 'F2', 'F2', dsU('31\u201332')],
+ ['idp2', 'y2', 'IDP update', 'In Year 2 and later the IDP is due to the PhD office by October 15; the Mentoring Plan is reviewed in the fall.', 'F2', 'F2', dsU('26')],
+ ['comnom', 'y2', 'Dissertation committee nominated', 'Due by the end of Fall Year 2. UMSN: at least 4 members, 3 Graduate Faculty, 2 from the School of Nursing; a sole Chair or two Co-Chairs, with the Chair or one Co-Chair from UMSN Graduate Faculty; a cognate member who is not a nurse, holds at least a 0.50 appointment in a Rackham PhD program and has no UMSN appointment. Rackham: the cognate member cannot chair.', 'endF2', 'endF2', dsU('36\u201337')],
+ ['rcr', 'y2', 'Responsible conduct of research training', 'Rackham requires it before candidacy: at least eight face-to-face hours involving more than one faculty member. The graduate chair certifies completion.', 'W2', 'W2', dsR('4.2')],
+ ['elect', 'y2', 'Tailored electives and cognate credits', 'Tailored electives: at least 9 credits, including at least 3 analytic and 3 substantive; 4 of the 9 count toward cognates (the handbook also states 9 cognate credits with 3 analytic, so confirm with the PhD office). Rackham: at least 3 cognate credits with B- or better before the final dissertation term.', 'S2', 'S2', [dsU('25, 31\u201332'), dsR('4.1')]],
+ ['y2w', 'y2', 'Year 2 Winter courses', '3-year plan: NURS 990 Preliminary Exam Preparation (1), NURS 891 Substantive Research Focus II (3), a tailored elective. 4-year plan: HS 889, NURS 990, NURS 890 and a tailored elective. Take NURS 990 in the term of the candidacy exam.', 'W2', 'W2', dsU('31\u201332, 39')],
+ ['exsched', 'y2', 'Schedule the candidacy exam', 'Reserve a room at least 3 weeks ahead (UMSN-ClassroomRequests@med.umich.edu), notify the PhD Program Office, and book at least 1 hour 30 minutes with the committee. The committee gives you 3\u20134 questions three weeks before the exam.', 'W2', 'W2', dsU('39\u201342')],
+ ['exam', 'y2', 'Preliminary/candidacy oral exam', '40-minute presentation, then 20 minutes of questions, in a closed session with the committee and the PhD Program Director or a representative. Practice sessions with the committee or UMSN affiliates are not allowed. The committee deliberates for 30 minutes. Two failed attempts lead to dismissal. Timing: end of Winter Term of Year 2, before the end of May.', 'endW2', 'endW2', dsU('39\u201342')],
+ ['cand', 'y2', 'Advance to candidacy', 'Rackham: bachelor\u2019s degree, GPA of at least 3.0, at least 18 graded credits in residence, preliminary exam passed, and program requirements met. The PhD Program Coordinator files the Preliminary Examination Committee Report. Deadline: within three calendar years of first enrollment.', 'endW2', 'endW2', [dsR('4.3, 4.3.1'), dsU('42, 48')]],
+ ['prop', 'y2', 'Dissertation proposal defense', 'Written proposal (purpose, significance, aims, hypotheses, theoretical framework, literature review, methods) to the committee 3 weeks before. 40 minutes of presentation, 20 minutes of questions, open session. 3-year plan: end of Winter Year 2, after the candidacy exam and not on the same day. 4-year plan: end of Fall Year 3, after NURS 891.', 'endW2', 'endF3', dsU('39\u201342')],
+ ['format', 'y2', 'Choose the dissertation format with your committee', 'Set at the proposal defense. Traditional book format, or three manuscripts: one reporting the completed research and two that may be a concept analysis, model, integrative review or methods paper, plus a synthesis chapter. You must be first author on co-authored papers and describe each contributor\u2019s role in a preface. No paper may have been published before you matriculated.', 'endW2', 'endF3', dsU('45\u201346')],
+ ['irb', 'cand', 'IRB approval before data collection', 'Human-subjects research needs IRB approval before it begins; it typically takes 3\u20136 months. Rackham will not accept a human-subjects dissertation without it.', 'S2', 'F3', [dsU('34, 37'), dsR('4.4.4')]],
+ ['n995', 'cand', 'Register for NURS 995 (8 credits) every term', 'Candidates register for 8 credits of 995 in fall and winter (part-time is not allowed) and must be enrolled in the term of the defense. Spring/summer defense: 8 credits for the full term or 4 in each half-term.', 'F3', 'F3', [dsU('28'), dsR('4.3, 4.4.2')]],
+ ['research', 'cand', 'Collect data, analyse and write', 'Work on the dissertation in the format agreed at the proposal defense, with regular meetings with your chair and committee.', 'F3', 'W3', dsU('45\u201346')],
+ ['papers', 'cand', 'Manuscripts submitted (if using the three-paper format)', 'Papers may be included once submitted, accepted or published. Previously published copyrighted material needs a signed waiver.', 'W3', 'F4', dsU('45\u201346')],
+ ['d6m', 'def', 'Six months before the pre-defense: check committee and format', 'Confirm your committee approval on Wolverine Access (submit a committee change form right away if needed; Rackham needs nominations at least six months before the defense). Review the Rackham format guidelines in the Dissertation Handbook and the formatting checklist.', '-180', '-180', [dsU('43'), dsR('4.4.3'), dsRC]],
+ ['d1m', 'def', 'One month before: set the date and book the room', 'Set the defense date with your committee and reserve a Rackham Building room (RackhamScheduling@umich.edu).', '-30', '-30', dsU('43')],
+ ['d3w', 'def', 'Three weeks before: register for the pre-defense meeting', 'Register online with Rackham OARD (defense date, place or Zoom link, committee emails) and notify the PhD Program Office.', '-21', '-21', [dsU('43'), dsRC]],
+ ['d14', 'def', 'Fourteen working days before: pre-defense, send the dissertation, apply to graduate', 'Complete the pre-defense meeting, send the dissertation and abstract to the committee (Rackham\u2019s minimum is 10 working days), apply for graduation on Wolverine Access, and complete the Survey of Earned Doctorates.', '-20', '-20', [dsU('43\u201344'), dsR('4.4.8')]],
+ ['d3', 'def', 'Three days before: evaluations in, print the report', 'Check that every committee member has submitted an evaluation (Rackham cannot authorize the defense otherwise). Print the Final Oral Examination Report after Rackham\u2019s email.', '-3', '-3', [dsU('44'), dsRC]],
+ ['defense', 'def', 'Oral defense', 'Public; in person, on Zoom or both. Graded satisfactory or unsatisfactory on the quality of the work, presentation, scholarship and your ability to defend it.', '0', '0', [dsU('44'), dsRC]],
+ ['report', 'post', 'Chair submits the Final Oral Examination Report', 'Within 48 hours of the defense and no later than your deadline.', '2', '2', dsR('4.4.9')],
+ ['revise', 'post', 'Make the committee\u2019s revisions; chair submits the Certificate of Approval', 'Send revisions to your chair. The chair submits the Certificate of Dissertation Committee Approval online.', '14', '14', [dsU('44'), dsR('4.4.9')]],
+ ['exit', 'post', 'Survey of Earned Doctorates and Rackham exit survey', 'Required for the PhD before the final submission; confirm you applied to graduate.', '14', '14', [dsRC, dsR('4.4.10')]],
+ ['submit', 'post', 'Post-defense submission to Deep Blue', 'Register for the OARD post-defense submission. Upload the final PDF and abstract (up to 550 words, 1\u20136 keywords), accept the deposit agreement, and resubmit format corrections by 5:00 p.m. on the deadline (over 90% need revisions). ProQuest is optional; request an embargo before the deadline if you need one. Submit within one year of the defense.', '21', '21', [dsU('44'), dsRC, dsR('4.4.10\u20134.4.12')]],
+ ['money', 'post', 'Clear any balance with Student Financial Services', 'Diplomas and transcripts are withheld if you owe money.', '28', '28', dsRC],
+ ['grad', 'post', 'Degree conferred and commencement', 'Degrees are conferred at the end of fall, winter and summer. UMSN holds its ceremony in late April or early May; Rackham invites PhD graduates to the University Graduate Exercises. You may walk at UMSN before finishing with the PhD Program Director\u2019s approval.', '60', '60', [dsU('71'), dsR('4.4.13')]],
+ ['annual', 'ann', 'Annual evaluation (April/May)', 'Meet your primary mentor and the PhD Program Director; submit an updated CV and progress report through Qualtrics.', 'ann', 'ann', dsU('27')],
+ ['termmeet', 'ann', 'Meet your mentor every term and revise the IDP', 'Reassess progress and update the IDP each term.', 'term', 'term', dsU('27')],
+ ['seminar', 'ann', 'Peer Seminar every term', 'Mandatory each term.', 'term', 'term', dsU('28')],
+ ['ra', 'ann', 'Research experience with your mentor', '15\u201320 hours a week during fall and winter.', 'term', 'term', dsU('22, 28')]
+];
+const DS_GEN = [['g1', 'y1', 'Finish required coursework'], ['g2', 'y2', 'Form the dissertation committee'], ['g3', 'y2', 'Pass the qualifying or candidacy exam'], ['g4', 'y2', 'Defend the dissertation proposal'], ['g5', 'cand', 'Ethics approval for the research'], ['g6', 'cand', 'Collect and analyse data'], ['g7', 'cand', 'Write the dissertation'], ['g8', 'def', 'Defend the dissertation'], ['g9', 'post', 'Submit the final dissertation'], ['g10', 'post', 'Graduate']];
+const dsOwner = () => !!(fuser && /@umich\.edu$/i.test(String(fuser.email || '').trim()));
+function dsS() { const d = S.settings.diss && typeof S.settings.diss === 'object' ? S.settings.diss : (S.settings.diss = {}); if (!d.done) d.done = {}; if (!d.custom) d.custom = []; if (!d.notes) d.notes = {}; if (!d.start) d.start = dsOwner() ? '2025-09' : ''; if (!d.track) d.track = 3; return d; }
+function dsList() {
+ const d = dsS(), base = dsOwner() ? DS_UM.map(m => ({id:m[0], ph:m[1], t:m[2], dt:m[3], w:d.track === 4 ? m[5] : m[4], src:Array.isArray(m[6][0]) ? m[6] : [m[6]]})) : DS_GEN.map(m => ({id:m[0], ph:m[1], t:m[2], dt:'', w:'', src:[]}));
+ return [...base, ...d.custom.map(c => ({id:c.id, ph:c.ph, t:c.t, dt:c.dt || '', w:c.due ? 'date:' + c.due : '', src:[], own:true}))];
+}
+function dsDefense() { const d = dsS(); if (d.defense) return d.defense; if (!d.start) return ''; const y = +d.start.slice(0, 4) + (d.track === 4 ? 4 : 3); return y + '-04-15'; }
+function dsWhen(w) {
+ const d = dsS(); if (!w) return null; const nd = k => fromKey(k).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}); if (w.startsWith('date:')) return {k:w.slice(5), lab:nd(w.slice(5))};
+ if (w === 'ann') return {lab:'Every April/May'}; if (w === 'term') return {lab:'Every term'};
+ if (/^-?\d+$/.test(w)) { const df = dsDefense(); if (!df) return {lab:(+w < 0 ? -w + ' days before the defense' : +w ? w + ' days after the defense' : 'Defense day')}; const k = addDays(df, +w); return {k, lab:(+w === 0 ? 'Defense day, ' : (+w < 0 ? 'About ' + (-w >= 30 ? Math.round(-w / 30) + ' month' + (-w >= 60 ? 's' : '') : -w + ' days') + ' before: ' : 'After: ')) + nd(k)}; }
+ if (!d.start) return null;
+ const y0 = +d.start.slice(0, 4), m = w.match(/^(end)?([FWS])(\d)$/); if (!m) return null; const n = +m[3];
+ const yr = m[2] === 'F' ? y0 + n - 1 : y0 + n, mon = m[2] === 'F' ? (m[1] ? 12 : 9) : m[2] === 'W' ? (m[1] ? 4 : 1) : (m[1] ? 8 : 5);
+ const k = yr + '-' + String(mon).padStart(2, '0') + '-' + (m[1] ? (mon === 4 ? '30' : mon === 8 ? '15' : '15') : '01');
+ const term = {F:'Fall', W:'Winter', S:'Spring/Summer'}[m[2]] + ' ' + yr;
+ return {k, lab:(m[1] ? 'End of ' : '') + term + ' (Year ' + n + ')'};
+}
+var DSOPEN = {}, DSPH = null;
+function dissView() {
+ const d = dsS(), L = dsList(), own = dsOwner(), tk = todayKey(), C = 2 * Math.PI * 36;
+ const once = L.filter(m => m.ph !== 'ann'), done = once.filter(m => d.done[m.id]), p = once.length ? Math.round(100 * done.length / once.length) : 0;
+ const nxt = once.find(m => !d.done[m.id]);
+ const y0 = d.start ? +d.start.slice(0, 4) : null, mo = d.start ? +d.start.slice(5, 7) : 9;
+ const candBy = d.start ? (y0 + 3) + '-' + String(mo).padStart(2, '0') + '-01' : '', degBy = d.start ? (y0 + 7) + '-' + String(mo).padStart(2, '0') + '-01' : '';
+ const yearNow = d.start ? Math.max(1, Math.floor((fromKey(tk) - fromKey(d.start + '-01')) / (365.25 * 864e5)) + 1) : null;
+ const phOpen = DSPH || (nxt ? nxt.ph : 'y1');
+ const item = m => { const w = dsWhen(m.w), dn = d.done[m.id], late = !dn && w && w.k && w.k < tk && m.ph !== 'ann', op = DSOPEN[m.id];
+  return `<div class="dsi ${dn ? 'dn2' : ''} ${late ? 'late' : ''}"><button class="dschk ${dn ? 'on' : ''}" data-x="dsTick" data-id="${m.id}" aria-label="${dn ? 'Mark not done' : 'Mark done'}: ${esc(m.t)}">${dn ? icon('check') : ''}</button><button class="dsb" data-x="dsOpen" data-id="${m.id}" aria-expanded="${!!op}"><b>${esc(m.t)}</b><span>${dn ? 'Done ' + esc(niceDay(dn)) : w ? esc(w.lab) + (late ? ' \u00b7 tick it if done' : '') : ''}</span></button>${op ? `<div class="dsd">${m.dt ? `<p>${esc(m.dt)}</p>` : ''}${m.src.length ? `<div class="srcs"><small>Source</small>${m.src.map(s => srcA(s)).join('')}</div>` : ''}<label class="xlab">My notes<textarea data-ds-note="${m.id}" rows="2" placeholder="e.g. Questions received Apr 2">${esc(d.notes[m.id] || '')}</textarea></label>${m.own ? `<button class="linkb danger" data-x="dsDel" data-id="${m.id}">Remove this step</button>` : ''}</div>` : ''}</div>`; };
+ $('#stBody').innerHTML = `<div class="dshero"><div><em>${own ? 'PhD in Nursing \u00b7 University of Michigan' : 'Your dissertation'}</em><b>${nxt ? 'Next: ' + esc(nxt.t) : 'All milestones done'}</b><span>${d.start ? 'Started ' + esc(new Date(y0, mo - 1, 1).toLocaleDateString('en-US', {month:'long', year:'numeric'})) + (yearNow ? ' \u00b7 Year ' + yearNow : '') : 'Add your start date below'} \u00b7 ${done.length} of ${once.length} milestones</span>
+  ${own ? `<div class="dschips"><span>Candidacy by ${esc(candBy ? new Date(candBy).toLocaleDateString('en-US', {month:'short', year:'numeric'}) : '')}</span><span>Degree within 7 years: ${esc(degBy ? new Date(degBy).toLocaleDateString('en-US', {month:'short', year:'numeric'}) : '')}</span><span>5 years after candidacy</span></div>` : ''}</div>
+  <svg viewBox="0 0 84 84" class="apring" aria-label="${p}% done"><circle cx="42" cy="42" r="36" class="tr"/><circle cx="42" cy="42" r="36" class="fg" stroke-dasharray="${(p / 100 * C).toFixed(1)} ${C.toFixed(1)}"/><text x="42" y="48" text-anchor="middle">${p}%</text></svg></div>
+ <div class="dsset">${own ? `<div class="seg2" role="radiogroup" aria-label="Plan of study"><button data-x="dsTrack" data-t="3" class="${d.track === 3 ? 'on' : ''}">3-year plan</button><button data-x="dsTrack" data-t="4" class="${d.track === 4 ? 'on' : ''}">4-year plan</button></div>` : ''}<label>Started<input type="month" id="dsStart" value="${esc(d.start)}"></label><label>Planned defense<input type="date" id="dsDef" value="${esc(d.defense || dsDefense())}"></label></div>
+ ${DS_PH.map(ph => { const it = L.filter(m => m.ph === ph[0]); if (!it.length && ph[0] === 'ann') return ''; const dn = it.filter(m => d.done[m.id]).length, open = phOpen === ph[0];
+  return `<section class="card dsph ${open ? 'open' : ''}"><button class="dsphh" data-x="dsPh" data-p="${ph[0]}" aria-expanded="${open}"><span><b>${esc(ph[1])}</b><small>${ph[0] === 'ann' ? 'Repeats' : dn + ' of ' + it.length + ' done'}</small></span><u><s style="width:${it.length ? Math.round(100 * dn / it.length) : 0}%"></s></u><i aria-hidden="true">${open ? '\u2212' : '+'}</i></button>${open ? `<div class="dsl">${it.map(item).join('')}</div><form class="apadd" data-x2="dsAdd" data-p="${ph[0]}"><input name="t" placeholder="Add your own step" maxlength="120" aria-label="New step"><input name="due" type="date" aria-label="Target date"><button class="btn sm p">Add</button></form>` : ''}</section>`; }).join('')}
+ ${own ? '<p class="note">From the School of Nursing PhD Handbook 2025\u201326 and Rackham\u2019s Academic Policies (Section 4) and doctoral completion steps, checked in December 2026. Dates are targets worked out from your start date and plan; your chair and the PhD office have the final word. Only you see this list and your progress.</p>' : '<p class="note">Add the steps your program asks for. Your progress is saved to your account and only you see it.</p>'}`;
+}
+function skillsView() { $('#stBody').innerHTML = '<section class="card ltype" id="libType"></section>'; try { typingCard(); } catch (e) {} }
+const STILE = {diss:['Dissertation', '#c2410c', '<path d="M4 4h12l4 4v12H4z"/><path d="M8 10h8M8 14h8M8 18h5"/>'], courses:['Courses', '#1fb5a8', '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>'], mss:['Manuscripts', '#7a5af0', '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'], apps:['Applications', '#e0663a', '<path d="M5 21V4h11l-2 4 2 4H5"/>'], skills:['Typing and writing', '#0f9d6b', '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>']};
+studyTiles = function () {
+ const el = $('#stSeg'); if (!el) return;
+ const cs = coursesL().filter(c => c.sem === curSem()), ms = mssL(), R = S.settings.research || [], d = dsS(), DL = dsList().filter(m => m.ph !== 'ann');
+ const wk = studyDue(7).filter(x => x.i.due >= todayKey()).length, act = R.filter(r => ['work', 'wait'].includes(rStage(r.status)));
+ const nx = act.filter(r => rStage(r.status) === 'work' && r.due && rDays53(r) >= 0).sort((a, b) => a.due.localeCompare(b.due))[0], dn = DL.filter(m => d.done[m.id]).length, tyd = tyDay();
+ const info = {diss:[Math.round(100 * dn / Math.max(1, DL.length)) + '%', dn + ' of ' + DL.length + ' milestones'], courses:[cs.length, cs.length ? (wk ? wk + ' due this week' : 'Nothing due this week') : 'Add your classes'], mss:[ms.length, ms.filter(m => MSTAGES.indexOf(m.stage) < 5).length + ' in progress'], apps:[R.length, nx ? 'Next in ' + rDays53(nx) + 'd' : act.length + ' active'], skills:[(tyd.w || 0).toLocaleString(), 'words today']};
+ el.innerHTML = Object.keys(STILE).map(k => `<button type="button" role="tab" aria-selected="${STU.tab === k}" data-x="stTab" data-t="${k}" class="sttile ${STU.tab === k ? 'on' : ''}" style="--c:${STILE[k][1]}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${STILE[k][2]}</svg></i><span><b>${STILE[k][0]}</b><em>${esc(info[k][1])}</em></span><strong>${esc(String(info[k][0]))}</strong></button>`).join('');
+ const on = el.querySelector('.sttile.on'); if (on && el.scrollWidth > el.clientWidth) on.scrollIntoView({inline:'center', block:'nearest'});
+};
+STU.tab = 'diss';
+var _rs54 = renderStudies;
+renderStudies = function () {
+ if (!V28 || !$('#stBody')) return;
+ if ((STU.tab === 'diss' || STU.tab === 'skills') && !STU.open) { const hold = STU.tab; STU.tab = 'courses'; try { _rs54.apply(this, arguments); } catch (e) {} STU.tab = hold; if (hold === 'diss') dissView(); else skillsView(); try { studyTiles(); } catch (e) {} return; }
+ return _rs54.apply(this, arguments);
+};
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-x^=ds]'); if (!b || b.tagName === 'FORM') return;
+ const x = b.dataset.x; if (!['dsTick', 'dsOpen', 'dsPh', 'dsTrack', 'dsDel'].includes(x)) return; e.preventDefault(); e.stopImmediatePropagation();
+ const d = dsS();
+ if (x === 'dsTick') { if (d.done[b.dataset.id]) delete d.done[b.dataset.id]; else { d.done[b.dataset.id] = todayKey(); try { burstAt(b, 22); chime(false); } catch (er) {} buzz(10); } touch('settings'); dissView(); studyTiles(); return; }
+ if (x === 'dsOpen') { DSOPEN[b.dataset.id] = !DSOPEN[b.dataset.id]; dissView(); return; }
+ if (x === 'dsPh') { DSPH = DSPH === b.dataset.p ? '_' : b.dataset.p; dissView(); return; }
+ if (x === 'dsTrack') { d.track = +b.dataset.t; touch('settings'); dissView(); return; }
+ if (x === 'dsDel') { d.custom = d.custom.filter(c => c.id !== b.dataset.id); delete d.done[b.dataset.id]; touch('settings'); dissView(); return; }
+}, true);
+document.addEventListener('submit', e => { const f = e.target.closest('form[data-x2=dsAdd]'); if (!f) return; e.preventDefault(); const t = f.elements.t.value.trim(); if (!t) return; dsS().custom.push({id:'c' + uid(), ph:f.dataset.p, t, due:f.elements.due.value || ''}); touch('settings'); dissView(); }, true);
+document.addEventListener('change', e => {
+ const t = e.target, d = page === 'studies' && STU.tab === 'diss' ? dsS() : null; if (!d) return;
+ if (t.id === 'dsStart') { d.start = t.value; touch('settings'); dissView(); }
+ if (t.id === 'dsDef') { d.defense = t.value; touch('settings'); dissView(); }
+ if (t.dataset && t.dataset.dsNote) { d.notes[t.dataset.dsNote] = t.value.slice(0, 500); touch('settings'); }
+});
+dayXP = (function (f) { return function (D) { let x = f(D); const k = dKey38(D); if (k && S.settings.diss && S.settings.diss.done) x += Object.values(S.settings.diss.done).filter(v => v === k).length * 25; return x; }; })(dayXP);
+
+/* ===================== v54: broader research with abstracts, saving opportunities ===================== */
+const EPMC = 'https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&resultType=core';
+const qEP = q => String(q).replace(/("[^"]+"|[\w\-*]+)\[ti\]/g, 'TITLE:$1').replace(/("[^"]+"|[\w\-*]+)\[tiab\]/g, '(TITLE:$1 OR ABSTRACT:$1)');
+const OAW = {oncolog:'oncology', nurs:'nursing', disparit:'disparities', inequit:'inequities', survivor:'survivors', symptom:'symptoms', immigrant:'immigrants', smartphone:'smartphones', wearable:'wearables'};
+const qOA = q => String(q).replace(/\[(ti|tiab)\]/g, '').replace(/([A-Za-z\-]+)\*/g, (m, w) => OAW[w.toLowerCase()] || w).replace(/,/g, ' ');
+const tkey54 = t => String(t || '').toLowerCase().replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 90);
+const isoDay = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+const auShort = a => { a = (a || []).filter(Boolean); return a.slice(0, 3).join(', ') + (a.length > 3 ? ' et al.' : ''); };
+const RVRX = /\b(systematic review|scoping review|meta-analy|integrative review|literature review|umbrella review|rapid review|narrative review)/i;
+function epItem(r) {
+ const pr = r.source === 'PPR', ji = r.journalInfo || {}, jt = (ji.journal && (ji.journal.title || ji.journal.medlineAbbreviation)) || r.journalTitle || (pr ? (r.bookOrReportDetails && r.bookOrReportDetails.publisher) || 'Preprint' : '');
+ const au = r.authorList && r.authorList.author ? r.authorList.author.map(a => a.fullName || a.lastName) : String(r.authorString || '').split(', ');
+ const pt = (r.pubTypeList && r.pubTypeList.pubType) || [];
+ const id = r.source === 'MED' && r.pmid ? String(r.pmid) : 'ep:' + r.source + r.id;
+ const url = r.doi ? 'https://doi.org/' + r.doi : r.pmid ? 'https://pubmed.ncbi.nlm.nih.gov/' + r.pmid + '/' : 'https://europepmc.org/article/' + r.source + '/' + r.id;
+ return {id, t:unhtml(r.title).replace(/\.$/, ''), au:auShort(au), j:jt, d:r.firstPublicationDate || r.pubYear || '', oa:r.isOpenAccess === 'Y' || !!r.pmcid, rv:pt.some(x => /review/i.test(x)) || RVRX.test(r.title || ''), pr, url, doi:(r.doi || '').toLowerCase(), ab:unhtml(String(r.abstractText || '').replace(/<h4>(.*?)<\/h4>/gi, ' $1: ')).replace(/^\s+/, ''), src:pr ? 'Europe PMC preprint' : 'Europe PMC'};
+}
+async function epmcSearch(q, days, n) {
+ const j = await getJSON(EPMC + '&pageSize=' + n + '&sort=' + encodeURIComponent('P_PDATE_D desc') + '&query=' + encodeURIComponent('(' + qEP(q) + ') AND (SRC:MED OR SRC:PPR) NOT TITLE:corrigendum NOT TITLE:erratum NOT TITLE:retraction AND FIRST_PDATE:[' + isoDay(days) + ' TO ' + isoDay(0) + ']'));
+ return ((j.resultList && j.resultList.result) || []).filter(r => r.title).map(epItem);
+}
+function oaAbstract(ix) { if (!ix) return ''; const w = []; Object.entries(ix).forEach(([k, v]) => v.forEach(i => { w[i] = k; })); return w.filter(Boolean).join(' '); }
+async function oalexSearch(q, days, n) {
+ const j = await getJSON('https://api.openalex.org/works?filter=' + encodeURIComponent('title.search:' + qOA(q) + ',from_publication_date:' + isoDay(days) + ',has_abstract:true') + '&sort=publication_date:desc&per_page=' + n + '&select=id,doi,display_name,publication_date,primary_location,authorships,abstract_inverted_index,type,open_access');
+ return (j.results || []).filter(r => r.display_name).map(r => { const so = (r.primary_location && r.primary_location.source) || {}, doi = (r.doi || '').replace(/^https?:\/\/doi\.org\//, '').toLowerCase(), pr = r.type === 'preprint' || so.type === 'repository';
+  return {id:'oa:' + String(r.id).split('/').pop(), t:unhtml(r.display_name).replace(/\.$/, ''), au:auShort((r.authorships || []).map(a => a.author && a.author.display_name)), j:so.display_name || '', d:r.publication_date || '', oa:!!(r.open_access && r.open_access.is_oa), rv:r.type === 'review' || RVRX.test(r.display_name), pr, url:doi ? 'https://doi.org/' + doi : r.id, doi, ab:oaAbstract(r.abstract_inverted_index), src:'OpenAlex'}; });
+}
+var _fu54 = feedUpdate;
+feedUpdate = async function (k, force) {
+ const T = PTOPICS_GET().find(t => t[0] === k); if (!T) return _fu54(k, force);
+ if (feedBusy[k] || (!force && !feedDue(k))) return null;
+ feedBusy[k] = true;
+ try {
+  const rs = await Promise.allSettled([pubmed(T[2], 60, 15), epmcSearch(T[2], 60, 20), oalexSearch(T[2], 60, 15)]);
+  if (rs.every(r => r.status === 'rejected')) throw rs[0].reason;
+  const have = feedList(k), seenT = new Set(have.map(x => tkey54(x.t))), seenD = new Set(have.map(x => x.doi).filter(Boolean)), byId = {}, out = [];
+  const pmA = rs[1].status === 'fulfilled' ? Object.fromEntries(rs[1].value.filter(x => !x.id.startsWith('ep:')).map(x => [x.id, x])) : {};
+  [rs[0], rs[1], rs[2]].forEach((r, i) => { if (r.status !== 'fulfilled') return; r.value.forEach(x => {
+   if (i === 0) { x = {...x, src:'PubMed'}; const e = pmA[x.id]; if (e) { x.ab = e.ab; x.doi = e.doi; } }
+   const tk = tkey54(x.t); if (!tk || byId[x.id] || seenT.has(tk) || (x.doi && seenD.has(x.doi))) return;
+   byId[x.id] = 1; seenT.add(tk); if (x.doi) seenD.add(x.doi); out.push(x); }); });
+  return feedMerge(k, out);
+ } finally { feedBusy[k] = false; }
+};
+/* abstract on demand for older PubMed items */
+async function absFetch(p) {
+ if (p.ab != null && p.ab !== '') return p.ab;
+ let ab = '';
+ if (/^\d+$/.test(p.id)) { const j = await getJSON(EPMC + '&pageSize=1&query=' + encodeURIComponent('EXT_ID:' + p.id + ' AND SRC:MED')); const r = j.resultList && j.resultList.result && j.resultList.result[0]; ab = r ? unhtml(r.abstractText || '') : ''; }
+ Object.values(FEED.lists).forEach(L => L.forEach(x => { if (x.id === p.id) x.ab = ab; })); feedSave(); return ab;
+}
+var ABOPEN = {}, RF = {kind:'all', src:'all'};
+const findFeed = id => Object.values(FEED.lists).flat().find(x => x.id === id);
+const srcName = p => p.src || (p.pr ? 'PubMed preprint' : 'PubMed');
+paperRow = function (p) {
+ const saved = S.settings.list.some(x => x.id === 'p' + p.id), nw = itemNew(p), op = ABOPEN[p.id];
+ const kind = p.pr ? ['Preprint', '#d4a24a'] : p.rv ? ['Review', '#7a5af0'] : ['Article', '#3a6df0'];
+ const ab = p.ab || '', abh = op ? (ab ? `<p class="pab">${esc(ab)}</p>` : p.ab === '' ? '<p class="pab mute">No abstract is available for this paper. Open it to read more.</p>' : '<p class="pab mute">Loading abstract</p>') : ab ? `<p class="pab cl">${esc(clip(ab, 230))}</p>` : '';
+ return `<article class="opc rpc" style="--c:${kind[1]}"><div class="opt"><em>${kind[0]}</em>${nw ? '<span class="bdg nw">New</span>' : ''}${p.oa ? '<span class="bdg oa">Free full text</span>' : ''}${p.pr ? '<span class="opdl">Not yet peer reviewed</span>' : ''}<button class="ic xs" data-act="feedDel" data-id="${esc(p.id)}" aria-label="Remove">&times;</button></div>
+ <a class="opti" href="${esc(httpsOnly(p.url))}" target="_blank" rel="noopener">${esc(p.t)}</a>
+ <div class="m">${[p.j, p.d && /^\d{4}-\d\d-\d\d$/.test(p.d) ? niceDay(p.d) : p.d].filter(Boolean).map(esc).join(' \u00b7 ')}</div>
+ ${p.au ? `<div class="m au">${esc(clip(p.au, 90))}</div>` : ''}${abh}
+ <div class="opf"><span class="opb"><button class="linkb" data-x="abTog" data-id="${esc(p.id)}" aria-expanded="${!!op}">${op ? 'Hide abstract' : 'Read abstract'}</button><small class="srcchip">${esc(srcName(p))}</small></span><span class="opb"><button class="ic" data-x="pShare" data-id="${esc(p.id)}" aria-label="Share">${icon('share')}</button><button class="ic star" data-x="feedSave" data-id="${esc(p.id)}" aria-pressed="${saved}" aria-label="${saved ? 'Remove from Saved' : 'Save'}">${saved ? '&#9733;' : '&#9734;'}</button></span></div></article>`;
+};
+const rMatch = p => (RF.kind === 'all' || (RF.kind === 'rv' ? p.rv && !p.pr : RF.kind === 'pr' ? p.pr : RF.kind === 'oa' ? p.oa : !p.rv && !p.pr)) && (RF.src === 'all' || srcName(p).startsWith(RF.src));
+function rFilters(v) {
+ const el = $('#pFilt'); if (!el) return;
+ const kinds = [['all', 'All'], ['art', 'Articles'], ['rv', 'Reviews'], ['pr', 'Preprints'], ['oa', 'Free full text']], cnt = k => v.filter(p => k === 'all' || (k === 'rv' ? p.rv && !p.pr : k === 'pr' ? p.pr : k === 'oa' ? p.oa : !p.rv && !p.pr)).length;
+ const srcs = ['all', 'PubMed', 'Europe PMC', 'OpenAlex'];
+ el.innerHTML = `<div class="topics optypes">${kinds.filter(k => k[0] === 'all' || cnt(k[0])).map(k => `<button data-x="rKind" data-t="${k[0]}" class="${RF.kind === k[0] ? 'on' : ''}">${k[1]} <span class="cnt">${cnt(k[0])}</span></button>`).join('')}</div><div class="topics sm optags2">${srcs.map(s => `<button data-x="rSrc" data-t="${s}" class="${RF.src === s ? 'on' : ''}">${s === 'all' ? 'Every source' : s}</button>`).join('')}</div>`;
+}
+renderPapers = function (msg) {
+ const v0 = PAP[ptopic]; $('#pstamp').textContent = feedBusy[ptopic] ? 'Searching PubMed, Europe PMC and OpenAlex' : feedStamp(ptopic);
+ if (!v0 || (!v0.length && feedBusy[ptopic])) { $('#papers').innerHTML = '<p class="loading">Searching PubMed, Europe PMC and OpenAlex</p>'; return; }
+ rFilters(v0);
+ const v = sortNewFirst(v0.filter(rMatch)), n = PSHOW[ptopic] || PER();
+ $('#papers').innerHTML = (msg ? `<p class="err">${esc(msg)}</p>` : '') + (v.length ? feedRows(v, n, p => paperRow(p)) + (v.length > n ? `<button class="btn sm" data-act="pMore" style="margin-top:8px">Show more (${v.length - n})</button>` : '') : `<p class="empty">${v0.length ? 'Nothing matches this filter.' : 'Nothing found yet.'}</p>`);
+ exBadges();
+};
+/* save star on opportunities */
+var _opRow54 = opRow;
+opRow = function (o) {
+ const saved = S.settings.list.some(x => x.id === 'p' + o.id);
+ return _opRow54(o).replace('<span class="opb">', `<span class="opb"><button class="ic star" data-x="feedSave" data-id="${esc(o.id)}" aria-pressed="${saved}" aria-label="${saved ? 'Remove from Saved' : 'Save'}">${saved ? '&#9733;' : '&#9734;'}</button>`);
+};
+function reRender54() { try { if (tab === 'research') { renderPapers(); renderSideFeed('pre', '#callpapers', ''); } else if (tab === 'opps') renderOpLive(); else renderSideFeed('calls', '#callnews', ''); renderList(); } catch (e) {} }
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x;
+ if (!['feedSave', 'abTog', 'rKind', 'rSrc'].includes(x)) return; e.preventDefault(); e.stopImmediatePropagation();
+ if (x === 'rKind') { RF.kind = b.dataset.t; renderPapers(); return; }
+ if (x === 'rSrc') { RF.src = b.dataset.t; renderPapers(); return; }
+ const p = findFeed(b.dataset.id); if (!p) return;
+ if (x === 'feedSave') {
+  const L = S.settings.list, ix = L.findIndex(y => y.id === 'p' + p.id), isOp = (FEED.lists.op || []).some(y => y.id === p.id);
+  if (ix > -1) L.splice(ix, 1); else { L.unshift({id:'p' + p.id, kind:isOp ? 'opp' : 'paper', title:p.t, sub:isOp ? [p.j, p.dl ? 'deadline ' + p.dl : ''].filter(Boolean).join(', ') : p.j, img:'', url:p.url, done:false}); buzz(8); }
+  touch('settings'); reRender54(); toast(ix > -1 ? 'Removed from Saved' : 'Saved. Find it in the Saved tab'); return;
+ }
+ if (x === 'abTog') { ABOPEN[p.id] = !ABOPEN[p.id]; renderPapers(); renderSideFeed('pre', '#callpapers', ''); if (ABOPEN[p.id] && !p.ab && p.ab !== '') absFetch(p).then(() => { PAP[ptopic] = feedList(ptopic); renderPapers(); renderSideFeed('pre', '#callpapers', ''); }).catch(() => { p.ab = ''; renderPapers(); }); }
+}, true);
 
 var _ddEnc40 = docData; docData = function (id) { return fsEnc(_ddEnc40(id)); };
 /* save your place at once when the app is closed, refreshed or hidden */

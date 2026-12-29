@@ -856,8 +856,9 @@ audio{width:100%;margin-top:10px}
   <div class="ch"><h2>Latest research</h2><button class="linkb" data-act="paperRefresh">Check now</button></div>
   <p class="note" id="pstamp" style="margin:-6px 0 8px"></p>
   <div class="topics" id="ptopics"></div>
+  <div id="pFilt"></div>
   <div class="papers" id="papers"><p class="loading">Loading</p></div>
-  <p class="note">The app searches PubMed every day and adds new papers to the top, marked New. Papers stay until you remove them with &times;. Star a paper to keep it in Saved.</p>
+  <p class="note">Searched every day in PubMed, Europe PMC (which also indexes medRxiv, bioRxiv, Research Square and other preprint servers) and OpenAlex (journals from Scopus, Embase, CINAHL and PsycINFO publishers). Google Scholar, Scopus, Embase, PsycINFO and CINAHL have no free public search an app can use. New papers come first, marked New, and stay until you remove them with &times;. Star a paper to keep it in Saved.</p>
  </section></div>
  <div class="col"><section class="card">
   <div class="ch"><h2>New preprints</h2></div>
@@ -1717,8 +1718,8 @@ body.au main{padding-bottom:90px}
  <p class="note" style="margin:8px 0 0">Searches free books on the Internet Archive and Open Library.</p>
 </section>
 <section class="card" id="libRes" hidden></section>
-<section class="libnow" id="libNow" hidden><div class="lsec"><h2>Reading now</h2></div><div class="nowrow" id="libNowL"></div></section>
 <section class="card lstats" id="libStats"></section>
+<section class="libnow" id="libNow" hidden><div class="lsec"><h2>Reading now</h2></div><div class="nowrow" id="libNowL"></div></section>
 <section class="card lshelf">
  <div class="lsec"><h2>My shelf</h2><div class="ltools" id="libTools"><select id="libSort" aria-label="Sort books"><option value="recent">Recent</option><option value="title">Title</option><option value="progress">Progress</option></select><button class="ic xs" data-x="libView" data-v="grid" aria-label="Grid view"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button><button class="ic xs" data-x="libView" data-v="list" aria-label="List view"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg></button></div></div>
  <div class="lseg" id="libSt" role="tablist"></div>
@@ -1745,7 +1746,6 @@ body.au main{padding-bottom:90px}
 <main>
  <div class="sttiles" id="stSeg" role="tablist" aria-label="Studies sections"></div>
  <div id="stBody"></div>
- <section class="card ltype" id="libType"></section>
 </main>
 </section>
 
@@ -2145,9 +2145,9 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 
 <div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 100px)"><span id="tmsg"></span><button id="tview" hidden style="border:0;background:var(--teal);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:800">View</button><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
 
-<script>window.HTMLV='53';</script>
-<script src="config.js?v=53"></script>
-<script src="app.js?v=53"></script>
+<script>window.HTMLV='54';</script>
+<script src="config.js?v=54"></script>
+<script src="app.js?v=54"></script>
 <div id="npop" class="npop" hidden role="alert"><button class="npb" data-act="npopGo"><i aria-hidden="true"></i><div><b></b><span></span></div></button><button class="npx" data-act="npopX" aria-label="Dismiss">&times;</button></div>
 <style>
 .npop{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;width:min(440px,calc(100% - 20px));display:flex;align-items:center;gap:4px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 34px #0004;transition:transform .3s ease;padding:4px}
@@ -2715,5 +2715,63 @@ body.reading #toast{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 .opref summary{cursor:pointer;list-style:none;display:grid;gap:2px}.opref summary::-webkit-details-marker{display:none}
 .opref summary span{font-size:13px;color:var(--mute)}.opref[open] summary{margin-bottom:12px}
 .opsub{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+
+/* v54 */
+.dshero{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:18px;border-radius:22px;background:linear-gradient(135deg,color-mix(in srgb,#c2410c 16%,var(--card)),var(--card));border:1px solid var(--line);margin-bottom:12px}
+.dshero>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.dshero em{font-style:normal;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#c2410c}
+.dshero b{font-size:18px;line-height:1.3}
+.dshero span{font-size:13px;color:var(--mute)}
+.dschips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dschips span{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
+.dshero .apring{flex:0 0 84px;width:84px;height:84px}.dshero .apring .tr{stroke:var(--line)}.dshero .apring .fg{stroke:#c2410c}.dshero .apring text{fill:var(--ink)}
+.dsset{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 12px}
+.dsset label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
+.dsset input{font:inherit;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.seg2{display:inline-flex;padding:3px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.seg2 button{font:inherit;font-size:13px;border:0;background:none;color:var(--mute);padding:7px 12px;border-radius:999px;cursor:pointer}
+.seg2 button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.dsph{padding:0;overflow:hidden;margin-bottom:10px}
+.dsphh{display:grid;grid-template-columns:1fr 70px 20px;gap:12px;align-items:center;width:100%;padding:14px 16px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.dsphh span{display:flex;flex-direction:column;gap:2px}
+.dsphh small{color:var(--mute);font-size:12px}
+.dsphh u{display:block;height:6px;border-radius:9px;background:var(--line);overflow:hidden;text-decoration:none}
+.dsphh u s{display:block;height:100%;background:#c2410c;border-radius:9px;text-decoration:none}
+.dsphh i{font-style:normal;font-size:20px;color:var(--mute);text-align:center}
+.dsl{border-top:1px solid var(--line);padding:4px 10px 4px 16px;position:relative}
+.dsl:before{content:"";position:absolute;left:29px;top:16px;bottom:16px;width:2px;background:var(--line)}
+.dsi{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:8px 0;position:relative}
+.dschk{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;color:#fff;padding:0;z-index:1}
+.dschk.on{background:#0f9d6b;border-color:#0f9d6b}
+.dschk svg{width:15px;height:15px}
+.dsb{border:0;background:none;padding:2px 0;text-align:left;font:inherit;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
+.dsb b{font-size:14.5px;font-weight:600;line-height:1.35}
+.dsb span{font-size:12.5px;color:var(--mute)}
+.dsi.dn2 .dsb b{color:var(--mute);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mute) 50%,transparent)}
+.dsi.late .dsb span{color:#c2410c}
+.dsd{grid-column:2;display:flex;flex-direction:column;gap:8px;padding:6px 12px 10px;border-radius:14px;background:var(--bg);font-size:13.5px;line-height:1.5}
+.dsd p{margin:0}
+.dsd .srcs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dsd .srcs small{color:var(--mute)}
+.dsd textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.dsd .xlab{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
+.dsph .apadd{display:flex;gap:6px;padding:8px 16px 14px;flex-wrap:wrap}
+.dsph .apadd input{flex:1 1 160px;min-width:0;font:inherit;font-size:13px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.dsph .apadd input[type=date]{flex:0 0 auto}
+.linkb.danger{color:#c2410c;align-self:flex-start}
+.rpc{margin-bottom:10px}
+.rpc .m{font-size:12.5px;color:var(--mute)}
+.rpc .m.au{margin-top:-4px}
+.rpc .opt .xs{margin-left:auto;position:static}
+.pab{margin:2px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink)}
+.pab.cl{color:var(--mute)}
+.pab.mute{color:var(--mute);font-style:italic}
+.srcchip{font-size:11.5px;padding:3px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--mute)}
+.opc .opb{display:flex;align-items:center;gap:6px}
+.opf{flex-wrap:wrap;row-gap:6px}.opf>small{flex:1 1 140px;min-width:0}.rpc .opf .opb:first-child{flex:1 1 auto;min-width:0}
+.ic.star[aria-pressed=true]{color:var(--acc)}
+.ic.star{color:var(--mute);font-size:18px}
+#pFilt .topics{margin-bottom:8px}
+@media (min-width:1100px){.sttiles{grid-template-columns:repeat(5,minmax(0,1fr))}}
 </style>
 </body></html>
