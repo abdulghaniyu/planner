@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '57';
+ var BUILD = '58';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  try { for (var i = 0; i < sessionStorage.length; i++) { if (/^firebase:pendingRedirect|^authRedirect$/.test(sessionStorage.key(i) || '')) return; } } catch (e) {}
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
@@ -476,7 +476,7 @@ function parseQuick(txt) {
   if ((m2 = t.match(/\bin\s+(\d{1,2})\s+days?\b/i))) { out.day = addDays(todayKey(), +m2[1]); t = t.replace(m2[0], ' '); }
   else if ((m2 = t.match(/\bnext\s+week\b/i))) { const d = fromKey(todayKey()).getDay(); out.day = addDays(todayKey(), ((8 - d) % 7) || 7); t = t.replace(m2[0], ' '); }
   else if ((m2 = t.match(/\b(?:on\s+|next\s+)?(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)(?:day|nesday|sday|urday)?\b/i))) { const w = WDAYS.findIndex(x => x.startsWith(m2[1].toLowerCase().slice(0, 3))), d = fromKey(todayKey()).getDay(); out.day = addDays(todayKey(), ((w - d + 7) % 7) || 7); t = t.replace(m2[0], ' '); } }
- { const dm = t.match(/\bfor\s+(\d{1,3})\s*(m|min|mins|minutes|h|hr|hrs|hours?)\b/i); if (dm) { const v = +dm[1] * (/^h/i.test(dm[2]) ? 60 : 1); if (v >= 5 && v <= 600) out.dur = v; t = t.replace(dm[0], ' '); } }
+ { const dm = t.match(/\b(?:for\s+)?(\d{1,3}(?:\.\d+)?)\s*(min|mins|minutes|h|hr|hrs|hours?)\b/i); if (dm) { const v = Math.round(+dm[1] * (/^h/i.test(dm[2]) ? 60 : 1)); if (v >= 5 && v <= 960) out.dur = v; t = t.replace(dm[0], ' '); } }
  const pm = t.match(/\b(after|before|at|by)\s+(fajr|sunrise|dhuhr|zuhr|asr|maghrib|isha)\b/i);
  if (pm) { const p = pm[2].toLowerCase(), rel = pm[1].toLowerCase(); out.win = rel === 'before' || rel === 'by' ? winBefore(p) : winOfPrayer(p); t = t.replace(pm[0], ' '); }
  const rm = t.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:-|to|until|\u2013)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i);
@@ -4690,9 +4690,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'57', date:'2026-12-29'};
+var APPV = {n:'58', date:'2026-12-30'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'Students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['57', 'Mark courses complete with credits; a Coursework record lists every semester and your credits so far; dissertation course steps tick themselves when a term is complete; Ask knows your completed courses.'], ['56', 'Deadlines ahead now has four tiles: Dissertation, Courses, Manuscripts and Applications; dissertation steps follow the 2026\u201327 School of Nursing handbook with a working link; Deadline labels show again; Ask has a new start screen, a Write mode, copy, retry and add-as-task, and now knows your Studies.'], ['55', 'Dissertation tracker on the 4-year plan with Rackham and School of Nursing steps labelled, why each matters and helpful links; Deadlines ahead card on Today; Community no longer goes blank after a refresh; New labels on research, opportunities and news; preprints removed from Research.'], ['54', 'Dissertation tracker in Studies with every Rackham and School of Nursing step in order; typing and writing has its own Studies tab; reading stats first in Library; save opportunities with the star; research now searches PubMed, Europe PMC and OpenAlex with abstracts and filters.'], ['53', 'Applications tracker in Studies with steps, documents and a log; 10 Islamic questions a day; new Studies layout; live opportunities searched every day with New badges; research marked new since your last visit'], ['52', 'Typing and writing moved to Studies with a Continue card; the 10-question health quiz moved to Library; sources with links for every fact and answer; an Islamic knowledge quiz and recommended books in Deen; groups and people on one Community page; a more careful course reader; more of what you do counts toward your level'], ['51', 'Saving now sends only what changed and merges changes from your other devices, so one device can no longer erase another device\'s bills, tasks or pipeline; bills found in your spending can be added back'], ['50', '10 picture styles for everything you share, with a style matched to each kind of content and a new suggestion each day'], ['49', 'Your data can no longer be replaced by an empty copy when you sign in; Restore from file merges instead of overwriting; add tasks from the Tasks card; a new day track for time blocks'], ['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['58', 'New day view for time blocks with prayer times drawn across the day and a live now line; a small + New button for courses and manuscripts; research ethics training ticks from NURS 803 with a renew-by date; Studies tiles fit on phones; durations like 10am for 9 hours.'], ['57', 'Mark courses complete with credits; a Coursework record lists every semester and your credits so far; dissertation course steps tick themselves when a term is complete; Ask knows your completed courses.'], ['56', 'Deadlines ahead now has four tiles: Dissertation, Courses, Manuscripts and Applications; dissertation steps follow the 2026\u201327 School of Nursing handbook with a working link; Deadline labels show again; Ask has a new start screen, a Write mode, copy, retry and add-as-task, and now knows your Studies.'], ['55', 'Dissertation tracker on the 4-year plan with Rackham and School of Nursing steps labelled, why each matters and helpful links; Deadlines ahead card on Today; Community no longer goes blank after a refresh; New labels on research, opportunities and news; preprints removed from Research.'], ['54', 'Dissertation tracker in Studies with every Rackham and School of Nursing step in order; typing and writing has its own Studies tab; reading stats first in Library; save opportunities with the star; research now searches PubMed, Europe PMC and OpenAlex with abstracts and filters.'], ['53', 'Applications tracker in Studies with steps, documents and a log; 10 Islamic questions a day; new Studies layout; live opportunities searched every day with New badges; research marked new since your last visit'], ['52', 'Typing and writing moved to Studies with a Continue card; the 10-question health quiz moved to Library; sources with links for every fact and answer; an Islamic knowledge quiz and recommended books in Deen; groups and people on one Community page; a more careful course reader; more of what you do counts toward your level'], ['51', 'Saving now sends only what changed and merges changes from your other devices, so one device can no longer erase another device\'s bills, tasks or pipeline; bills found in your spending can be added back'], ['50', '10 picture styles for everything you share, with a style matched to each kind of content and a new suggestion each day'], ['49', 'Your data can no longer be replaced by an empty copy when you sign in; Restore from file merges instead of overwriting; add tasks from the Tasks card; a new day track for time blocks'], ['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 var WHATS = [['Library and reader:', 'highlight in four colours, add notes and bookmarks, and jump through the contents. Your place, highlights and notes follow you to every device.'], ['Typing and writing:', 'type real research abstracts or your own papers, see your speed and accuracy, and write short summaries.'], ['Today:', 'time blocks, prayer times, habits and points that grow your baobab tree.'], ['Studies:', 'courses and manuscripts with their deadlines in one place.'], ['Community:', 'chats and groups with friends and family, with message alerts.']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
@@ -6995,7 +6995,7 @@ async function drawItem(k, p) {
 /* ---------- verse with recitation (video) ---------- */
 const MATROOD = 'ar.abdullahalmatrood';
 var MUXP = null;
-function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '57'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
+function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '58'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
 function vvPainter(base, total) {
  const vc = document.createElement('canvas'); vc.width = base.width; vc.height = base.height; const vx = vc.getContext('2d');
  const paint = t => { vx.drawImage(base, 0, 0); const p = Math.min(1, t / total), bw = vc.width - 160; vx.fillStyle = 'rgba(255,255,255,.15)'; rrect(vx, 80, vc.height - 26, bw, 6, 3); vx.fill(); vx.fillStyle = '#e6c27a'; rrect(vx, 80, vc.height - 26, Math.max(6, bw * p), 6, 3); vx.fill(); vx.textAlign = 'right'; vx.fillStyle = 'rgba(255,255,255,.75)'; vx.font = `600 24px ${GL.sans}`; vx.fillText('Recited by Abdullah al-Matrood', vc.width - 80, vc.height - 50); vx.textAlign = 'left'; };
@@ -8218,7 +8218,7 @@ function dlCard() {
 window.addEventListener('click', e => { const t = e.target.closest('[data-x=tileGo][data-go="#studies"]'); if (t) { STU.tab = 'diss'; STU.open = ''; } }, true);
 var _nt55 = newToday; newToday = function () { const r = _nt55.apply(this, arguments); try { dlCard(); } catch (e) { console.error('dl', e); } return r; };
 window.addEventListener('click', e => {
- const b = e.target.closest('[data-x=dlTick],[data-x=dlGo]:not([data-k=app]),[data-x=dlFil],[data-x=dlDiss]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation();
+ const b = e.target.closest('[data-x=dlTick],[data-x=dlGo]:not([data-k=app]):not([data-k=ren]),[data-x=dlFil],[data-x=dlDiss]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation();
  const x = b.dataset.x, k = b.dataset.k, id = b.dataset.id;
  if (x === 'dlFil') { DLF = b.dataset.f; dlCard(); return; }
  if (x === 'dlTick') {
@@ -8432,6 +8432,125 @@ function dsAutoCourses() {
 var _rs57 = renderStudies; renderStudies = function () { dsAutoCourses(); return _rs57.apply(this, arguments); };
 var _snap57 = aiSnapshot;
 aiSnapshot = function () { let s = _snap57.apply(this, arguments); try { const R = crRecord(); if (R.done.length) s += '\n\nCOMPLETED COURSES (' + R.cr + ' credits): ' + R.done.sort((a, b) => semKey57(a.sem) - semKey57(b.sem)).map(c => (c.code || '') + ' ' + clip(c.title || '', 40) + ' (' + c.sem + (c.cr != null ? ', ' + c.cr + ' cr' : '') + ')').join('; '); } catch (e) {} return s.slice(0, 12000); };
+
+/* ===================== v58: day view timeline ===================== */
+var TLV = (() => { try { return localStorage.getItem('tlv') || 'day'; } catch (e) { return 'day'; } })();
+const TLPPM = () => innerWidth < 700 ? 0.9 : 1.0;
+function tlItems() {
+ const D = day(sel), colOf = b => (CATS.find(c => c[0] === b.c) || CATS[0])[1];
+ const A = [...D.blocks.map(b => ({k:'b', id:b.id, t:b.t, s:b.s, e:b.e, c:colOf(b), cat:b.c})), ...calEvents(sel).filter(e => !e.allDay).map(e => ({k:'g', id:'g' + e.id, t:e.t, s:e.s, e:e.e, c:e.color || '#4285f4', cat:'Calendar', url:e.url})), ...D.tasks.filter(t => t.at != null).map(t => ({k:'t', id:t.id, t:t.text, s:t.at, e:t.at + (t.dur || TDUR), c:t.done ? 'var(--mute)' : 'var(--teal)', cat:'Task', done:t.done}))].filter(x => x.e > x.s).sort((a, b) => a.s - b.s || (b.e - b.s) - (a.e - a.s));
+ const ends = []; A.forEach(x => { let l = ends.findIndex(e => e <= x.s); if (l < 0) { l = ends.length; ends.push(0); } ends[l] = x.e; x.lane = l; });
+ A.forEach(x => { x.lanes = Math.max(1, ...A.filter(y => y.s < x.e && x.s < y.e).map(y => y.lane + 1)); });
+ return A;
+}
+function tlPrayers() { if (!PT) return []; return PRAYERS.map(n => ({n, m:ptMin(n)})).filter(p => p.m != null); }
+function tlNowLine() {
+ const box = $('#tlv'); if (!box) return;
+ const {wake, sleep} = S.settings, nm = nowMin(), isT = sel === todayKey(), ppm = TLPPM(), y = (nm - wake * 60) * ppm;
+ const ln = box.querySelector('.tlnow'), past = box.querySelector('.tlpast');
+ const on = isT && nm >= wake * 60 && nm <= sleep * 60;
+ if (ln) { ln.hidden = !on; ln.style.top = y + 'px'; const lb = ln.querySelector('b'); if (lb) lb.textContent = fmtT(nm); }
+ if (past) past.style.height = (on ? y : isT && nm > sleep * 60 ? (sleep - wake) * 60 * ppm : 0) + 'px';
+ box.querySelectorAll('.tlb').forEach(el => { const s = +el.dataset.s, e = +el.dataset.e; el.classList.toggle('past', isT && nm >= e); el.classList.toggle('cur', isT && nm >= s && nm < e); const u = el.querySelector('.tlprog s'); if (u) u.style.width = (isT && nm >= s && nm < e ? Math.round((nm - s) / (e - s) * 100) : 0) + '%'; });
+}
+function timeline() {
+ const host = $('#dayline'); if (!host) return;
+ const {wake, sleep} = S.settings, ppm = TLPPM(), H = (sleep - wake) * 60 * ppm, isT = sel === todayKey(), nm = nowMin();
+ const A = tlItems(), P = tlPrayers().filter(p => p.m > wake * 60 && p.m < sleep * 60);
+ const Y = m => (Math.max(wake * 60, Math.min(sleep * 60, m)) - wake * 60) * ppm;
+ let hrs = ''; for (let h = wake; h <= sleep; h++) hrs += `<div class="tlh" style="top:${(h - wake) * 60 * ppm}px"><span>${h % 24 === 0 ? '12 am' : fmtT(h * 60).replace(':00', '')}</span></div>`;
+ const prl = P.map(p => `<div class="tlp" style="top:${Y(p.m)}px;--c:${WC[winOfPrayer(p.n.toLowerCase())]}"><span>${p.n} ${fmtT(p.m)}</span></div>`).join('');
+ const blk = A.map(x => {
+  const top = Y(x.s), h = Math.max(22, Y(x.e) - top - 2), w = 100 / x.lanes, inP = P.filter(p => p.m > x.s && p.m < x.e), short = h < 44;
+  const meta = `${fmtT(x.s)} \u2013 ${fmtT(x.e)} \u00b7 ${dur(x.e - x.s)}`;
+  const chips = inP.length && !short ? `<p class="tlchips">${inP.map(p => `<em style="--c:${WC[winOfPrayer(p.n.toLowerCase())]}">${p.n} ${fmtT(p.m)}</em>`).join('')}</p>` : '';
+  const attrs = x.k === 'b' ? `data-act="eb" data-id="${esc(x.id)}"` : x.k === 't' ? `data-act="tMenu" data-id="${esc(x.id)}"` : '';
+  const tag = x.k === 'g' ? 'a' : 'button', href = x.k === 'g' ? ` href="${esc(httpsOnly(x.url || ''))}" target="_blank" rel="noopener"` : ' type="button"';
+  return `<${tag}${href} class="tlb k${x.k} ${short ? 'short' : ''} ${x.done ? 'done' : ''}" ${attrs} data-s="${x.s}" data-e="${x.e}" style="top:${top}px;height:${h}px;left:calc(${x.lane * w}% + 2px);width:calc(${w}% - 4px);--c:${x.c}" title="${esc(x.t)}, ${esc(meta)}${inP.length ? ', crosses ' + inP.map(p => p.n).join(' and ') : ''}"><b>${esc(x.t)}</b><span>${short ? fmtT(x.s) + (inP.length ? ' \u00b7 ' + inP.map(p => p.n).join(', ') : '') : esc(meta) + (x.k === 'g' ? ' \u00b7 Calendar' : x.k === 't' ? ' \u00b7 Task' : '')}</span>${chips}${!short && x.k !== 't' ? '<i class="tlprog"><s></s></i>' : ''}</${tag}>`;
+ }).join('');
+ const free = (() => { if (!isT) return ''; const n = A.filter(x => !x.done).find(x => x.s > nm), cur = A.find(x => nm >= x.s && nm < x.e); return cur ? '' : n ? `Free until ${fmtT(n.s)}` : ''; })();
+ host.innerHTML = `<div class="tlbar"><div class="seg2" role="radiogroup" aria-label="View"><button data-x="tlView" data-v="day" class="${TLV === 'day' ? 'on' : ''}" aria-pressed="${TLV === 'day'}">Day view</button><button data-x="tlView" data-v="list" class="${TLV === 'list' ? 'on' : ''}" aria-pressed="${TLV === 'list'}">List</button></div>${free ? `<span class="tlfree">${free}</span>` : ''}</div>
+ ${TLV === 'day' ? `<div class="tlscroll" id="tlscroll"><div class="tlv" id="tlv" style="height:${H}px" data-x="tlTap" aria-label="Your day from ${fmtT(wake * 60)} to ${fmtT(sleep * 60)}. Tap an empty time to add a block.">${hrs}<div class="tlpast"></div>${prl}<div class="tlcol">${blk}</div><div class="tlnow" hidden><b></b></div></div></div>${A.length ? '' : '<p class="note tlhint">Tap an empty time to add a block, or type one in Tasks, like "write 10am for 3 hours".</p>'}` : ''}`;
+ const ag = $('#agenda'); if (ag) ag.hidden = TLV === 'day';
+ tlNowLine();
+ if (TLV === 'day' && !timeline.scrolled) { const sc = $('#tlscroll'); if (sc) { const target = isT ? Y(nm) - 120 : (A[0] ? Y(A[0].s) - 40 : 0); sc.scrollTop = Math.max(0, target); timeline.scrolled = true; } }
+}
+dayline = timeline;
+setInterval(() => { try { if (page === 'today') tlNowLine(); } catch (e) {} }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) try { tlNowLine(); } catch (e) {} });
+window.addEventListener('click', e => {
+ const v = e.target.closest('[data-x=tlView]');
+ if (v) { e.preventDefault(); e.stopImmediatePropagation(); TLV = v.dataset.v; try { localStorage.setItem('tlv', TLV); } catch (er) {} timeline.scrolled = false; timeline(); return; }
+ const box = e.target.closest('#tlv'); if (!box || e.target.closest('.tlb')) return;
+ e.preventDefault(); e.stopImmediatePropagation();
+ const r = box.getBoundingClientRect(), m = S.settings.wake * 60 + (e.clientY - r.top) / TLPPM(), s = Math.max(S.settings.wake * 60, Math.min(S.settings.sleep * 60 - 30, Math.floor(m / 15) * 15));
+ resetB(); $('#bs').value = toVal(s); $('#be').value = toVal(Math.min(S.settings.sleep * 60, s + 60)); $('#bdet').open = true; $('#bt').scrollIntoView({block:'center', behavior:'smooth'}); $('#bt').focus({preventScroll:true});
+}, true);
+
+/* ===================== v58: + New menus, renewals ===================== */
+const NEWSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+function stHead(title, sub, k) { return `<div class="sthead"><div><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div><button class="btn p sm stnew" data-x="stNewMenu" data-k="${k}" aria-haspopup="dialog">${NEWSVG}New</button></div>`; }
+var _cv58 = coursesView;
+coursesView = function () {
+ const r = _cv58.apply(this, arguments);
+ try { const b = $('#stBody'); if (!b) return r; const add = b.querySelector('.stadd'); if (add) add.remove(); const sem = curSem(), n = coursesL().filter(c => c.sem === sem).length;
+  b.insertAdjacentHTML('afterbegin', stHead(sem + ' courses', n ? n + ' course' + (n === 1 ? '' : 's') : 'No courses yet', 'c'));
+  if (!n && !b.querySelector('.stempty')) { const tp = b.querySelector('.crrec') || b.querySelector('.topics'); (tp || b.firstElementChild).insertAdjacentHTML('afterend', `<div class="stempty"><p>No courses in ${esc(sem)} yet.</p><button class="btn p sm" data-x="stNewMenu" data-k="c">${NEWSVG}Add a course</button></div>`); } } catch (e) { console.error('cv58', e); }
+ return r;
+};
+var _mv58 = mssView;
+mssView = function () {
+ const r = _mv58.apply(this, arguments);
+ try { const b = $('#stBody'); if (!b) return r; const add = b.querySelector('.stadd'); if (add) add.remove(); const ms = mssL(), act = ms.filter(m => MSTAGES.indexOf(m.stage) < 8).length;
+  b.insertAdjacentHTML('afterbegin', stHead('Manuscripts', ms.length ? act + ' in progress \u00b7 ' + ms.length + ' total' : 'No manuscripts yet', 'm')); } catch (e) { console.error('mv58', e); }
+ return r;
+};
+function stProxy(x) { const t = document.createElement('button'); t.type = 'button'; t.dataset.x = x; t.hidden = true; ($('#stBody') || document.body).appendChild(t); t.click(); t.remove(); }
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-x=stNewMenu],[data-x=stNewPick]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation();
+ if (b.dataset.x === 'stNewPick') { closeSheet(); const go = b.dataset.go; setTimeout(() => stProxy(go), 30); return; }
+ const k = b.dataset.k, opt = (go, ic, t, d) => `<button class="nmopt" data-x="stNewPick" data-go="${go}"><i>${ic}</i><span><b>${t}</b><small>${d}</small></span><em aria-hidden="true">\u203a</em></button>`;
+ const up = '<svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>', pen = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>', imp = '<svg viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>';
+ if (k === 'c') sheet('Add a course', `<div class="nmlist">${opt('stAi', up, 'From a syllabus', 'Upload or paste the syllabus; the app reads the schedule, assignments and due dates')}${opt('stCourseNew', pen, 'By hand', 'Type the course code, title, meeting days and room')}</div>`, 'nmsheet');
+ else { const R = (S.settings.research || []).filter(r => r.type === 'article' && !mssL().some(m => m.rid === r.id)); sheet('Add a manuscript', `<div class="nmlist">${opt('stMsNew', pen, 'New manuscript', 'Title, target journal, due date and sections')}${R.length ? opt('stMsImport', imp, 'From my research pipeline', R.length + ' article' + (R.length === 1 ? '' : 's') + ' not yet in Manuscripts') : ''}</div>`, 'nmsheet'); }
+}, true);
+/* research ethics and PEERRS: done from your courses, with a renew-by date you set */
+const DS_COURSE = {rcr:/^NURS\s*803$/i};
+const DS_RENEW = ['rcr', 'peerrs'];
+var _dac58 = dsAutoCourses;
+dsAutoCourses = function () {
+ let ch = _dac58.apply(this, arguments);
+ try { if (!dsOwner()) return ch; const d = dsS(); d.auto = d.auto || {};
+  Object.entries(DS_COURSE).forEach(([id, rx]) => { const c = coursesL().find(x => rx.test(String(x.code || '').trim()) && x.done);
+   if (c && !d.done[id] && !d.auto[id]) { d.done[id] = c.doneOn || todayKey(); d.auto[id] = 'on'; ch = true; }
+   else if (!c && d.auto[id] === 'on' && d.done[id]) { delete d.done[id]; delete d.auto[id]; ch = true; } });
+  if (ch) touch('settings'); } catch (e) {}
+ return ch;
+};
+var _dv58 = dissView;
+dissView = function () {
+ try { dsAutoCourses(); } catch (e) {}
+ const r = _dv58.apply(this, arguments);
+ try { const d = dsS(); d.renew = d.renew || {}; const tk = todayKey();
+  DS_RENEW.forEach(id => { const el = $('#ds-' + id); if (!el) return; const rv = d.renew[id];
+   if (rv) { const w = el.querySelector('.dswhen'); if (w) { const n = daysBetween(tk, rv); w.insertAdjacentHTML('afterend', `<span class="dsren ${n < 0 ? 'over' : n <= 60 ? 'soon' : ''}">${n < 0 ? 'Renewal overdue' : 'Renew by ' + esc(dsNd(rv))}</span>`); } }
+   const dd = el.querySelector('.dsd'); if (dd) { const via = id === 'rcr' && d.auto && d.auto.rcr === 'on' ? '<p class="dsvia">Done through NURS 803 in your completed courses.</p>' : ''; dd.insertAdjacentHTML('afterbegin', via); dd.querySelector('.xlab').insertAdjacentHTML('beforebegin', `<label class="xlab dsrenl">Certificate renew-by date<input type="date" data-ds-renew="${id}" value="${esc(rv || '')}"><small>Training certificates expire. Set the date on yours and Today will remind you a month before.</small></label>`); } });
+ } catch (e) { console.error('dv58', e); }
+ return r;
+};
+document.addEventListener('change', e => { const t = e.target; if (!t.dataset || !t.dataset.dsRenew) return; const d = dsS(); d.renew = d.renew || {}; if (t.value) d.renew[t.dataset.dsRenew] = t.value; else delete d.renew[t.dataset.dsRenew]; touch('settings'); toast(t.value ? 'Renewal date saved' : 'Renewal date removed'); dissView(); try { newToday(); } catch (er) {} });
+var _dli58 = dlItems;
+dlItems = function () {
+ const out = _dli58.apply(this, arguments);
+ try { const d = dsS(), tk = todayKey(), lim = addDays(tk, 30); Object.entries(d.renew || {}).forEach(([id, k]) => { if (k >= addDays(tk, -30) && k <= lim) { const m = dsList().find(x => x.id === id); out.push({k:'ren', id, t:'Renew: ' + (m ? m.t : id), sub:'Certificate renewal', due:k}); } }); } catch (e) {}
+ return out.sort((a, b) => (a.due + (a.time || '')).localeCompare(b.due + (b.time || '')));
+};
+DLK.ren = ['Renewal', '#c2410c'];
+window.addEventListener('click', e => {
+ const b = e.target.closest('[data-x=dlGo][data-k=ren]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation();
+ const id = b.dataset.id, go = () => { STU.tab = 'diss'; STU.open = ''; const m = dsList().find(y => y.id === id); if (m) { DSF = 'all'; DSPH = m.ph; DSOPEN[id] = true; } renderStudies(); setTimeout(() => { const el = $('#ds-' + id); if (el) el.scrollIntoView({block:'center', behavior:'smooth'}); }, 120); };
+ if (page !== 'studies') { location.hash = '#studies'; setTimeout(go, 150); } else go();
+}, true);
 
 var _ddEnc40 = docData; docData = function (id) { return fsEnc(_ddEnc40(id)); };
 /* save your place at once when the app is closed, refreshed or hidden */
