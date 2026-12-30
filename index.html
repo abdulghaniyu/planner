@@ -2142,9 +2142,9 @@ body.page-ask .aifab,body.ai-open .aifab{display:none}
 
 <div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;transition:transform .25s;z-index:40;max-width:calc(100% - 100px)"><span id="tmsg"></span><button id="tview" hidden style="border:0;background:var(--teal);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:800">View</button><button id="tundo" hidden style="border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font-weight:800">Undo</button></div>
 
-<script>window.HTMLV='60';</script>
-<script src="config.js?v=60"></script>
-<script src="app.js?v=60"></script>
+<script>window.HTMLV='61';</script>
+<script src="config.js?v=61"></script>
+<script src="app.js?v=61"></script>
 <div id="npop" class="npop" hidden role="alert"><button class="npb" data-act="npopGo"><i aria-hidden="true"></i><div><b></b><span></span></div></button><button class="npx" data-act="npopX" aria-label="Dismiss">&times;</button></div>
 <style>
 .npop{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;width:min(440px,calc(100% - 20px));display:flex;align-items:center;gap:4px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 34px #0004;transition:transform .3s ease;padding:4px}
@@ -2991,5 +2991,12 @@ body.reading #toast{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 .am.a .aitbl td,.am.a .aitbl th{overflow-wrap:break-word;hyphens:auto}.am.a:has(.aitbl){max-width:100%;width:100%}
 @media(max-width:600px){.am.a .aitbl{font-size:13px}.am.a .aitbl td{min-width:64px}.am.a .aitbl th,.am.a .aitbl td{padding:7px 8px}.am.a .aitbl th{white-space:normal}}
 .am.a hr{border:0;border-top:1px solid var(--line,rgba(127,127,127,.25));margin:10px 0}
+
+/* v61 */
+.am.a .aiopt{display:flex;gap:10px;align-items:flex-start;margin:6px 0;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;line-height:1.35}
+.am.a .aiopt b{flex:0 0 22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+.am.a .aiopt:hover{border-color:var(--acc)}
+.am.a .aiopt.pick{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--card))}
+.am.a:not(:last-of-type) .aiopt{cursor:default}
 </style>
 </body></html>
