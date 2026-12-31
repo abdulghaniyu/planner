@@ -1,7 +1,7 @@
 'use strict';
 /* the page and this file must come from the same release; a stale copy from a browser or GitHub cache is replaced once */
 (function sameRelease() {
- var BUILD = '61';
+ var BUILD = '63';
  if (window.HTMLV === BUILD) { try { sessionStorage.removeItem('relFix'); } catch (e) {} return; }
  try { for (var i = 0; i < sessionStorage.length; i++) { if (/^firebase:pendingRedirect|^authRedirect$/.test(sessionStorage.key(i) || '')) return; } } catch (e) {}
  var tried = ''; try { tried = sessionStorage.getItem('relFix') || ''; } catch (e) {}
@@ -1860,7 +1860,9 @@ Rules:
 3. Evidence: when SOURCES or web results are given, cite them: put the tag right after the claim, like [P2], or a markdown link for a web page. Never invent studies, numbers, authors, journals, DOIs, quotes or links. Say how strong the evidence is when it matters. If the SOURCES do not cover the question, do not refuse: search the web if you can, otherwise answer from your knowledge and say it is not from the sources. Never answer "the saved sources do not contain this".
 4. Dates: use only the DATE GUIDE to turn words like today, tomorrow, Friday, next Monday or 5 January into a YYYY-MM-DD date. A weekday name alone means the next date with that weekday in the guide (if today is that weekday, it means today). Never put a task on a different day than the one the user named. If no day is named, use today.
 5. Planner actions: use the tools add_task, add_time_block, add_research_item, complete_task, move_task, delete_task, add_habit, add_news_alert and add_research_topic whenever the user asks to add, create, schedule, put, remind, block time, track, move, remove or mark something done. Call add_task once per task: never add the same task twice. If the user says a task you added is on the wrong day, call move_task to fix it; do not add it again. If the user asks to remove duplicates, call delete_task. After acting, confirm in one short sentence with the weekday and date. Never claim you added, moved or removed something unless the tool result says so.
-6. Tables: when the user asks for a table, or when comparing several items across the same features, use a markdown table: a header row, then a separator row like | --- | --- |, then one row per item, with every row starting and ending with |. Keep cells short. Never draw tables with dashes, plus signs or spaces.
+6. Tables: when the user asks for a table (also misspelled, like "tabel"), or when comparing several items across the same features, use a markdown table: a header row, then a separator row like | --- | --- |, then one row per item, every row starting and ending with |, every row with the same number of cells, and NO blank lines between rows. Keep cells short. Never draw tables with dashes, plus signs or spaces.
+12. MODE: reformat means the user wants your previous answer in another form (a table, shorter, a list, simpler). Rewrite YOUR PREVIOUS ANSWER in that form with the same content. Never treat the request as a new topic to research.
+13. MODE: plan means suggest a schedule only; nothing is added (there are no tools). Start at CURRENT TIME and cover only what is left of the day (or the day the user named) until the sleep time in PLANNER DATA; never schedule anything earlier than CURRENT TIME. Each remaining prayer is a fixed block of about 15 minutes at its time in PLANNER DATA. Fill the gaps with the user's real open tasks, due items and deadlines (top priority and soonest due first), course work, manuscripts and habits not yet done today, using their exact names from PLANNER DATA. Do not invent tasks, and skip what is already done or already in a time block. Add short breaks and a meal. Answer with one markdown table with the columns Time | Block | Notes, times written like 3:30 pm – 4:15 pm, one row per block, then at most two short lines. The app shows a button to add your blocks to the planner.
 7. Quizzes: when asked for a quiz or questions on a topic, write them yourself straight away (default 5 unless a number is given). Every question is multiple choice: the question, then options A, B, C and D, each on its own line, starting with the letter. If the user wants them all at once, put an "Answers" section at the end with the letter and a one-line reason for each. If the user says "one at a time", give only question 1 with its four options and no answer, then stop and wait. When the user replies, it is their answer to the last question: say whether it is right, give the correct letter with a one or two sentence explanation (with a source link if you searched), then give the next question with its options, and say "Question 2 of 5" and so on. After the last one, give the score. A user's reply in a quiz is never a new question to look up in their planner.
 8. Writing mode (MODE: write): give the finished text first, then at most one line of notes. Do not invent citations, statistics or quotes; mark where a source is needed.
 9. Planning: use the courses, manuscripts, applications, dissertation steps, prayer times and tasks in PLANNER DATA and give concrete times.
@@ -1896,6 +1898,11 @@ async function aiAsk(q, opt) {
   const lastU = CHAT.filter(m => m.r === 'u').slice(-2, -1)[0];
   if (aiMode === 'auto' && prevA && !ACT && !FIXQ && !WEBQ && (prevA.mode === 'write' || prevA.mode === 'web' || (prevA.mode === 'evidence' && QUIZ_RX.test((lastU && lastU.c) || ''))) && (q.split(/\s+/).length <= 30 || QUIZ_RX.test((lastU && lastU.c) || '')) && !/\b(evidence|studies show|pubmed)\b/i.test(q)) mode = 'write';
   if (aiMode === 'auto' && mode === 'evidence' && QUIZ_RX.test(q)) mode = 'write';
+  const REFMT = REFMT_RX.test(q) && q.split(/\s+/).length <= 10;
+  if ((aiMode === 'auto' || aiMode === 'planner') && PLAN_RX.test(q) && !EXEC_RX.test(q)) mode = 'plan';
+  if (aiMode === 'auto' && mode === 'evidence' && q.split(/\s+/).length < 4) mode = 'write';
+  const prevAns = [...CHAT].reverse().find(m => m.r === 'a' && m !== status && m.c);
+  if (aiMode === 'auto' && prevAns && REFMT && !ACT && !WEBQ && !FIXQ) mode = 'reformat';
   status.mode = mode;
   let sources = [], srcText = '';
   if (mode === 'evidence') {
@@ -1905,7 +1912,7 @@ async function aiAsk(q, opt) {
    srcText = sources.length ? sources.map(s => '[' + s.tag + '] ' + s.t + '. ' + [s.au, s.j, s.y].filter(Boolean).join('. ') + '. ' + s.url + (s.ab ? '\nAbstract: ' + s.ab : '')).join('\n\n') : 'No PubMed articles or feed items matched this question.';
   }
   const hist = CHAT.filter(m => (m.r === 'u' || m.r === 'a') && m !== status && m.c).slice(-9, -1).map(m => ({role:m.r === 'u' ? 'user' : 'assistant', content:clip(m.c, 900) + ((m.done || []).length ? '\n[Planner results: ' + m.done.map(d => d.msg).join(' | ') + ']' : '')}));
-  const user = 'MODE: ' + (mode === 'web' ? 'write' : mode) + '\n\n' + aiDateGuide() + '\n\nPLANNER DATA:\n' + aiSnapshot() + (mode === 'evidence' ? '\n\nSOURCES:\n' + srcText : '') + '\n\nQUESTION: ' + q;
+  const user = 'MODE: ' + (mode === 'web' ? 'write' : mode) + (mode === 'reformat' && prevAns ? '\n\nYOUR PREVIOUS ANSWER (change only its form, as the user asks; keep its content; do not search, look anything up or add new content):\n' + clip(prevAns.c, 6000) : '') + '\n\n' + aiDateGuide() + '\n\nPLANNER DATA:\n' + aiSnapshot() + (mode === 'evidence' ? '\n\nSOURCES:\n' + srcText : '') + '\n\nQUESTION: ' + q;
   if (mode === 'evidence' && !sources.length && aiSet().web) { mode = 'web'; status.mode = 'web'; }
   if (mode === 'web') {
    status.busy = 'Searching the web'; aiRender();
@@ -1918,6 +1925,7 @@ async function aiAsk(q, opt) {
    }
    status.note60 = 'Web search was not available, so this answer is from general knowledge.';
   }
+  if (mode === 'reformat' && prevAns && prevAns.mode === 'plan') status.mode = 'plan';
   const web = (mode === 'evidence' || mode === 'write' || mode === 'web') && aiSet().web && !VOICE;
   status.busy = web ? 'Thinking and searching the web' : 'Thinking'; aiRender();
   const base = {messages:[{role:'system', content:AI_SYS + (VOICE ? '\n\nVOICE MODE: the user is talking to you out loud and will hear your answer read aloud. Answer in two to four short, natural spoken sentences. No lists, tables, headings, markdown, links or source tags in the sentences. Keep the same evidence rules: if sources do not support an answer, say so plainly. If more detail would help, say it is on the screen.' : '')}, ...hist, {role:'user', content:user}], temperature:0.2, max_completion_tokens:1400};
@@ -1926,7 +1934,7 @@ async function aiAsk(q, opt) {
    {...base, model:AI_MODELS[0], ...(mode === 'planner' ? {tools:AI_TOOLS, tool_choice:'auto'} : {})},
    {...base, model:AI_MODELS[1], ...(mode === 'planner' ? {tools:AI_TOOLS, tool_choice:'auto'} : {})}];
   /* gpt-oss sometimes calls a search tool even when none was offered ("Tool choice is none"); Compound is the last fallback */
-  if (mode !== 'planner') tries.push({messages:base.messages, model:'groq/compound'});
+  if (mode !== 'planner' && mode !== 'plan' && mode !== 'reformat') tries.push({messages:base.messages, model:'groq/compound'});
   let j = null, lastErr = null, usedWeb = web;
   for (let i = 0; i < tries.length; i++) {
    try { j = await aiCall(tries[i], key); usedWeb = !!(tries[i].tools && tries[i].tools[0].type === 'browser_search') || /compound/.test(tries[i].model); break; }
@@ -4719,9 +4727,9 @@ if (page === 'people') renderPeople();
 
 
 /* ===================== v30: About, sync status ===================== */
-var APPV = {n:'61', date:'2026-12-30'};
+var APPV = {n:'63', date:'2026-12-31'};
 var ABOUT_DEF = {by:'Abdul-Ghaniyu Alidu', forWho:'Students, researchers and Muslims who want to plan their day around salah, study and family', contact:''};
-var CHANGES = [['61', 'Ask quizzes work one question at a time with A to D options you can tap, and your replies are marked as answers instead of being looked up in your planner; tables from the assistant always show as tables; a web search fallback replaces the "Tool choice is none" error; Ask no longer says the saved sources do not cover a question.'], ['60', 'Ask is smarter: it puts tasks on the day you name (Friday means this Friday), never adds the same task twice, fixes a task put on the wrong day when you say so, answers quizzes and study questions from its own knowledge, searches the web when you say search or ask for something current, and draws proper tables.'], ['59', 'Daily quiz moved to Studies as its own tab, with eight health research questions a day (epidemiology, statistics, design, qualitative and mixed methods, reporting, evidence synthesis, ethics, grants, publishing, health equity, nursing theory) plus two everyday health questions, each with a source.'], ['58', 'New day view for time blocks with prayer times drawn across the day and a live now line; a small + New button for courses and manuscripts; research ethics training ticks from NURS 803 with a renew-by date; Studies tiles fit on phones; durations like 10am for 9 hours.'], ['57', 'Mark courses complete with credits; a Coursework record lists every semester and your credits so far; dissertation course steps tick themselves when a term is complete; Ask knows your completed courses.'], ['56', 'Deadlines ahead now has four tiles: Dissertation, Courses, Manuscripts and Applications; dissertation steps follow the 2026\u201327 School of Nursing handbook with a working link; Deadline labels show again; Ask has a new start screen, a Write mode, copy, retry and add-as-task, and now knows your Studies.'], ['55', 'Dissertation tracker on the 4-year plan with Rackham and School of Nursing steps labelled, why each matters and helpful links; Deadlines ahead card on Today; Community no longer goes blank after a refresh; New labels on research, opportunities and news; preprints removed from Research.'], ['54', 'Dissertation tracker in Studies with every Rackham and School of Nursing step in order; typing and writing has its own Studies tab; reading stats first in Library; save opportunities with the star; research now searches PubMed, Europe PMC and OpenAlex with abstracts and filters.'], ['53', 'Applications tracker in Studies with steps, documents and a log; 10 Islamic questions a day; new Studies layout; live opportunities searched every day with New badges; research marked new since your last visit'], ['52', 'Typing and writing moved to Studies with a Continue card; the 10-question health quiz moved to Library; sources with links for every fact and answer; an Islamic knowledge quiz and recommended books in Deen; groups and people on one Community page; a more careful course reader; more of what you do counts toward your level'], ['51', 'Saving now sends only what changed and merges changes from your other devices, so one device can no longer erase another device\'s bills, tasks or pipeline; bills found in your spending can be added back'], ['50', '10 picture styles for everything you share, with a style matched to each kind of content and a new suggestion each day'], ['49', 'Your data can no longer be replaced by an empty copy when you sign in; Restore from file merges instead of overwriting; add tasks from the Tasks card; a new day track for time blocks'], ['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
+var CHANGES = [['63', 'New Ask page: a full page with your chat history (search, reopen, delete), a cleaner start screen and tappable answers. The mode buttons are gone: one assistant now works out what you want and decides by itself when to search the web, read PubMed, open a day in your planner or change your planner, and shows what it looked up.'], ['62', 'Ask plans the rest of your day from the current time around prayer times with your real tasks, shows the plan as a table and adds it to your time blocks with one tap (with Undo); asking for a table, a shorter version or a list now reworks the last answer instead of starting a new search; tables with blank lines between rows show properly.'], ['61', 'Ask quizzes work one question at a time with A to D options you can tap, and your replies are marked as answers instead of being looked up in your planner; tables from the assistant always show as tables; a web search fallback replaces the "Tool choice is none" error; Ask no longer says the saved sources do not cover a question.'], ['60', 'Ask is smarter: it puts tasks on the day you name (Friday means this Friday), never adds the same task twice, fixes a task put on the wrong day when you say so, answers quizzes and study questions from its own knowledge, searches the web when you say search or ask for something current, and draws proper tables.'], ['59', 'Daily quiz moved to Studies as its own tab, with eight health research questions a day (epidemiology, statistics, design, qualitative and mixed methods, reporting, evidence synthesis, ethics, grants, publishing, health equity, nursing theory) plus two everyday health questions, each with a source.'], ['58', 'New day view for time blocks with prayer times drawn across the day and a live now line; a small + New button for courses and manuscripts; research ethics training ticks from NURS 803 with a renew-by date; Studies tiles fit on phones; durations like 10am for 9 hours.'], ['57', 'Mark courses complete with credits; a Coursework record lists every semester and your credits so far; dissertation course steps tick themselves when a term is complete; Ask knows your completed courses.'], ['56', 'Deadlines ahead now has four tiles: Dissertation, Courses, Manuscripts and Applications; dissertation steps follow the 2026\u201327 School of Nursing handbook with a working link; Deadline labels show again; Ask has a new start screen, a Write mode, copy, retry and add-as-task, and now knows your Studies.'], ['55', 'Dissertation tracker on the 4-year plan with Rackham and School of Nursing steps labelled, why each matters and helpful links; Deadlines ahead card on Today; Community no longer goes blank after a refresh; New labels on research, opportunities and news; preprints removed from Research.'], ['54', 'Dissertation tracker in Studies with every Rackham and School of Nursing step in order; typing and writing has its own Studies tab; reading stats first in Library; save opportunities with the star; research now searches PubMed, Europe PMC and OpenAlex with abstracts and filters.'], ['53', 'Applications tracker in Studies with steps, documents and a log; 10 Islamic questions a day; new Studies layout; live opportunities searched every day with New badges; research marked new since your last visit'], ['52', 'Typing and writing moved to Studies with a Continue card; the 10-question health quiz moved to Library; sources with links for every fact and answer; an Islamic knowledge quiz and recommended books in Deen; groups and people on one Community page; a more careful course reader; more of what you do counts toward your level'], ['51', 'Saving now sends only what changed and merges changes from your other devices, so one device can no longer erase another device\'s bills, tasks or pipeline; bills found in your spending can be added back'], ['50', '10 picture styles for everything you share, with a style matched to each kind of content and a new suggestion each day'], ['49', 'Your data can no longer be replaced by an empty copy when you sign in; Restore from file merges instead of overwriting; add tasks from the Tasks card; a new day track for time blocks'], ['48', 'The verse video is now a complete MP4 that shows its length and plays in WhatsApp'], ['47', 'All Quran recitation is now by Abdullah al-Matrood; the verse video with his recitation now works; space between the quick-add bar and Energy check-in'], ['46', 'Everyday science and health facts to share; a 5-question daily health quiz; share books, research, calls and news as pictures; share the verse of the day with its recitation; set any task length'], ['45', 'Sign in or create an account with your email; Google sign-in no longer asks for your calendar; connect Google Calendar only if you want it'], ['44', 'Added a privacy policy, linked from Settings and the side menu'], ['43', 'Share the verse, hadith and name of Allah as designed pictures; the week picture and text now show what you did each day'], ['42', 'Shared books open and come with their PDF; send photos and PDFs in chats; share Quran verses, hadith and lectures from Deen; tap a name in a group for their email; your day report shows done, in progress and to do'], ['41', 'Typing matches the app colours; deleting a paper works; paper text syncs between devices; Word rain typing game'], ['40', 'Highlights and notes really sync now (Firestore refused lists inside lists); natural typing look with a growing plant; switch sections while typing; parts of up to 500 words'], ['39', 'Highlights, notes and bookmarks sync; sign-in recovers after updates; upload a whole paper to type; editable writing prompts; new typing look'], ['38', 'Library shows after a refresh; cleaner PDF contents; typing and writing earn points and appear on Today; writing habits tick themselves; Explore on the bar; day and night button on every page'], ['37', 'Typing and writing practice in the Library; reader: thin side arrows, no page slider, clean text selection, no accidental page turns'], ['36', 'Empty shelf buttons laid out properly'], ['35', 'Shelf always shows your books after an update; the app now always loads matching files; clear app icon in notifications'], ['34', 'New library and reader: contents, highlights, notes, bookmarks, progress; message alerts; Library and Community on the phone bar'], ['33', 'Fresh daily news, Show more fixed, chats show sent messages at once, read messages stay read'], ['32', 'Settings trimmed to five sections'], ['31', 'Settings in tidy sections you can open and close'], ['30', 'Settings and About; changes kept safe at sign-out; steadier chat'], ['29', 'Direct chats, People first, chat wallpaper, built-in fonts'], ['28', 'Studies: courses and manuscripts, five main menus'], ['27', 'Group chats with reactions, replies and invite links; books on all devices'], ['26', 'Audio lectures, picture share cards, health facts']];
 var WHATS = [['Library and reader:', 'highlight in four colours, add notes and bookmarks, and jump through the contents. Your place, highlights and notes follow you to every device.'], ['Typing and writing:', 'type real research abstracts or your own papers, see your speed and accuracy, and write short summaries.'], ['Today:', 'time blocks, prayer times, habits and points that grow your baobab tree.'], ['Studies:', 'courses and manuscripts with their deadlines in one place.'], ['Community:', 'chats and groups with friends and family, with message alerts.']];
 function renderAbout() {
  const el = $('#aboutBox'); if (!el) return;
@@ -7024,7 +7032,7 @@ async function drawItem(k, p) {
 /* ---------- verse with recitation (video) ---------- */
 const MATROOD = 'ar.abdullahalmatrood';
 var MUXP = null;
-function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '61'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
+function loadMuxer() { if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer); if (!MUXP) MUXP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mp4-muxer.js?v=' + (window.HTMLV || '63'); sc.onload = () => window.Mp4Muxer ? res(window.Mp4Muxer) : rej(new Error('muxer')); sc.onerror = () => { MUXP = null; rej(new Error('muxer')); }; document.head.appendChild(sc); }); return MUXP; }
 function vvPainter(base, total) {
  const vc = document.createElement('canvas'); vc.width = base.width; vc.height = base.height; const vx = vc.getContext('2d');
  const paint = t => { vx.drawImage(base, 0, 0); const p = Math.min(1, t / total), bw = vc.width - 160; vx.fillStyle = 'rgba(255,255,255,.15)'; rrect(vx, 80, vc.height - 26, bw, 6, 3); vx.fill(); vx.fillStyle = '#e6c27a'; rrect(vx, 80, vc.height - 26, Math.max(6, bw * p), 6, 3); vx.fill(); vx.textAlign = 'right'; vx.fillStyle = 'rgba(255,255,255,.75)'; vx.font = `600 24px ${GL.sans}`; vx.fillText('Recited by Abdullah al-Matrood', vc.width - 80, vc.height - 50); vx.textAlign = 'left'; };
@@ -8385,7 +8393,7 @@ aiRender = function () {
 window.addEventListener('click', e => {
  const b = e.target.closest('[data-x=askGo],[data-x=askFill],[data-x=aiCopy],[data-x=aiRetry],[data-x=aiToTask],[data-x=aiNew]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation();
  const x = b.dataset.x, inp = $('#aiIn');
- if (x === 'aiNew') { CHAT = []; try { SEC.del('chat'); } catch (er) {} aiSetMode('auto'); aiRender(); if (inp) inp.focus(); return; }
+ if (x === 'aiNew') { aiNewChat(); return; }
  if (x === 'askGo') { if (b.dataset.m) aiSetMode(b.dataset.m); aiAsk(b.dataset.q); return; }
  if (x === 'askFill') { if (b.dataset.m) aiSetMode(b.dataset.m); inp.value = b.dataset.q; inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); inp.dispatchEvent(new Event('input', {bubbles:true})); return; }
  const m = CHAT[+b.dataset.i]; if (!m) return;
@@ -8753,7 +8761,7 @@ function aiDates(text) {
 function aiDateGuide() {
  const tk = todayKey(), L = [];
  for (let i = 0; i < 15; i++) { const k = addDays(tk, i), d = fromKey(k); L.push((i === 0 ? 'Today ' : i === 1 ? 'Tomorrow ' : '') + d.toLocaleDateString('en-US', {weekday:'long'}) + ' ' + k); }
- return 'DATE GUIDE (use these exact dates; do not work out weekdays yourself): ' + L.join('; ') + '.';
+ const n = new Date(); return 'CURRENT TIME: ' + n.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'}) + ' on ' + n.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'}) + '.\nDATE GUIDE (use these exact dates; do not work out weekdays yourself): ' + L.join('; ') + '.';
 }
 var AIQ = '';
 const QUIZ_RX = /\b(quiz|quizzes|mcqs?|multiple[- ]choice|test me|practice questions|flashcards?|one at a time|questions? (on|about|for|in))\b/i;
@@ -8839,8 +8847,11 @@ mdLite = function (s) {
  };
  const listy = l => /^\s*([-*•]|\d+[.)])\s/.test(l);
  lines.forEach((l, i) => {
-  if (buf.length) { if (l.trim() && !listy(l) && (pipes(l) >= 1 || isSep(l))) { buf.push(l); return; } flush(); out.push(l); return; }
-  if (!listy(l) && pipes(l) >= 1 && (isSep(lines[i + 1] || '') || (/^\s*\|.*\|\s*$/.test(bare(l)) && pipes(l) >= 2))) { buf.push(l); return; }
+  if (buf.length) {
+   if (!l.trim()) { let j = i + 1; while (j < lines.length && !lines[j].trim()) j++; const nx = lines[j] || ''; if (nx && !listy(nx) && (pipes(nx) >= 1 || isSep(nx))) return; }
+   if (l.trim() && !listy(l) && (pipes(l) >= 1 || isSep(l))) { buf.push(l); return; } flush(); out.push(l); return; }
+  const nextL = (() => { let j = i + 1; while (j < lines.length && !lines[j].trim()) j++; return lines[j] || ''; })();
+  if (!listy(l) && pipes(l) >= 1 && (isSep(nextL) || (/^\s*\|.*\|\s*$/.test(bare(l)) && pipes(l) >= 2))) { buf.push(l); return; }
   out.push(l);
  });
  flush();
@@ -8852,6 +8863,299 @@ mdLite = function (s) {
 };
 /* tap a quiz option to answer it */
 window.addEventListener('click', e => { const o = e.target.closest && e.target.closest('#aiLog .am.a .aiopt'); if (!o || aiBusy) return; const all = [...document.querySelectorAll('#aiLog .am.a')]; if (o.closest('.am.a') !== all[all.length - 1]) return; e.preventDefault(); o.classList.add('pick'); aiAsk(o.dataset.o); }, true);
+
+/* ===================== v62: plans you can add, reformat follow-ups, sturdier tables ===================== */
+const PLAN_RX = /\b(plan|planning|suggest|propose|organi[sz]e|structure|lay out|map out|time ?blocks?|what should i (do|work on)|how should i spend|help me (plan|schedule|organi[sz]e))\b/i;
+const EXEC_RX = /\b(add|create|put|insert|book|remind|mark|save|log|schedule (it|them|this|these|that)|block out|go ahead|do it)\b/i;
+const REFMT_RX = /\b(tab(le|el|les|els|ke|l)|tabular|tabulate|table form|in a table|columns?|as a list|bullet(s| points)?|shorter|shorten|simpler|simplify|summari[sz]e (it|that|this)|in points|step by step|numbered)\b|^(tabel|table|list|shorter|simpler)\??$/i;
+function aiBlocks(text) {
+ const out = [], seen = new Set();
+ const rx = /(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?\s*(?:-|to|until)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?/i;
+ const toMin = (h, mi, ap, fallbackAp) => { h = +h; mi = +(mi || 0); const a = (ap || fallbackAp || '').toLowerCase().replace(/\./g, ''); if (a === 'pm' && h < 12) h += 12; if (a === 'am' && h === 12) h = 0; return h * 60 + mi; };
+ String(text || '').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\u202f\u00a0]/g, ' ').split('\n').forEach(l => {
+  const isRow = /\|/.test(l), isItem = /^\s*([-*•]|\d+[.)])\s/.test(l) || /^\s*\*?\*?\d{1,2}(:\d{2})?\s*(am|pm)?\s*-/i.test(l);
+  if (!isRow && !isItem) return;
+  const m = l.match(rx); if (!m) return;
+  if (!m[2] && !m[5] && !m[3] && !m[6]) return;
+  let s = toMin(m[1], m[2], m[3], m[6]), e = toMin(m[4], m[5], m[6], m[3]);
+  if (!m[3] && !m[6] && e <= s) e += 720;
+  if (e <= s || e - s > 600 || s < 0 || e > 1440) return;
+  let title = '';
+  if (isRow) { const c = l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(x => x.trim()); const ti = c.findIndex(x => rx.test(x.replace(/[\u2010-\u2015]/g, '-'))); const rest = c.slice(ti + 1).filter(x => x && !/^[-:\s]+$/.test(x)); title = (rest[0] || '').trim(); if (ti > 0 && !title) title = c[0]; if (rest[1] && title.split(/\s+/).length <= 3 && /^(task|research|writing|reading|course ?work|study|planning|personal|work|focus|deep work|admin|review)\b/i.test(title)) title = title + ': ' + rest[1].replace(/\.$/, ''); }
+  else title = l.slice(l.indexOf(m[0]) + m[0].length).replace(/^[\s:\-–—*)]+/, '');
+  title = title.replace(/\*\*|__|`/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim();
+  if (!title || /^(fajr|dhuhr|zuhr|asr|maghrib|isha|jumu'?ah)\b.*prayer|^(fajr|dhuhr|zuhr|asr|maghrib|isha)$|prayer$/i.test(title) || /^(sleep|bed ?time)\b/i.test(title)) return;
+  const k = s + '|' + title.toLowerCase(); if (seen.has(k)) return; seen.add(k);
+  const c = /break|rest|snack|lunch|dinner|meal|breakfast|nap|walk|stretch/i.test(title) ? 'Break' : /class|lecture|course|nurs\s*\d|seminar/i.test(title) ? 'Class' : /meet|call|office hours|advis|mentor/i.test(title) ? 'Meeting' : /write|writing|draft|manuscript|abstract|paper|essay/i.test(title) ? 'Writing' : /quran|dhikr|dua|ibadah|tafsir|hadith|islam/i.test(title) ? 'Ibadah' : /family|personal|relax|leisure|cook|gym|exercise|workout|errand|wind|move|habit/i.test(title) ? 'Personal' : 'Research';
+  out.push({t:clip(title, 120), s, e, c});
+ });
+ return out.length >= 2 ? out : [];
+}
+const aiBlockDay = m => { const i = CHAT.indexOf(m), u = [...CHAT.slice(0, i)].reverse().find(x => x.r === 'u'); const ds = u ? aiDates(u.c) : []; return ds.length === 1 ? ds[0] : todayKey(); };
+var _ar62 = aiRender;
+aiRender = function () {
+ _ar62.apply(this, arguments);
+ const log = $('#aiLog'); if (!log || !CHAT.length) return;
+ const ans = CHAT.filter(m => m.r === 'a' && !m.busy && m.c);
+ [...log.querySelectorAll('.am.a')].filter(x => !x.querySelector('.aidots')).forEach((el, i) => {
+  const m = ans[i]; if (!m) return; const B = aiBlocks(m.c); if (!B.length) return;
+  const k = aiBlockDay(m), when = k === todayKey() ? 'today' : niceDay(k), ix = CHAT.indexOf(m);
+  const fut = k === todayKey() ? B.filter(b => b.e > nowMin()) : B;
+  const html = m.blk ? `<div class="aiblk done"><span>Added ${m.blk} block${m.blk > 1 ? 's' : ''} to ${esc(when)}.</span>${m.bsnap ? `<button data-x="aiBlkUndo" data-i="${ix}">Undo</button>` : ''}</div>` : fut.length ? `<div class="aiblk"><button class="btn p" data-x="aiBlk" data-i="${ix}">Add ${fut.length} time block${fut.length > 1 ? 's' : ''} to ${esc(when)}</button></div>` : '';
+  if (html) { const a = el.querySelector('.amact'); a ? a.insertAdjacentHTML('beforebegin', html) : el.insertAdjacentHTML('beforeend', html); }
+ });
+};
+window.addEventListener('click', e => {
+ const b = e.target.closest && e.target.closest('[data-x=aiBlk],[data-x=aiBlkUndo]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation();
+ const m = CHAT[+b.dataset.i]; if (!m) return; const k = aiBlockDay(m);
+ if (b.dataset.x === 'aiBlkUndo') { if (m.bsnap != null) { S.days[k] = m.bsnap ? JSON.parse(m.bsnap) : blank(); touch('d' + k); } delete m.blk; delete m.bsnap; try { renderToday(); } catch (er) {} aiRender(); aiSaveChat(); toast('Blocks removed'); return; }
+ let B = aiBlocks(m.c); if (k === todayKey()) B = B.filter(x => x.e > nowMin());
+ m.bsnap = S.days[k] ? JSON.stringify(S.days[k]) : '';
+ const D = day(k), have = new Set((D.blocks || []).map(x => x.s + '|' + String(x.t).toLowerCase())); let n = 0;
+ B.forEach(x => { if (have.has(x.s + '|' + x.t.toLowerCase())) return; (D.blocks = D.blocks || []).push({id:uid(), t:x.t, s:x.s, e:x.e, c:x.c}); n++; });
+ touch('d' + k); m.blk = n || B.length; try { renderToday(); } catch (er) {} aiRender(); aiSaveChat(); toast(n ? 'Added ' + n + ' time blocks' : 'Those blocks are already in your planner');
+}, true);
+
+/* ===================== v63: one smart assistant (tool loop), chat history, full-page Ask ===================== */
+const AI_SYS63 = `You are the assistant built into the user's personal planner app. The user (his name is in USER) is a nursing PhD student and health researcher who plans his day around the five daily prayers. You help with anything: planning his day and studies, explaining concepts, research methods and statistics, finding evidence, writing and editing, quizzes, Islamic questions, and everyday questions.
+
+HOW TO THINK
+- First work out what he actually wants, then do exactly that. Read the whole message and the conversation so far. Short follow-ups ("tabel", "give options", "no, Friday", "shorter", "next", "why?") refer to the previous turns; resolve them from context, never treat them as new search terms.
+- Understand typos, voice-typing errors and informal wording ("tax" can mean "task", "axe page" can mean "Ask page"). Take the most sensible reading. Ask one short clarifying question only when the request could mean very different things and a wrong guess would waste his time; otherwise make the reasonable assumption and say it in one line.
+- Answer from your own knowledge whenever you can. Never say you "don't have knowledge", "can't access the internet" or "can't create" something you are able to write. Use the tools below when they add something you do not reliably know.
+
+TOOLS (call them yourself; you may call several, and several rounds)
+- web_search: current or checkable facts (policies, laws, eligibility rules, guidelines, statistics, deadlines, news, people, programs, prices) and anything he asks you to search or look up. Search before answering such questions; do not guess.
+- search_papers: peer-reviewed studies from PubMed when he asks what the research or evidence says. Cite them with their tags like [P1].
+- get_day: his full planner entry for one date when PLANNER DATA lacks it.
+- add_task, add_time_block, move_task, delete_task, complete_task, add_habit, add_research_item, add_news_alert, add_research_topic: change his planner ONLY when he asks you to add, create, put, schedule, move, remove or mark something. Each task once; never duplicate. If he says something you added is wrong, fix it with move_task or delete_task. Never claim a change unless the tool result says DONE.
+
+DATES AND TIME
+- Use CURRENT TIME and the DATE GUIDE. A weekday name means the next date with that weekday in the guide (today if today is that day). Never put something on a day he did not name; with no day named, use today.
+
+PLANS
+- When he asks to plan, organise or suggest a schedule, suggest; do not add anything unless he says add or put. Start at CURRENT TIME and cover only the rest of that day (or the day he named) up to his sleep time. Each remaining prayer is a fixed block of about 15 minutes at its time from PLANNER DATA. Fill the gaps with his real open tasks, deadlines (soonest and top priority first), course work, manuscripts and habits not yet done, using their exact names. Do not invent tasks. Add short breaks and a meal. Give the plan as a table with the columns Time | Block | Notes, times like 3:30 pm – 4:15 pm. The app shows a button that adds your blocks.
+
+QUIZZES
+- Every question is multiple choice with options A, B, C and D, each on its own line starting with the letter. "One at a time": give only question 1 with its options, then stop and wait. His next message is his answer: say whether it is right, give the correct letter with a short explanation, then the next question ("Question 2 of 5"). Give the score at the end. Otherwise give all questions, then an Answers section. Doctoral level unless told otherwise. If the topic needs current facts (policies, laws), use web_search first and base the questions on what you found.
+
+EVIDENCE AND HONESTY
+- Never invent studies, statistics, authors, journals, DOIs, quotes or links. Cite web results with markdown links and papers with their tags. Say plainly when evidence is weak or mixed. Personal medical decisions: summarise the evidence and suggest a clinician. Religious rulings: share what the sources say and suggest a qualified scholar.
+
+FORMAT
+- Lead with the answer. Be clear and well organised: short paragraphs; ## headings only for long answers; bullet or numbered lists for steps and options; **bold** for key terms sparingly.
+- Tables: a header row, a separator row like | --- | --- |, then one row per item; every row starts and ends with | and has the same number of cells; no blank lines between rows; short cells. Use a table whenever he asks for one (also misspelled) or when comparing several items on the same features. If he asks for your previous answer as a table, rewrite that same content as a table.
+- Writing he will send or submit: give the finished text first, then at most one line of notes. Mark where a citation is needed instead of inventing one.
+- Match length to the question: a quick question gets a short answer; a complex one gets a complete, structured answer. No filler, no preamble.`;
+const VOICE63 = '\n\nVOICE MODE: he is talking out loud and will hear your answer. Answer in two to four short, natural spoken sentences, with no lists, tables, headings, markdown, links or tags. If more detail would help, say it is on the screen.';
+const PLANNER_TOOL_NAMES = new Set(AI_TOOLS.map(t => t.function && t.function.name).filter(Boolean));
+const AGENT_TOOLS = [...AI_TOOLS,
+ {type:'function', function:{name:'web_search', description:'Search the web and read the best pages. Use for current or checkable facts, policies, eligibility rules, statistics, guidelines, news and anything the user asks you to search. Returns a summary with source links.', parameters:{type:'object', properties:{query:{type:'string', description:'A specific search query'}}, required:['query']}}},
+ {type:'function', function:{name:'search_papers', description:'Search PubMed for peer-reviewed studies with abstracts. Use when asked what the research or evidence says. Returns papers tagged [P1], [P2]... to cite.', parameters:{type:'object', properties:{query:{type:'string', description:'Key terms, e.g. "mobile health cancer symptom management"'}}, required:['query']}}},
+ {type:'function', function:{name:'get_day', description:"Get the user's full planner entry (tasks, time blocks, prayers, habits, note, mood) for one date.", parameters:{type:'object', properties:{date:{type:'string', description:'YYYY-MM-DD'}}, required:['date']}}}];
+function dayBrief(k) {
+ const D = S.days[k]; if (!D) return 'Nothing recorded for ' + k + '.';
+ const o = {date:k, tasks:(D.tasks || []).map(t => (t.done ? '[x] ' : '[ ] ') + t.text + (t.at != null ? ' @' + fmtT(t.at) : '')), blocks:(D.blocks || []).map(b => fmtT(b.s) + '-' + fmtT(b.e) + ' ' + b.t), prayers:D.prayers || D.pr || null, habits:D.habits || null, note:D.note ? clip(D.note, 600) : '', mood:D.mood || null};
+ return JSON.stringify(o);
+}
+aiAsk = async function (q, opt) {
+ if (aiBusy) return; const VOICE = !!(opt && opt.voice); const key = await aiKey();
+ CHAT.push({r:'u', c:q}); aiRender();
+ if (!key) { CHAT.push({r:'sys', c:'Add your free Groq key in Settings, AI assistant, to start asking.', go:'settings'}); aiRender(); aiSaveChat(); return; }
+ aiBusy = true; const status = {r:'a', c:'', busy:'Thinking', steps:[]}; CHAT.push(status); aiRender();
+ const step = (busy, s) => { status.busy = busy; if (s) status.steps.push(s); aiRender(); };
+ try {
+  AIQ = q;
+  const prior = CHAT.filter(m => (m.r === 'u' || m.r === 'a') && m !== status && m.c);
+  const hist = prior.slice(-15, -1).map((m, i, arr) => ({role:m.r === 'u' ? 'user' : 'assistant', content:clip(m.c, i >= arr.length - 2 ? 6000 : 1800) + ((m.done || []).length ? '\n[Planner results: ' + m.done.map(d => d.msg).join(' | ') + ']' : '')}));
+  const msgs = [{role:'system', content:AI_SYS63 + (VOICE ? VOICE63 : '')}, {role:'system', content:'USER: ' + (String(S.settings.name || '').trim() || 'not set') + '\n' + aiDateGuide() + '\n\nPLANNER DATA (his own records):\n' + aiSnapshot()}, ...hist, {role:'user', content:q}];
+  const suggestOnly = PLAN_RX.test(q) && !EXEC_RX.test(q);
+  const sources = [], web = [], done = []; let snap = null, final = null, model = AI_MODELS[0], fails = 0;
+  for (let round = 0; round < 6 && final == null; round++) {
+   const last = round === 5;
+   const body = {model, messages:msgs, temperature:0.3, max_completion_tokens:3000, ...(/^openai\//.test(model) ? {reasoning_effort:VOICE ? 'low' : 'medium'} : {}), ...(last ? {} : {tools:AGENT_TOOLS, tool_choice:'auto'})};
+   let j = null;
+   try { j = await aiCall(body, key); }
+   catch (e) {
+    if (e.status === 401 || e.status === 403) throw e;
+    fails++;
+    if (fails <= 2 && e.status === 429 && model === AI_MODELS[0]) { model = AI_MODELS[1]; round--; continue; }
+    if (fails <= 2 && /tool|function|parse/i.test(String(e.message)) && e.status !== 429) { round--; continue; }
+    step('Searching the web', 'Answered with web search');
+    const plain = msgs.filter(m => m.role !== 'tool').map(m => m.tool_calls ? {role:'assistant', content:m.content || '(looked things up)'} : {role:m.role, content:m.content || ''});
+    try { j = await aiCall({model:'groq/compound', messages:plain}, key); web.push(...webLinks(j.choices[0].message)); } catch (e2) { throw e; }
+   }
+   const msg = (j.choices && j.choices[0] && j.choices[0].message) || {};
+   const calls = (msg.tool_calls || []).filter(c => c.function && c.function.name);
+   if (!calls.length || /compound/.test(String(j.model || ''))) { final = (msg.content || '').trim(); break; }
+   msgs.push({role:'assistant', content:msg.content || null, tool_calls:calls.map(c => ({id:c.id, type:'function', function:{name:c.function.name, arguments:c.function.arguments || '{}'}}))});
+   const res = {};
+   const pc = calls.filter(c => PLANNER_TOOL_NAMES.has(c.function.name));
+   if (pc.length) {
+    if (suggestOnly) pc.filter(c => /^add_(task|time_block)$/.test(c.function.name)).forEach(c => { res[c.id] = 'NOT DONE: he asked for suggestions only. Do not add anything; present the plan as a table. The app gives him a button to add it.'; });
+    const run = pc.filter(c => !res[c.id]);
+    if (run.length) {
+     step('Updating your planner');
+     const r = aiRunTools(run); done.push(...r.done);
+     if (r.snap) { if (!snap) snap = r.snap; else Object.keys(r.snap.days || {}).forEach(k => { if (!(k in snap.days)) snap.days[k] = r.snap.days[k]; }); }
+     const t = r.done.map(d => (d.ok ? 'DONE: ' : 'FAILED: ') + d.msg).join('\n') || 'No change was needed.';
+     run.forEach(c => { res[c.id] = t; });
+    }
+   }
+   for (const c of calls.filter(c => !PLANNER_TOOL_NAMES.has(c.function.name))) {
+    let a = {}; try { a = JSON.parse(c.function.arguments || '{}'); } catch (e) {}
+    const nm = c.function.name, qq = clip(String(a.query || q), 140);
+    if (nm === 'web_search') {
+     step('Searching the web for \u201c' + clip(qq, 60) + '\u201d', 'Searched the web: ' + qq);
+     let out = 'Web search is not available right now. Answer from your knowledge and say so.';
+     if (aiSet().web) { try { const wj = await aiWeb(qq + '\n\nGive the key facts with a markdown link to the page each fact came from.', key, 'You are a careful research assistant. Search the web, read the most reliable pages (government, official, journal, university), and report the facts with links. Say if results are thin or conflicting.'); const wm = wj && wj.choices && wj.choices[0] && wj.choices[0].message; if (wm && wm.content) { const L = webLinks(wm); web.push(...L); out = clip(wm.content, 5000) + (L.length ? '\nLINKS:\n' + L.map(l => '- [' + l.t + '](' + l.url + ')').join('\n') : ''); } } catch (e) { if (e.status === 401) throw e; } }
+     res[c.id] = out;
+    } else if (nm === 'search_papers') {
+     step('Reading PubMed for \u201c' + clip(qq, 60) + '\u201d', 'Searched PubMed: ' + qq);
+     let P = []; try { P = await pubmedEvidence(qq); } catch (e) {}
+     const base = sources.length; P.forEach((p, i) => sources.push({tag:'P' + (base + i + 1), ...p}));
+     res[c.id] = P.length ? P.map((p, i) => '[P' + (base + i + 1) + '] ' + p.t + '. ' + [p.au, p.j, p.y].filter(Boolean).join('. ') + '. ' + p.url + (p.ab ? '\nAbstract: ' + p.ab : '')).join('\n\n') : 'No PubMed papers matched. Try other terms, use web_search, or answer from knowledge and say so.';
+    } else if (nm === 'get_day') {
+     const k = okDate(a.date); step('Reading your planner', 'Read your planner for ' + niceDay(k)); res[c.id] = dayBrief(k);
+    } else res[c.id] = 'Unknown tool.';
+   }
+   calls.forEach(c => msgs.push({role:'tool', tool_call_id:c.id, content:clip(String(res[c.id] || 'Done.'), 7000)}));
+  }
+  if (!final) final = done.length ? (done.some(d => d.ok) ? 'Done.' : 'I could not do that.') : 'I could not produce an answer. Please try again.';
+  const used = sources.filter(s => final.includes('[' + s.tag + ']'));
+  const seen = new Set(), W = web.filter(w => !seen.has(w.url) && seen.add(w.url)).slice(0, 8);
+  Object.assign(status, {done, undo:snap, c:final, busy:null, src:used.map(s => ({tag:s.tag, t:s.t, url:s.url})), web:W, note:''});
+ } catch (e) {
+  CHAT.splice(CHAT.indexOf(status), 1);
+  const s = e.status, m = s === 401 ? 'Groq did not accept the key. Check it in Settings, AI assistant.' : s === 429 ? 'The free daily or per-minute limit is used up. Wait a minute, or try again tomorrow.' : s === 413 ? 'That question needed too much data for the free limit. Start a new chat and ask again.' : /Failed to fetch|NetworkError|Load failed/i.test(String(e.message)) ? 'Could not reach Groq. Check your connection.' : 'Something went wrong: ' + clip(e.message, 160);
+  CHAT.push({r:'err', c:m});
+ }
+ aiBusy = false; aiRender(); aiSaveChat();
+};
+
+/* ---- chat history ---- */
+let CHATS = [], CUR = null, ASKQ = '';
+const chatTitle = m => { const u = m.find(x => x.r === 'u'); return u ? clip(String(u.c).replace(/\s+/g, ' ').trim(), 60) : 'New chat'; };
+aiLoadChat = async function () {
+ if (chatLoaded) return; chatLoaded = true;
+ if (SEC.ok()) {
+  let cs = null; try { cs = await SEC.get('chats'); } catch (e) {}
+  if (!Array.isArray(cs)) { cs = []; let old = null; try { old = await SEC.get('chat'); } catch (e) {} if (Array.isArray(old) && old.some(m => m.r === 'u')) cs.push({id:uid(), t:chatTitle(old), ts:Date.now(), m:old.filter(m => !m.busy)}); }
+  CHATS = cs.filter(c => c && Array.isArray(c.m)).sort((a, b) => b.ts - a.ts);
+ }
+ if (!CHAT.length && CHATS[0] && Date.now() - CHATS[0].ts < 6 * 3600e3) { CUR = CHATS[0]; CHAT = CUR.m; }
+ aiRender();
+};
+aiSaveChat = function () {
+ CHAT = CHAT.filter(m => !m.busy).slice(-80);
+ if (!CHAT.some(m => m.r === 'u')) return;
+ if (!CUR || !CHATS.includes(CUR)) { CUR = {id:uid(), t:'', ts:0, m:[]}; CHATS.unshift(CUR); }
+ CUR.m = CHAT; CUR.ts = Date.now(); if (!CUR.t || CUR.t === 'New chat') CUR.t = chatTitle(CHAT);
+ CHATS.sort((a, b) => b.ts - a.ts);
+ try { askSide(); const tt = $('#askTitle'); if (tt) tt.textContent = CUR.t; } catch (e) {}
+ if (!SEC.ok()) return;
+ let out = CHATS.slice(0, 60).map(c => ({id:c.id, t:c.t, ts:c.ts, m:c.m.filter(m => !m.busy).map(m => { const x = {...m}; delete x.undo; delete x.bsnap; return x; })}));
+ while (out.length > 1 && JSON.stringify(out).length > 1200000) out.pop();
+ SEC.put('chats', out).catch(() => {});
+};
+function aiNewChat() { if (aiBusy) return; CUR = null; CHAT = []; document.body.classList.remove('askside-open'); aiRender(); const i = $('#aiIn'); if (i && matchMedia('(min-width:900px)').matches) i.focus(); }
+function askOpenChat(id) { if (aiBusy) return; const c = CHATS.find(x => x.id === id); if (!c) return; CUR = c; CHAT = c.m; document.body.classList.remove('askside-open'); aiRender(); }
+function askDelChat(id) { const i = CHATS.findIndex(x => x.id === id); if (i < 0) return; const c = CHATS[i]; CHATS.splice(i, 1); if (CUR === c) { CUR = null; CHAT = []; } if (SEC.ok()) SEC.put('chats', CHATS.map(x => ({id:x.id, t:x.t, ts:x.ts, m:x.m.map(m => { const y = {...m}; delete y.undo; delete y.bsnap; return y; })}))).catch(() => {}); aiRender(); toast('Chat deleted'); }
+aiOpen = function () { if (page === 'ask') { const i = $('#aiIn'); if (i) i.focus(); return; } location.hash = '#ask'; };
+
+/* ---- layout: build the full-page chat once ---- */
+const IC63 = {
+ spark:'<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+ menu:'<path d="M4 6h16M4 12h16M4 18h10"/>', plus:'<path d="M12 5v14M5 12h14"/>', chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/>',
+ trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>', cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', check:'<path d="M5 12l5 5 9-10"/>'
+};
+const svg63 = (k, c) => `<svg viewBox="0 0 24 24" aria-hidden="true"${c ? ` class="${c}"` : ''}>${IC63[k]}</svg>`;
+(function askLayout() {
+ const ch = $('#aiChat'); if (!ch || ch.classList.contains('v63')) return;
+ ch.classList.add('v63');
+ const head = ch.querySelector('.aihead'), log = $('#aiLog'), sugg = $('#aiSugg'), form = $('#aiForm'), note = $('#aiNote');
+ if (head) head.remove();
+ const side = document.createElement('aside'); side.className = 'askside'; side.id = 'askSide';
+ side.innerHTML = `<div class="asksh"><button class="asknew" data-x="aiNew">${svg63('plus')}<span>New chat</span></button></div><label class="asksearch">${svg63('search')}<input id="askSearch" type="search" placeholder="Search chats" aria-label="Search chats"></label><div class="asklist" id="askList"></div>`;
+ const col = document.createElement('div'); col.className = 'askcol';
+ col.innerHTML = `<div class="askbar"><button class="ic askmenu" data-x="askMenu" aria-label="Chat history">${svg63('menu')}</button><div class="askttl"><b id="askTitle">New chat</b><span>Planner assistant</span></div><button class="ic" data-x="aiNew" aria-label="New chat" title="New chat">${svg63('plus')}</button></div>`;
+ const comp = document.createElement('div'); comp.className = 'askcomp';
+ col.appendChild(log); comp.appendChild(sugg); comp.appendChild(form); comp.appendChild(note); col.appendChild(comp);
+ const scrim = document.createElement('div'); scrim.className = 'askscrim'; scrim.dataset.x = 'askMenu';
+ ch.innerHTML = ''; ch.appendChild(side); ch.appendChild(col); ch.appendChild(scrim);
+ $('#aiIn').placeholder = 'Ask anything';
+ $('#askSearch').addEventListener('input', e => { ASKQ = e.target.value.trim().toLowerCase(); askSide(); });
+})();
+function askSide() {
+ const L = $('#askList'); if (!L) return;
+ const day0 = new Date(); day0.setHours(0, 0, 0, 0); const t0 = day0.getTime();
+ const grp = c => c.ts >= t0 ? 'Today' : c.ts >= t0 - 864e5 ? 'Yesterday' : c.ts >= t0 - 7 * 864e5 ? 'Previous 7 days' : 'Older';
+ const list = CHATS.filter(c => !ASKQ || (c.t + ' ' + c.m.map(m => m.c).join(' ')).toLowerCase().includes(ASKQ));
+ if (!list.length) { L.innerHTML = `<p class="askempty">${ASKQ ? 'No chats match.' : 'Your chats will appear here.'}</p>`; return; }
+ let g0 = '', h = '';
+ list.forEach(c => { const g = grp(c); if (g !== g0) { h += `<h4>${g}</h4>`; g0 = g; } h += `<div class="askitem${c === CUR ? ' on' : ''}"><button data-x="askOpen" data-id="${esc(c.id)}">${svg63('chat')}<span>${esc(c.t || 'New chat')}</span></button><button class="askdel" data-x="askDel" data-id="${esc(c.id)}" aria-label="Delete chat">${svg63('trash')}</button></div>`; });
+ L.innerHTML = h;
+}
+const ASK63 = [
+ ['cal', '#14838c', 'Plan my day', 'Around prayers, tasks and deadlines', 'Plan the rest of today around my prayer times, open tasks and deadlines. Suggest time blocks.'],
+ ['check', '#c2410c', 'What should I do now?', 'Pick the next task and why', 'Given my tasks, deadlines and the time now, what should I work on next and why?'],
+ ['book', '#7a5af0', 'Quiz me', 'Multiple choice, one at a time', 'Quiz me with 5 questions, one at a time, on: ', 1],
+ ['search', '#3a6df0', 'Find evidence', 'Studies from PubMed, cited', 'What does the research say about: ', 1],
+ ['globe', '#0f9d6b', 'Search the web', 'Current rules, facts and news', 'Search the web: ', 1],
+ ['spark', '#d4a24a', 'Write or edit', 'Emails, abstracts, paragraphs', 'Help me write: ', 1]
+];
+function askStart63() {
+ const nm = String(S.settings.name || '').trim().split(/\s+/)[0], tk = todayKey(), D = day(tk), open = (D.tasks || []).filter(t => !t.done).length;
+ let dl = []; try { dl = dlItems().filter(x => x.due >= tk && x.due <= addDays(tk, 7)); } catch (e) {}
+ let nx = null; try { nx = dsNext(); } catch (e) {}
+ const chips = [[open ? open + ' open task' + (open === 1 ? '' : 's') + ' today' : 'Nothing open today', open ? 'What should I do first among my open tasks today?' : 'What could I get ahead on today?'], [dl.length + ' deadline' + (dl.length === 1 ? '' : 's') + ' this week', "What's due this week, and how should I pace it?"], nx ? ['Next step: ' + clip(nx.t, 28), 'Help me get started on my next dissertation step: ' + nx.t + '.'] : ['How did my week go?', 'How did my week go?']];
+ const rec = CHATS.slice(0, 3);
+ return `<div class="ask0"><div class="ask0av">${svg63('spark')}</div><h2>${nm ? 'Assalamu alaikum, ' + esc(nm) : 'Assalamu alaikum'}</h2><p>How can I help you today?</p>
+ <div class="ask0chips">${chips.map(c => `<button data-x="askGo" data-q="${esc(c[1])}">${esc(c[0])}</button>`).join('')}</div>
+ <div class="ask0grid">${ASK63.map(c => `<button class="ask0c" style="--c:${c[1]}" data-x="${c[5] ? 'askFill' : 'askGo'}" data-q="${esc(c[4])}"><i>${svg63(c[0])}</i><b>${esc(c[2])}</b><span>${esc(c[3])}</span></button>`).join('')}</div>
+ ${rec.length ? `<div class="ask0rec"><h4>Recent chats</h4>${rec.map(c => `<button data-x="askOpen" data-id="${esc(c.id)}">${svg63('chat')}<span>${esc(c.t)}</span><em>${esc(new Date(c.ts).toLocaleDateString('en-US', {month:'short', day:'numeric'}))}</em></button>`).join('')}</div>` : ''}
+ ${SEC.has('aikey') ? '' : '<p class="askkey">To start, add a free Groq key in Settings, AI assistant. <a href="#settings" onclick="window.SOPEN=\'ai\'">Open Settings</a></p>'}</div>`;
+}
+const host63 = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+aiRender = function () {
+ const log = $('#aiLog'); if (!log) return;
+ askSide();
+ const tt = $('#askTitle'); if (tt) tt.textContent = CUR ? CUR.t : CHAT.length ? chatTitle(CHAT) : 'New chat';
+ const sendB = $('#aiSend'); if (sendB) sendB.disabled = aiBusy;
+ $('#aiNote').textContent = SEC.has('aikey') ? 'Groq free tier. Answers can be wrong, so check important facts and sources.' : 'Not set up. Add a free Groq key in Settings, AI assistant.';
+ if (!CHAT.length) { log.innerHTML = askStart63(); $('#aiSugg').innerHTML = ''; log.scrollTop = 0; return; }
+ const av = `<span class="aav">${svg63('spark')}</span>`;
+ log.innerHTML = CHAT.map((m, ix) => {
+  if (m.r === 'u') return `<div class="am u"><div class="ub">${esc(m.c)}</div></div>`;
+  if (m.r === 'sys') return `<div class="am sys">${esc(m.c)}${m.go ? ` <a href="#${m.go}" onclick="window.SOPEN='ai'">Open ${m.go}</a>` : ''}</div>`;
+  if (m.r === 'err') return `<div class="am err">${esc(m.c)}</div>`;
+  const steps = (m.steps || []).length ? `<div class="asteps">${m.steps.map(s => `<span>${svg63(/^Searched the web|web search/.test(s) ? 'globe' : /PubMed/.test(s) ? 'book' : 'cal')}${esc(clip(s, 70))}</span>`).join('')}</div>` : '';
+  if (m.busy) return `<div class="am a">${av}<div class="ab">${steps}<span class="aidots">${esc(m.busy)}</span></div></div>`;
+  let body = mdLite(m.c);
+  (m.src || []).forEach(s => { body = body.split('[' + s.tag + ']').join(`<a class="atag" href="${esc(httpsOnly(s.url))}" target="_blank" rel="noopener">${s.tag}</a>`); });
+  const cards = [...(m.src || []).map(s => ({t:s.t, url:s.url, h:'PubMed ' + s.tag})), ...(m.web || []).map(w => ({t:w.t, url:w.url, h:host63(w.url)}))];
+  const src = cards.length ? `<div class="asrc"><span>Sources</span><div>${cards.map(c => `<a href="${esc(httpsOnly(c.url))}" target="_blank" rel="noopener"><i>${esc((c.h || '?')[0].toUpperCase())}</i><b>${esc(clip(c.t, 80))}</b><em>${esc(c.h)}</em></a>`).join('')}</div></div>` : '';
+  const dn = (m.done || []).length ? `<div class="done">${m.done.map(d => `<div style="${d.ok ? '' : 'color:var(--acc)'}">${esc(d.msg)}</div>`).join('')}</div>${m.undo && !m.undone ? `<button class="btn sm undo" data-act="aiUndo" data-i="${ix}">Undo</button>` : m.undone ? '<div class="src">Undone.</div>' : ''}` : '';
+  let blk = ''; const B = aiBlocks(m.c);
+  if (B.length) { const k = aiBlockDay(m), when = k === todayKey() ? 'today' : niceDay(k), fut = k === todayKey() ? B.filter(b => b.e > nowMin()) : B;
+   blk = m.blk ? `<div class="aiblk done"><span>Added ${m.blk} block${m.blk > 1 ? 's' : ''} to ${esc(when)}.</span>${m.bsnap != null ? `<button data-x="aiBlkUndo" data-i="${ix}">Undo</button>` : ''}</div>` : fut.length ? `<div class="aiblk"><button class="btn p" data-x="aiBlk" data-i="${ix}">${svg63('cal')}Add ${fut.length} time block${fut.length > 1 ? 's' : ''} to ${esc(when)}</button></div>` : ''; }
+  const act = `<div class="amact"><button data-x="aiCopy" data-i="${ix}" aria-label="Copy answer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button><button data-x="aiRetry" data-i="${ix}" aria-label="Ask again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg><span>Retry</span></button><button data-x="aiToTask" data-i="${ix}" aria-label="Add to today's tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add as task</span></button></div>`;
+  return `<div class="am a">${av}<div class="ab">${steps}<div class="amd">${body}</div>${dn}${blk}${src}${m.note ? `<div class="src">${esc(m.note)}</div>` : ''}${act}</div></div>`;
+ }).join('');
+ requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+ const lastU = [...CHAT].reverse().find(m => m.r === 'u'), lastA = [...CHAT].reverse().find(m => m.r === 'a' && m.c);
+ const t = (lastU ? lastU.c : '') + ' ' + (lastA ? lastA.c : '');
+ const fu = aiBusy ? [] : /Question \d+ of \d+|^[A-D][.)]\s/m.test(lastA ? lastA.c : '') ? ['Give me a hint', 'Explain the answer'] : /\| *Time *\|/i.test(t) || /plan|schedule/i.test(lastU ? lastU.c : '') ? ['Make it lighter', 'Move my writing earlier'] : /email|draft|write|paragraph|abstract/i.test(lastU ? lastU.c : '') ? ['Make it more formal', 'Make it shorter'] : ['Explain more simply', 'Put that in a table', 'Search the web for more'];
+ $('#aiSugg').innerHTML = fu.map(s => `<button data-act="aiSug">${esc(s)}</button>`).join('');
+};
+window.addEventListener('click', e => {
+ const b = e.target.closest && e.target.closest('[data-x=askMenu],[data-x=askOpen],[data-x=askDel]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation();
+ const x = b.dataset.x;
+ if (x === 'askMenu') document.body.classList.toggle('askside-open');
+ else if (x === 'askOpen') askOpenChat(b.dataset.id);
+ else if (x === 'askDel') askDelChat(b.dataset.id);
+}, true);
 
 var _ddEnc40 = docData; docData = function (id) { return fsEnc(_ddEnc40(id)); };
 /* save your place at once when the app is closed, refreshed or hidden */
